@@ -2128,3 +2128,17 @@ CU13 (1) "Outside a lead entry" meant only the new widened forms; earlier classe
 the fourth P767 target; P767's acceptance includes a byte-identical smoke transcript. (3) wave5 fast-forwarded to
 6cb037a4, the cutover candidate; readiness note plan/wave5/cutover-readiness.md. (4) phase3_replay's 8.9 to 9.0 s
 alone is the first post-cutover item, P768 first; the timeout is not raised.
+
+## CW5 to CW7 (cutover findings, lead, 2026-12-12; written by sint2; CW1 to CW4 are P767's)
+
+CW5 (Viva echo) Viva's transaction list carries `MerchantId` in every row, and the echo check searched every secret held
+for `www.vivapayments.com`, the merchant id included, so the first production sales pull was refused (`answer refused
+(203448 bytes)`) and the sales window never advanced. A new template kind `CRED_IDENTITY` (15) names an identifier the
+service itself sends back: it is filled exactly as `SECRET` from the host's configured secrets, but the driver leaves
+its raw value out of the echo index, and alone it marks no secret form. Everything else stays searched: every other
+held secret (the API key, captured tokens, secrets not sent in that exchange) and every marked form, so the base64 of
+`merchant:key` in the Basic header still refuses an answer. Only Viva's merchant id at `www` is an identity; the account
+client id at `accounts` stays `SECRET`. "Search only the key sent" was rejected: the merchant id is sent in every
+classic call. The class travels in the `outcall.request` event the module writes, so no settings kind, plan pin or
+credentials-file change. Test: `viva_request_echo_test` drives the real Viva templates through the real driver (fails
+on 95c1b267).

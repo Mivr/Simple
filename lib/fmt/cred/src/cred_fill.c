@@ -130,13 +130,20 @@ static cred_rc complete(cred_filling *filling, cred_done done) {
     }
 }
 
+static core_str_t looked_up(const cred_source *source, core_str_t name, uint8_t kind) {
+    if (kind == CRED_IDENTITY && source->identity != NULL) {
+        return source->identity(source->context, name);
+    }
+    return source->lookup(source->context, name, kind == CRED_TAKEN);
+}
+
 static cred_rc leaf(cred_filling *filling, uint64_t offset, cred_segment segment) {
     core_str_t text = cred_payload(filling->bytes, offset, segment);
     uint64_t start = filling->area.end;
     cred_rc verdict;
     bool secret;
     if (segment.kind != CRED_LITERAL) {
-        text = filling->source->lookup(filling->source->context, text, segment.kind == CRED_TAKEN);
+        text = looked_up(filling->source, text, segment.kind);
         if (text.ptr == NULL || text.len == 0) {
             return CRED_NO_SECRET;
         }
@@ -145,7 +152,7 @@ static cred_rc leaf(cred_filling *filling, uint64_t offset, cred_segment segment
         }
     }
     verdict = append(&filling->area, text);
-    secret = segment.kind != CRED_LITERAL;
+    secret = segment.kind == CRED_SECRET || segment.kind == CRED_TAKEN;
     return verdict == CRED_OK ? complete(filling, (cred_done){start, segment.kind, secret, secret}) : verdict;
 }
 

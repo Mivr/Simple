@@ -37,7 +37,8 @@ typedef enum {
     CRED_JSON_STRING,
     CRED_PERCENT,
     CRED_PLAIN_NUMBER,
-    CRED_PLAIN_TEXT
+    CRED_PLAIN_TEXT,
+    CRED_IDENTITY
 } cred_kind;
 
 typedef enum { CRED_OK = 0, CRED_MALFORMED, CRED_NO_SECRET, CRED_TOO_LONG, CRED_NOT_FOUND, CRED_TWICE } cred_rc;
@@ -51,10 +52,12 @@ typedef struct cred_segment {
 } cred_segment;
 
 typedef core_str_t (*cred_lookup_fn)(const void *context, core_str_t name, bool taken);
+typedef core_str_t (*cred_identity_fn)(const void *context, core_str_t name);
 
 typedef struct cred_source {
     cred_lookup_fn lookup;
     const void *context;
+    cred_identity_fn identity;
 } cred_source;
 
 typedef struct cred_filled {

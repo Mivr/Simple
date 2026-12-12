@@ -20,7 +20,8 @@ enum {
     HTTPS_INLINE_MAX = 65400,
     HTTPS_REQUEST_MAX = 65504,
     HTTPS_WORK_BYTES = 53248,
-    HTTPS_SYSTEMS = 4
+    HTTPS_SYSTEMS = 4,
+    HTTPS_IDENTITIES = 4
 };
 
 typedef enum {
@@ -106,10 +107,12 @@ typedef struct https {
     unsigned char work[HTTPS_WORK_BYTES];
     unsigned char answer[HTTPS_BODY_MAX];
     cred_index index;
+    core_str_t identities[HTTPS_IDENTITIES];
     uint64_t starts;
     uint16_t first;
     uint16_t count;
-    uint32_t reserved;
+    uint8_t identity_count;
+    uint8_t reserved[3];
 } https;
 
 bool https_init(https *https_driver, const https_config *config);

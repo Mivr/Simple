@@ -22,7 +22,7 @@ core_str_t credfx_lookup(const void *context, core_str_t name, bool taken) {
 }
 
 cred_source credfx_source(const credfx_store *store) {
-    cred_source source = {credfx_lookup, store};
+    cred_source source = {.lookup = credfx_lookup, .context = store};
     return source;
 }
 

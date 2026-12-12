@@ -184,7 +184,7 @@ static void t_earlier_content_of_the_output_is_kept(ctest_t *test) {
 }
 
 static void t_null_arguments_are_malformed(ctest_t *test) {
-    cred_source broken = {NULL, &g_store};
+    cred_source broken = {.lookup = NULL, .context = &g_store};
     cred_filled empty;
     memset(&empty, 0, sizeof empty);
     credfx_clear(&g_built);
@@ -209,7 +209,7 @@ static void t_an_overflowed_output_is_too_long(ctest_t *test) {
 }
 
 static void t_a_malformed_template_asks_for_no_secret(ctest_t *test) {
-    cred_source source = {counting_lookup, &g_store};
+    cred_source source = {.lookup = counting_lookup, .context = &g_store};
     credfx_clear(&g_built);
     credfx_text(&g_built, CRED_SECRET, "API_KEY");
     credfx_op(&g_built, CRED_BASE64, 1, 0);
@@ -221,7 +221,7 @@ static void t_a_malformed_template_asks_for_no_secret(ctest_t *test) {
 }
 
 static void t_lookups_follow_the_template_and_stop_at_the_first_missing(ctest_t *test) {
-    cred_source source = {counting_lookup, &g_store};
+    cred_source source = {.lookup = counting_lookup, .context = &g_store};
     credfx_clear(&g_built);
     credfx_text(&g_built, CRED_SECRET, "API_KEY");
     credfx_text(&g_built, CRED_SECRET, "ABSENT");

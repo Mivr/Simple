@@ -67,6 +67,12 @@ c_test(
 )
 
 c_test(
+    name = "viva_request_echo_test",
+    srcs = ["tests/viva_request_echo_test.c"],
+    deps = [":bench", "//lib/drv/https:https_kit"],
+)
+
+c_test(
     name = "viva_request_module_test",
     srcs = ["tests/viva_request_module_test.c"],
     deps = [":bench"],

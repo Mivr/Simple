@@ -57,7 +57,7 @@ static void t_a_truncated_header_or_payload_is_malformed(ctest_t *test) {
 }
 
 static void t_an_unknown_kind_is_malformed(ctest_t *test) {
-    static const uint8_t kinds[] = {0, CRED_PLAIN_TEXT + 1, 0x80, 0xFF};
+    static const uint8_t kinds[] = {0, CRED_IDENTITY + 1, 0x80, 0xFF};
     for (size_t index = 0; index < sizeof kinds; index++) {
         credfx_clear(&g_built);
         credfx_op(&g_built, kinds[index], 0, 0);

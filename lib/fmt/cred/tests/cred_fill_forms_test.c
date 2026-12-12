@@ -361,10 +361,48 @@ static void t_fill_forms_without_a_mask_is_malformed(ctest_t *test) {
     CHECK_EQ_U64(test, forms, 0);
 }
 
+static core_str_t other_identity(const void *context, core_str_t name) {
+    (void)context;
+    return credfx_view(core_str_eq(name, credfx_view("VIVA_ID")) ? "other-client-9" : "");
+}
+
+static void write_identity_basic(void) {
+    start_writer();
+    cred_open(&g_writer, CRED_GROUP, 0);
+    literal("Basic ");
+    cred_open(&g_writer, CRED_BASE64, 0);
+    cred_open(&g_writer, CRED_GROUP, 0);
+    cred_put_name(&g_writer, CRED_IDENTITY, credfx_view("VIVA_ID"));
+    literal(":");
+    secret("VIVA_SECRET");
+    close_times(3);
+}
+
+static void t_fill_forms_an_identity_alone_marks_no_form(ctest_t *test) {
+    cred_source source = credfx_source(&g_store);
+    uint32_t forms = 0xFFFFFFFFu;
+    write_bearer(CRED_IDENTITY, "VIVA_ID");
+    CHECK_EQ_U64(test, forms_of_template(), 0);
+    CHECK_EQ_U64(test, g_filled.filled.spans, 0);
+    CHECK(test, credfx_output_is(&g_filled, "Bearer fake-client-7"));
+    write_identity_basic();
+    CHECK_EQ_U64(test, forms_of_template(), 0x1);
+    CHECK_EQ_U64(test, g_filled.filled.spans, 2);
+    write_bearer(CRED_IDENTITY, "VIVA_ID");
+    source.identity = other_identity;
+    credfx_prepare(&g_filled, sizeof g_filled.storage, CRED_BODY_MAX);
+    CHECK_EQ_U64(test, cred_fill_forms(core_buf_str(&g_template), &source, &g_filled.filled, &forms), CRED_OK);
+    CHECK(test, credfx_output_is(&g_filled, "Bearer other-client-9"));
+    write_bearer(CRED_IDENTITY, "MISSING");
+    credfx_prepare(&g_filled, sizeof g_filled.storage, CRED_BODY_MAX);
+    CHECK_EQ_U64(test, cred_fill_forms(core_buf_str(&g_template), &source, &g_filled.filled, &forms), CRED_NO_SECRET);
+}
+
 CTEST_SUITE("cred_fill_forms", {"fill_forms_marks_encoders_not_macs", t_fill_forms_marks_encoders_not_macs},
             {"fill_forms_marks_every_encoder_and_truncate", t_fill_forms_marks_every_encoder_and_truncate},
             {"fill_forms_marks_a_group_beside_a_mac", t_fill_forms_marks_a_group_beside_a_mac},
             {"fill_forms_indexes_each_form_as_sent", t_fill_forms_indexes_each_form_as_sent},
             {"fill_forms_indexes_every_encoder_form", t_fill_forms_indexes_every_encoder_form},
             {"fill_forms_agrees_with_fill", t_fill_forms_agrees_with_fill},
-            {"fill_forms_without_a_mask_is_malformed", t_fill_forms_without_a_mask_is_malformed})
+            {"fill_forms_without_a_mask_is_malformed", t_fill_forms_without_a_mask_is_malformed},
+            {"fill_forms_an_identity_alone_marks_no_form", t_fill_forms_an_identity_alone_marks_no_form})
