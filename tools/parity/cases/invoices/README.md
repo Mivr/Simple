@@ -33,9 +33,10 @@ sweeps `sweep_empty`, `sweep_typical` and `sweep_full_a` to `sweep_full_i` (the 
 ## Held difference (found, not accepted)
 
 `held` (`raise_in_the_write_second`) is expected to differ and `invoices_new_held_test` passes only while it does: an unpaid-invoice raise after an unlink is stamped in the
-write second T on the old side and T+2 on the new one (`raised=1796169603` against `1796169605`), one dump line and no transcript line. Same cause as the notifications held case
-(6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
-pass before the write.
+write second T on the old side and T+1 on the new one (`raised=1796169603` against `1796169604`), one dump line and no transcript line. Same cause as the notifications held
+case: on the asked clock (P751) the unlink is a non-tick step, so `invoices.watch` posts a wake of 1 (M9) and raises at that tick, one second after the write; the old app
+ticked in the write's own second. On the dense clock it was T+2 (the runner's wall reset, `new_move_clock`). Re-baselined from T+2 to T+1 in the switch trial
+(plan/wave5/p751-wake-clock.md, "Switch trial re-baselines (P751)"). The `watch` group avoids it by letting ticks pass before the write.
 
 `held_iban` (`readings/check_lines`, an invoice read with an IBAN that fails its check digits) is no longer held: the transcripts were always equal, and one dump
 line differed (old `iban="BG31XMPL96611012345679"`, new `iban=""`) because the new Money dump printed `money_invoices_iban_of`, which hides an invalid IBAN. The old dump

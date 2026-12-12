@@ -489,3 +489,16 @@ Measured at 7ac33cdd, served at the check's first sending: points -12 to 0 serve
 to -15 die before the call's request is durable: the client's call gets no answer (`http 0`), nothing is sent and the
 venue keeps K7. That is the lost call of `club_crash_call_test`, not a crash during the check, so those points are
 left out. The read, update and booking rows keep -15.
+
+### notifications_new_held and invoices_new_held (sint2, on 7ac33cdd)
+
+Both cases raise a notification from a write made in a non-tick step (a shift reaching `labourwatch`, an unlink
+reaching `invoices.watch`). Under the wake rule that step posts a wake of 1 (M9), so the module's next tick, which
+raises, comes one second after the write. One tick raises one finding. Measured at 7ac33cdd, with the old app ticking
+in the write's own second:
+- labour rule 1 (id=2): old T, dense T+2, asked T+1;
+- labour rule 9 (id=3): old T+1, dense T+1, asked T+2;
+- unpaid invoice: old T, dense T+2, asked T+1.
+Dense's T+2 came from the runner resetting the wall to the case time while its settle ran two simulated seconds
+(`new_move_clock`), and its id=3 match was a coincidence of that. Asked puts every raise exactly one wake second
+after the old app. The held lines are re-baselined to those values, and the tests are renamed "held a second late".
