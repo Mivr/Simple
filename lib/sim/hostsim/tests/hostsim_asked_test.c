@@ -61,6 +61,16 @@ static void t_a_settle_stops_short_of_a_wake_two_seconds_away(ctest_t *test) {
     CHECK_EQ_U64(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING), second + 3u);
 }
 
+static void t_a_calm_settle_leaves_a_wake_one_second_away(ctest_t *test) {
+    uint32_t second;
+    CHECK(test, started(true, 0, 2, false));
+    second = hostsim_second(&wake_sim);
+    CHECK_EQ_I64(test, hostsim_settle_calm(&wake_sim), HOSTSIM_RUNNING);
+    CHECK_EQ_U64(test, hostsim_second(&wake_sim), second);
+    CHECK_EQ_U64(test, asked_desk.acts, 0);
+    CHECK_EQ_U64(test, drvclock_due(&wake_sim.memory.clock, ASKED_BINDING), second + 1u);
+}
+
 static void t_a_dense_settle_is_the_quiet_window(ctest_t *test) {
     uint64_t before;
     CHECK(test, started(false, 0, 0, false));
@@ -119,6 +129,7 @@ CTEST_SUITE("hostsim_asked",
             {"the_sim_clock_drives_the_clock_driver", t_the_sim_clock_drives_the_clock_driver},
             {"a_settle_runs_the_owed_work_a_second_a_link", t_a_settle_runs_the_owed_work_a_second_a_link},
             {"a_settle_stops_short_of_a_wake_two_seconds_away", t_a_settle_stops_short_of_a_wake_two_seconds_away},
+            {"a_calm_settle_leaves_a_wake_one_second_away", t_a_calm_settle_leaves_a_wake_one_second_away},
             {"a_dense_settle_is_the_quiet_window", t_a_dense_settle_is_the_quiet_window},
             {"every_need_asked_for_leaves_no_gap", t_every_need_asked_for_leaves_no_gap},
             {"a_module_that_forgets_its_wake_is_a_gap", t_a_module_that_forgets_its_wake_is_a_gap},

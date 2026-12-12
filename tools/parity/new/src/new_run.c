@@ -78,9 +78,18 @@ static bool asks_the_server(const case_step *step) {
     return step->kind == CASE_CALL || step->kind == CASE_TOOLS_LIST || step->kind == CASE_INITIALIZE;
 }
 
+static uint32_t crash_follows(const case_file *file, uint32_t index) {
+    uint32_t next = index + 1u;
+    bool follows = next < file->step_count && file->step[next].kind == CASE_CRASH;
+    return follows && file->step[next].time == file->step[index].time ? 1u : 0u;
+}
+
 static parity_new_rc ask_and_put(parity_new_runner *runner, uint32_t index, core_buf_t *transcript) {
     bool is_error = false;
-    parity_new_rc result = ask_step(runner, &runner->file->step[index], &is_error);
+    parity_new_rc result;
+    runner->crash_follows = crash_follows(runner->file, index);
+    result = ask_step(runner, &runner->file->step[index], &is_error);
+    runner->crash_follows = 0;
     if (result == PARITY_NEW_OK) {
         case_put_line(transcript, index + 1u, is_error, core_buf_str(&runner->text));
     }

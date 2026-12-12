@@ -83,7 +83,10 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   of the exchange log. Answer lines of an outside service that directly follow a step that calls the server, at the
   same case time (no `at` line between), are queued before that call runs (ruling CU2): they are the outside system's
   state, ready when the call's push asks, so a push that leaves inside the call's own settle finds its answer. Answers
-  after `ticks` or `crash` steps, or after an `at` line, are queued when their own step runs. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
+  after `ticks` or `crash` steps, or after an `at` line, are queued when their own step runs. A call step that a `crash` step
+  directly follows (same case time) settles with `hostsim_settle_calm`: it ends when the host is calm, before the clock
+  reaches a wake the call left, so the crash lands after the call's change is durable and before its push leaves (CU2;
+  in dense mode both settles are the quiescence). The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it.
 

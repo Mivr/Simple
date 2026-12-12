@@ -263,13 +263,13 @@ static bool asked_next(hostsim *sim) {
     return true;
 }
 
-static int32_t settle_turns(hostsim *sim) {
+static int32_t settle_turns(hostsim *sim, bool chase) {
     hostsim_watch watch = {0, 0};
     uint64_t began;
     int32_t code;
     began = hostsim_now_of(sim);
     code = sim->running ? HOSTSIM_RUNNING : sim->code;
-    while (code == HOSTSIM_RUNNING && (!hostsim_calm(sim) || asked_next(sim))) {
+    while (code == HOSTSIM_RUNNING && (!hostsim_calm(sim) || (chase && asked_next(sim)))) {
         if (hostsim_now_of(sim) - began >= HOSTSIM_QUIESCE_MOST_MS) return HOSTSIM_NOT_QUIET;
         code = hostsim_turn(sim);
         if (code == HOSTSIM_RUNNING && stuck(sim, &watch)) return HOSTSIM_STUCK;
@@ -277,12 +277,20 @@ static int32_t settle_turns(hostsim *sim) {
     return code;
 }
 
-int32_t hostsim_settle(hostsim *sim) {
+static int32_t settle_with(hostsim *sim, bool chase) {
     int32_t code;
     if (sim == NULL) return ROOT_EXIT_FAILED;
     if (sim->memory.clock.config.mode != DRVCLOCK_ASKED) return hostsim_quiesce(sim);
     sim->settling = true;
-    code = settle_turns(sim);
+    code = settle_turns(sim, chase);
     sim->settling = false;
     return code;
+}
+
+int32_t hostsim_settle(hostsim *sim) {
+    return settle_with(sim, true);
+}
+
+int32_t hostsim_settle_calm(hostsim *sim) {
+    return settle_with(sim, false);
 }

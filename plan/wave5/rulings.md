@@ -2030,5 +2030,7 @@ compared before and after: 428 of 428 equal): answers are queued ahead only for 
 ahead of `ticks`, a periodic pull takes an answer meant for later: d1 push cases), and only answers at the same case
 time (`convert_whole`'s answers after an `at` belong to the next start). Key-fetch answers keep their path.
 `push_add_restart` keeps its intent (crash, then the push on the new session) with a runner crash point keyed on the
-push leaving, as in the crash sweeps; the `icash_crash` add/update windows must cover the same point of the write's
+push leaving: a call step that a `crash` step directly follows at the same case time settles with `hostsim_settle_calm`,
+which ends when the host is calm, before the clock reaches the wake that sends the push (dense: the quiescence, as
+before); the `icash_crash` add/update windows must cover the same point of the write's
 life. No settle stops wake chains: they are the real behaviour.

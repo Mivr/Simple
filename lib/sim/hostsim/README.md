@@ -25,6 +25,7 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_run_for(sim, ms)` | turns until the simulated clock moved `ms`; `HOSTSIM_STUCK` after 100,000 turns that did not move it |
 | `hostsim_quiesce` | turns until nothing moves (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
 | `hostsim_settle` | the quiescence of an asked clock (below); `hostsim_quiesce` in dense mode |
+| `hostsim_settle_calm` | `hostsim_settle` that ends when the host is calm, leaving clock dues for later (below) |
 | `hostsim_second`, `hostsim_clock_gap` | the clock's whole second; the first module need the asked clock does not cover (below) |
 | `hostsim_stop` | a signal: the next turn exits 0 through the root's exit path |
 | `hostsim_crash` | the process dies: no exit path; its open connections are dropped, clients waiting at the listener are refused, the lock is free |
@@ -69,7 +70,9 @@ has a second due at or before the next whole second it moves the simulated clock
 work owed a second at a time runs one second per link and no further. It never waits the 2,000 ms window, and while
 the host is calm a client wait with nothing scripted does not move time; while it is not calm (a driver that is not
 idle, a held issuer input) the wait moves time as a real host would, so a held tick goes in at its next second
-(ruling CT2). A wake two seconds or more away ends it. In dense
+(ruling CT2). A wake two seconds or more away ends it. `hostsim_settle_calm` is the same settle without moving the clock to a
+second due: it ends as soon as the host is calm, so a wake one second away is left for later (ruling CU2: a scripted
+crash that follows a call lands before the call's push leaves); in dense mode it is `hostsim_quiesce` too. In dense
 mode it is `hostsim_quiesce`. `hostsim_second` is the clock's whole second now. `hostsim_clock_gap` takes one
 `clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and, in asked mode only, reports the first
 instance whose need is not covered: a need of `seconds` is covered when its binding (same system, the scope of its
@@ -141,7 +144,9 @@ replay `SAME`), `hostsim_space_test` (low space holds requests; they are served 
 start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
 `hostsim_asked_test` (on `tests/wake.c` with `tests/asked.c`, a desk module that asks for its own ticks: the simulated
 clock drives the asked clock; a settle runs three owed seconds in two seconds after the first tick (which takes the
-first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in dense mode; a client
+first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a calm settle leaves a wake one
+second away (CU2); a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in
+dense mode; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
 `hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
 `hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,

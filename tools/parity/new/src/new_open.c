@@ -42,7 +42,7 @@ static parity_new_rc settled_or_booted(parity_new_runner *runner, int code) {
 }
 
 parity_new_rc new_settle(parity_new_runner *runner) {
-    int code = hostsim_quiesce(&runner->sim);
+    int code = runner->crash_follows != 0u ? hostsim_settle_calm(&runner->sim) : hostsim_quiesce(&runner->sim);
     runner->counts.quiesced++;
     new_count_answers(runner);
     return settled_or_booted(runner, code);
