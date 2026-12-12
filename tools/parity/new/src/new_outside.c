@@ -16,6 +16,7 @@ void new_outside_clear(parity_new_runner *runner) {
     memset(&runner->outside, 0, sizeof runner->outside);
     parity_outside_queue_clear(&runner->outside_queue);
     runner->exchanges = NULL;
+    runner->given_credentials = (core_str_t){NULL, 0};
     runner->step_number = 0;
     runner->failure = PARITY_NEW_OK;
     runner->blobs = (hostsim_place){NULL, 0, 0};
@@ -44,6 +45,23 @@ static void put_access(core_buf_t *text, const char *key, const char *setting) {
     core_buf_put_char(text, '\n');
 }
 
+static bool access_line(core_str_t line) {
+    return core_str_starts_with(line, core_str_from_cstr("ACCESS_"));
+}
+
+static void put_given(core_buf_t *text, core_str_t given) {
+    size_t start = 0;
+    for (size_t index = 0; index <= given.len; index++) {
+        core_str_t line = {given.ptr + start, index - start};
+        if (index < given.len && given.ptr[index] != '\n') continue;
+        if (line.len > 0 && line.ptr[0] != '#' && !access_line(line)) {
+            core_buf_put_str(text, line);
+            core_buf_put_char(text, '\n');
+        }
+        start = index + 1u;
+    }
+}
+
 const char *new_outside_credentials(parity_new_runner *runner) {
     core_buf_t text;
     if (runner->outside.services == 0 && runner->outside.venue_length == 0) return NULL;
@@ -52,6 +70,10 @@ const char *new_outside_credentials(parity_new_runner *runner) {
     put_access(&text, "ACCESS_AUDIENCE", "audience");
     put_access(&text, "ACCESS_READER_CLIENT_ID", "reader_client_id");
     core_buf_put_str(&text, core_str_from_cstr("ACCESS_MODE=enforce\n"));
+    if (runner->given_credentials.len > 0) {
+        put_given(&text, runner->given_credentials);
+        return core_buf_overflow(&text) ? NULL : core_buf_cstr(&text);
+    }
     if (!parity_outside_credentials(&text, &runner->outside, PARITY_OUTSIDE_NEW_FORM)) return NULL;
     return core_buf_cstr(&text);
 }

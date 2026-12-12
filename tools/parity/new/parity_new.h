@@ -145,6 +145,7 @@ typedef struct parity_new_runner {
     int64_t restart[PARITY_NEW_RESTARTS];
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
+    core_str_t given_credentials;
     hostsim_place blobs;
     parity_new_crash crash;
     parity_new_seeder seeder;
