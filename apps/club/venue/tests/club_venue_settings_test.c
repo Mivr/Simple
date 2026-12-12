@@ -3,12 +3,13 @@
 #include "apps/club/venue/club_venue.h"
 #include "ctest/ctest.h"
 #include "lib/drv/secrets/secrets.h"
+#include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/sim/simfs/simfs.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
 
-enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW };
+enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW, HOLD_ROW };
 
 static const char venue_file[] =
     "ICASH_DOOR_REGISTERS=1,5\nICASH_BAR_REGISTERS=4\nICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=3,7\n"
@@ -50,7 +51,7 @@ static uint8_t run(uint8_t row, const void *state, uint32_t *length) {
     return verdict;
 }
 
-static void t_the_three_rows_name_outside_selectors_and_kinds(ctest_t *test) {
+static void t_the_venue_rows_name_outside_selectors_and_kinds(ctest_t *test) {
     CHECK_EQ_STR(test, club_settings[TILLS_ROW].selector, "icash.tills");
     CHECK_EQ_STR(test, club_settings[CONFIG_ROW].selector, "viva.config");
     CHECK_EQ_STR(test, club_settings[BRANDS_ROW].selector, "d1.brands");
@@ -60,7 +61,24 @@ static void t_the_three_rows_name_outside_selectors_and_kinds(ctest_t *test) {
     CHECK_EQ_U64(test, club_settings[TILLS_ROW].state_bytes, 224);
     CHECK_EQ_U64(test, club_settings[CONFIG_ROW].state_bytes, 72);
     CHECK_EQ_U64(test, club_settings[BRANDS_ROW].state_bytes, 776);
-    for (size_t row = 0; row < CLUB_SETTINGS; row++) CHECK_EQ_U64(test, club_settings[row].system, 2);
+    for (size_t row = TILLS_ROW; row <= BRANDS_ROW; row++) CHECK_EQ_U64(test, club_settings[row].system, 2);
+}
+
+static void t_the_hold_row_posts_one_slot_to_front_until_the_pace_holds_it(ctest_t *test) {
+    static signin_pace pace;
+    signin_hold hold;
+    uint32_t length = 0;
+    CHECK_EQ_STR(test, club_settings[HOLD_ROW].selector, "signin.pace");
+    CHECK_EQ_U64(test, club_settings[HOLD_ROW].system, 3);
+    CHECK_EQ_U64(test, club_settings[HOLD_ROW].kind, 4143);
+    CHECK_EQ_U64(test, club_settings[HOLD_ROW].state_bytes, sizeof pace);
+    CHECK_EQ_U64(test, run(HOLD_ROW, NULL, &length), ROOT_SETTING_POST);
+    CHECK_EQ_U64(test, length, sizeof hold);
+    memcpy(&hold, payload, sizeof hold);
+    CHECK_EQ_U64(test, hold.slots, 1);
+    CHECK_EQ_U64(test, run(HOLD_ROW, &pace, &length), ROOT_SETTING_POST);
+    pace.hold_slots = 1;
+    CHECK_EQ_U64(test, run(HOLD_ROW, &pace, &length), ROOT_SETTING_SAME);
 }
 
 static void t_without_a_state_each_row_posts_its_event(ctest_t *test) {
@@ -202,13 +220,16 @@ static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, VENUE_NOT_A_NAME, 12);
     CHECK_EQ_U64(test, VENUE_SAME_BRAND, 13);
     CHECK_EQ_U64(test, VENUE_RULES, 14);
-    CHECK_EQ_U64(test, CLUB_SETTINGS, 3);
+    CHECK_EQ_U64(test, CLUB_SETTINGS, 4);
+    CHECK_EQ_U64(test, CLUB_HOLD_SLOTS, 1);
     CHECK_EQ_U64(test, CLUB_VENUE_ICASH_KEYS, 5);
     CHECK_EQ_U64(test, CLUB_VENUE_BRAND_KEYS, 8);
 }
 
 CTEST_SUITE("club_venue_settings",
-            {"the_three_rows_name_outside_selectors_and_kinds", t_the_three_rows_name_outside_selectors_and_kinds},
+            {"the_venue_rows_name_outside_selectors_and_kinds", t_the_venue_rows_name_outside_selectors_and_kinds},
+            {"the_hold_row_posts_one_slot_to_front_until_the_pace_holds_it",
+             t_the_hold_row_posts_one_slot_to_front_until_the_pace_holds_it},
             {"without_a_state_each_row_posts_its_event", t_without_a_state_each_row_posts_its_event},
             {"a_state_equal_to_the_file_posts_nothing", t_a_state_equal_to_the_file_posts_nothing},
             {"a_file_without_venue_keys_matches_a_zero_state", t_a_file_without_venue_keys_matches_a_zero_state},

@@ -14,6 +14,8 @@ c_library(
         "//lib/base/core:core",
         "//lib/ds/textparts:textparts",
         "//lib/fmt/eutime:eutime",
+        "//lib/mod/signin/catalog:catalog",
+        "//systems/front/mcp/catalog:catalog",
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//apps/club/app:app",
@@ -54,6 +56,7 @@ c_test(
     srcs = ["tests/club_venue_settings_test.c"],
     deps = [
         ":venue",
+        "//lib/mod/signin/catalog:catalog",
         "//lib/sim/simfs:simfs",
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",

@@ -38,6 +38,7 @@ typedef struct root_config {
     uint16_t setting_count;
     const char *keys_selector;
     const char *endpoints_selector;
+    const char *pace_selector;
     const root_setting *settings;
     uint8_t clock_mode;
 } root_config;

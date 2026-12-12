@@ -16,6 +16,7 @@ const root_config clubd_root_config = {
     .issuer_kind = MCP_SIGNIN_ISSUER,
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
+    .pace_selector = "signin.pace",
     .settings = club_settings,
     .setting_count = CLUB_SETTINGS,
     .clock_mode = DRVCLOCK_ASKED,
