@@ -2031,7 +2031,8 @@ wallets and sales reads in `viva-sales-next` and `viva-token-restart` is kind-5 
 reads with no effect on Viva: one narrow pair per case. A reorder involving a write or a state-changing call is never
 timing: `casecmp_read` refuses an entry whose old and new lines are exchanges of different calls unless both are GET
 reads (`a_reorder_entry_is_accepted_only_between_two_reads`). Other kits keep their goldens unless they show the same
-pattern; a write that would move goes back to the lead.
+pattern; a write that would move goes back to the lead. With CU3 the asked runner's calls lose the extra second and the
+wallets and sales reads no longer swap, so no reorder entry is kept; the loader's refusal stays.
 CU2 Scripted answers are the outside system's state: the answer lines of an outside service that directly follow a
 step that calls the server, at the same case time (no `at` line between), are queued before that call runs, in both
 clock modes. Production's outside system answers whenever a call arrives, and the write order towards it is unchanged
