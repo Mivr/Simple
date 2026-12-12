@@ -621,3 +621,4 @@ reports before their differing lines).
 | Kit area | CU4 entries |
 |---|---|
 | bank | 379 |
+| books | 271 |
