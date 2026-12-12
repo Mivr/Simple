@@ -700,3 +700,26 @@ Leftovers after CU6 (for the lead):
 - sync 7 (sint2 applies the class): now-all 4 exchanges and `money.sales_counts` `taken_up_to` 3 s later, now-pos 2.
 - casecmp never accepts a line one side lacks, so an edge poll can be classified but never accepted: the tool prints
   it as `poll edge, a line one side lacks`.
+
+## P765: the four slow san tests under the asked clock (sint2, closed with no change)
+
+Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken
+from the fork and exit of its child (perf), host load about 23; dense from the same tree with `clock_mode` flipped,
+three runs on a quiet host. Re-checked on 514cdf8e (CU6): the same picture.
+
+| Slowest case | Asked release | Asked san | Dense san |
+|---|---|---|---|
+| `phase3_replay` `a_verifying_replay_of_a_club_file_is_same` | 1.85 s | 3.29 s | 3.4 s (binary; the file does not depend on the clock) |
+| `clubd_people` `serves_people_over_mcp_in_simulation` | 1.09 s | 1.98 s | 2.8 s (binary) |
+| `club_start` `the_file_of_a_club_start_replays_the_same` | 0.73 s | 1.34 s | 1.6 s (binary) |
+| `icash_new` `login_retries` | 0.07 s | 0.18 s | about 5.3 s (binary 9.2 s) |
+
+- No case is near the 10 s timeout under the asked clock, so no test or timeout changes. `login_retries`' cost was
+  its 3,630 dense ticks and goes away with the switch.
+- The three others are the verifying replay's state guard, not their setup: `evreplay` runs every step with
+  `check_states`, and after every fold and handler `states_hold` re-tallies every module state, testing each 4 KB page
+  for zero against a zero page. `club_start`'s replay: 2,914 tallies over 587 steps of about 15 MB of state each (about
+  37 non-zero pages), some 54 GB of zero scans; `people_test` 81 GB, `phase3_replay` 137 GB. With the guard off in
+  `evreplay` (an experiment, not kept) the three binaries take 0.04 to 0.15 s instead of 0.75 to 1.9 s, every case
+  passing. A one-stream OR scan instead of `memcmp` gained nothing in release (the scan is memory-bound) and was 4 to 5
+  times slower in san. The fix is P768 (after the cutover).
