@@ -1,0 +1,40 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "clockcheck",
+    srcs = [
+        "src/clockcheck_bind.c",
+        "src/clockcheck_close.c",
+        "src/clockcheck_feed.c",
+        "src/clockcheck_run.c",
+        "src/clockcheck_text.c",
+        "src/clockcheck_tick.c",
+    ],
+    headers = [
+        "clockcheck.h",
+        "src/clockcheck_internal.h",
+    ],
+    deps = [],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/base/ports:ports",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evdecl:evdecl",
+        "//lib/rt/rawfile:rawfile",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "clockcheck_kit",
+    srcs = ["tests/clockkit.c"],
+    headers = ["tests/clockkit.h"],
+    exported_deps = [":clockcheck"],
+)
+
+c_test(name = "clockcheck_rules_test", srcs = ["tests/clockcheck_rules_test.c"], deps = [":clockcheck_kit"])
+
+c_test(name = "clockcheck_file_test", srcs = ["tests/clockcheck_file_test.c"], deps = [
+    ":clockcheck",
+    "//lib/sim/hostsim:hostsim_wake_kit",
+])

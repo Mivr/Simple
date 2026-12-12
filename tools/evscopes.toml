@@ -37,7 +37,7 @@ roots = ["systems/club", "lib/rt/ev", "lib/rt/elog", "lib/rt/dlog", "lib/rt/mbox
 [limits]
 checked = ["apps", "systems", "lib/rt", "lib/mod", "lib/drv", "lib/edge", "lib/view", "lib/fmt/keyset",
            "lib/fmt/httproute", "lib/fmt/credfile", "lib/fmt/cred", "lib/fmt/mcpwrap", "lib/fmt/euro", "tools/parity",
-           "tools/dump", "tools/convert", "tools/bench", "tools/lake", "tools/loggen"]
+           "tools/dump", "tools/convert", "tools/bench", "tools/lake", "tools/loggen", "tools/clockcheck"]
 exempt = ["systems/club", "gate", "lib/base", "lib/ds", "lib/fmt", "lib/io", "lib/sim", "lib/rt/ev", "lib/rt/elog",
           "lib/rt/dlog", "lib/rt/mbox", "lib/rt/rx", "lib/rt/rxindex", "lib/rt/rxwire", "lib/rt/sel",
           "tools/tests/fixtures"]

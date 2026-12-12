@@ -174,3 +174,15 @@ each leaving the tree green with the applications still dense.
 - sb1 merges them into `task/P751` in that order and runs the whole tree after each merge. A conflict in a shared pin
   is settled by sb1 on the merge.
 - Nothing reaches wave5 before the cutover.
+
+**`tools/clockcheck` readings (P728, sb1, 2026-12-12).** Recorded here because `perf-ticks.md` 5.3 does not settle
+them; each is pinned by a test in `tools/clockcheck/tests/`.
+- The offset is one per process, the least `stamp − at_s` over every binding's ticks: all bindings share the
+  driver's seconds, so more ticks give a closer offset. A survey pass finds it first, so every rule is checked at once.
+- `D` is `max(0, stamp − offset)`. A wake stored before the clock's second 0 (an `after_start` wake in the start
+  group) counts from second 0, as the driver does. Without the clamp the first asked hostsim log failed L4.
+- L2 asks that `from_s` names the binding's latest tick: the library posts `from_s` only in that tick's step.
+- An answer is owed only while the process lives. A wake or refusal still open at a restart or at the end fails when
+  the process's last stamp is more than one second past its bound; otherwise it was pending and passes.
+- A stamp that goes back makes the whole process unsure. Its stamp-placed obligations are skipped with a line, and
+  one still open at a restart fails L3.

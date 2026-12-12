@@ -140,6 +140,7 @@ c_library(
         "//lib/mod/signin/catalog:catalog",
     ],
     exported_deps = [":hostsim"],
+    visibility = ["//tools/clockcheck/..."],
 )
 
 c_test(name = "hostsim_cadence_test", srcs = ["tests/hostsim_cadence_test.c"], deps = [
