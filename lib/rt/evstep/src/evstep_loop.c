@@ -63,6 +63,9 @@ static uint32_t process_record(evstep_work *work, uint32_t offset) {
 void evstep_process(evstep_work *work) {
     uint32_t offset = work->start;
     while (offset < work->end && !refused(work)) offset = process_record(work, offset);
+    if (!refused(work) && work->guard.watching != NULL && !evstep_watch_step_holds(work)) {
+        evstep_refuse_unnamed(work, EV_REFUSED_STATE_CHANGED);
+    }
     if (!refused(work) && work->engine->check_states) evstep_verify_seals(work);
     if (!refused(work) && work->engine->check_states) evstep_check_rest(work);
 }

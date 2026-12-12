@@ -269,6 +269,31 @@ which is the host's check); a wrong value a fold writes into its own selector (a
 a stray byte past the reservation that the same step then covers with a later `reserve` (zeroed, it never reaches a
 record); a digest collision (64 bits, never inside one word).
 
+**Watching once per step (P768).** An engine with `check_states` and `engine->watching` set (caller memory, like
+`pages`; `evreplay` gives it) checks every state of the application once per step instead of around every call:
+
+- When `evstep_run` opens, the lifted sum of every state is taken, unless `watching->known` says the previous step
+  ended clean on the same states; the step's expected total starts there. `known` is set when a step completes and
+  cleared by any refusal; a caller that changes states between steps (a fold outside `evstep_run`,
+  `evplan_clear_states`, a test's reset) clears it, and if it forgets, the next step refuses (it never passes).
+- Before the first fold of each record, every fold target of that record is watched: the lifted sum of its whole
+  words (the slice and the bytes sharing its first and last word), up to `EVSTEP_WATCHES` (128) targets per step.
+- Around each fold: the bytes of its edge words outside its selector must be unchanged, and every watched target that
+  does not overlap it must keep its sum; either refuses with `EV_REFUSED_STATE_CHANGED` naming the fold's instance,
+  the kind folded and its `seq`. The fold's own change is added to the expected total, and targets overlapping it are
+  summed again.
+- After each handler call, every watched target must keep its sum (naming the handler). The plan, the step's bytes,
+  the guard window and the scratch are checked around every call as before.
+- When the step's last record is done, the lifted sum of every state must equal the expected total; otherwise
+  `EV_REFUSED_STATE_CHANGED` naming no instance, with the input's kind and `seq` (the step).
+
+So a fold writing a target of its own record, or of an earlier record of the step, is refused at that fold; any other
+write into a state (a handler's, or a fold's into a state no fold of the step has reached yet) is refused at the step.
+A write that the same step undoes before it ends (a change written and written back by two handlers) is not seen.
+Without `watching` the engine checks around every call as described above. Measured on a 14.5 MB club file of 13,722
+records (W2's first three quarters, `phase3_new replay verify`), release: 5.7 to 6.6 s per call, 2.5 s per step; a
+1.9 MB file of 9,735 records (W1): 3.0 to 3.4 s, 1.2 to 1.3 s (`plan/wave5/p768-guard-per-step.md`).
+
 ### Cost, measured
 
 A step of the lab system with 13 records, 7 handler calls and 13 fold calls (`GO_FAN` 3), release build, mean of

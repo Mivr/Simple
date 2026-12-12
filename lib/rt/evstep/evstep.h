@@ -30,6 +30,33 @@ typedef struct evstep_page {
     unsigned char copy[EVSTEP_PAGE_BYTES];
 } evstep_page;
 
+enum { EVSTEP_WATCHES = 128, EVSTEP_WORD_BYTES = 8 };
+
+typedef struct evstep_watch {
+    const unsigned char *state;
+    uint32_t bytes;
+    uint64_t first_word;
+    uint64_t sum;
+} evstep_watch;
+
+typedef struct evstep_slice {
+    const unsigned char *state;
+    uint32_t bytes;
+    const unsigned char *cover;
+    uint32_t cover_bytes;
+    uint64_t first_word;
+    uint64_t before;
+    unsigned char edges[2 * EVSTEP_WORD_BYTES];
+} evstep_slice;
+
+typedef struct evstep_watching {
+    bool known;
+    uint64_t expected;
+    evstep_slice slice;
+    uint32_t count;
+    evstep_watch watches[EVSTEP_WATCHES];
+} evstep_watching;
+
 typedef struct evstep_engine {
     const evplan *plan;
     void *scratch;
@@ -39,6 +66,7 @@ typedef struct evstep_engine {
     void *blob_context;
     evstep_page *pages;
     uint32_t page_count;
+    evstep_watching *watching;
 } evstep_engine;
 
 typedef struct evstep_input {

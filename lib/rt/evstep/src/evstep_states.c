@@ -113,3 +113,30 @@ uint64_t evstep_states_digest(const evplan *plan, const unsigned char *owned, ui
     evstep_states_tally(plan, &tally);
     return evstep_word_close(tally.kept, tally.bytes);
 }
+
+uint64_t evstep_states_total(const evstep_work *work) {
+    evstep_tally tally = {.owned = NULL, .owned_bytes = 0, .whole = true, .kept = 0, .owned_terms = 0, .words = 0,
+                          .bytes = 0, .lifted = true, .cache = {work->engine->pages, work->engine->page_count}};
+    evstep_states_tally(work->plan, &tally);
+    return tally.kept;
+}
+
+static uint64_t state_words(const evplan_instance *instance) {
+    const ev_module *module = instance == NULL ? NULL : instance->module;
+    if (module == NULL || instance->state == NULL || module->state_bytes == 0) return 0;
+    return ((uint64_t)module->state_bytes + WORD_BYTES - 1u) / WORD_BYTES;
+}
+
+static uint64_t system_words(const evplan *plan, uint16_t system, uint16_t below) {
+    uint64_t words = 0;
+    for (uint16_t number = 0; number < below; number++) words += state_words(evplan_instance_at(plan, system, number));
+    return words;
+}
+
+uint64_t evstep_state_words_before(const evplan *plan, uint16_t system, uint16_t number) {
+    uint64_t words = 0;
+    for (uint16_t earlier = 0; earlier < system; earlier++) {
+        words += system_words(plan, earlier, evplan_instance_count(plan, earlier));
+    }
+    return words + system_words(plan, system, number);
+}

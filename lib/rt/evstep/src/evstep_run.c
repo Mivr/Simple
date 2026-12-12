@@ -122,9 +122,11 @@ static evstep_rc run_step(const run_call *call) {
     work.by_reference = call->by_reference;
     evstep_limit(&work, reservation);
     evstep_guard_open(&work, call->area->used, NULL, 0);
+    if (call->engine->check_states) evstep_watch_open(&work);
     if (!start_input(&work, call->input)) return EVSTEP_ARG;
     evstep_process(&work);
     end_step(&work, call->input);
+    if (work.guard.watching != NULL) work.guard.watching->known = work.fault.reason == EV_REFUSED_NONE;
     call->area->used = work.end;
     evstep_result_of(&work, call->result);
     return work.fault.reason == EV_REFUSED_NONE ? EVSTEP_DONE : EVSTEP_REFUSED;

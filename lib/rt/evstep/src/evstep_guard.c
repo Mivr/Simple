@@ -79,8 +79,16 @@ static bool states_hold(evstep_work *work) {
     return true;
 }
 
+static void turn_states_before(evstep_work *work) {
+    if (work->guard.watching == NULL) states_before(work, NULL, 0);
+}
+
+static bool turn_states_hold(evstep_work *work) {
+    return work->guard.watching != NULL ? evstep_watch_turn_holds(work) : states_hold(work);
+}
+
 void evstep_guard_before(evstep_work *work) {
-    states_before(work, NULL, 0);
+    turn_states_before(work);
     work->guard.steps = region_digest(work, &work->guard.trail, work->turn.first);
     work->guard.plan_changed = false;
     work->guard.plan_known = false;
@@ -98,15 +106,32 @@ ev_refusal evstep_guard_after(evstep_work *work) {
     if (!region_holds(work, work->turn.first)) return EV_REFUSED_SEAL_BROKEN;
     if (!window_clean(work)) return EV_REFUSED_INVALID_EMIT;
     if (!scratch_past_clear(work)) return EV_REFUSED_STATE_CHANGED;
-    if (!states_hold(work)) return EV_REFUSED_STATE_CHANGED;
+    if (!turn_states_hold(work)) return EV_REFUSED_STATE_CHANGED;
     return EV_REFUSED_NONE;
+}
+
+static void fold_region_before(evstep_work *work) {
+    work->guard.steps = region_digest(work, &work->guard.trail, work->end);
+    if (!work->guard.plan_known) work->guard.plan = evstep_plan_now(work);
+    work->guard.unnamed = false;
+}
+
+void evstep_guard_fold_watched(evstep_work *work, uint16_t number, const unsigned char *owned, uint32_t owned_bytes) {
+    if (work->guard.watching == NULL) {
+        evstep_guard_fold_before(work, owned, owned_bytes);
+        return;
+    }
+    evstep_watch_fold_before(work, number, owned, owned_bytes);
+    fold_region_before(work);
 }
 
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes) {
     states_before(work, owned, owned_bytes);
-    work->guard.steps = region_digest(work, &work->guard.trail, work->end);
-    if (!work->guard.plan_known) work->guard.plan = evstep_plan_now(work);
-    work->guard.unnamed = false;
+    fold_region_before(work);
+}
+
+static bool fold_states_hold(evstep_work *work) {
+    return work->guard.watching != NULL ? evstep_watch_fold_holds(work) : states_hold(work);
 }
 
 ev_refusal evstep_guard_fold_after(evstep_work *work) {
@@ -115,7 +140,7 @@ ev_refusal evstep_guard_fold_after(evstep_work *work) {
     work->guard.plan_known = true;
     if (!region_holds(work, work->end)) return EV_REFUSED_SEAL_BROKEN;
     if (!window_clean(work)) return EV_REFUSED_INVALID_EMIT;
-    if (!states_hold(work)) return EV_REFUSED_STATE_CHANGED;
+    if (!fold_states_hold(work)) return EV_REFUSED_STATE_CHANGED;
     return EV_REFUSED_NONE;
 }
 

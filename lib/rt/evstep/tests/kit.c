@@ -41,9 +41,10 @@ void evstep_kit_reset(lab_kit *kit) {
     evplan_clear_states(&kit->plan, LAB_SYSTEM);
     evplan_clear_states(&kit->plan, POST_SYSTEM);
     memset(kit->pages, 0, sizeof kit->pages);
+    kit->watching.known = false;
     kit->engine = (evstep_engine){.plan = &kit->plan, .scratch = kit->scratch + KIT_GUARD_BYTES,
                                   .scratch_bytes = KIT_SCRATCH_BYTES, .check_states = true, .pages = kit->pages,
-                                  .page_count = KIT_PAGES};
+                                  .page_count = KIT_PAGES, .watching = kit->watch ? &kit->watching : NULL};
     kit->area = (evstep_area){.bytes = kit->arena + KIT_GUARD_BYTES, .used = 0, .cap = KIT_AREA_BYTES};
 }
 

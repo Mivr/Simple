@@ -7,7 +7,7 @@
 static evstep_engine engine_of(evreplay *replay) {
     evstep_engine engine = {&replay->plan,         replay->config.scratch,       replay->config.scratch_bytes,
                             true,                  replay->config.blobs,         replay->config.blob_context,
-                            replay->pages,         EVREPLAY_PAGES};
+                            replay->pages,         EVREPLAY_PAGES,               NULL};
     return engine;
 }
 

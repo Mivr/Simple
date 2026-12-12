@@ -95,6 +95,7 @@ typedef struct evstep_guard {
     bool total_known;
     bool plan_known;
     bool plan_sums;
+    evstep_watching *watching;
 } evstep_guard;
 
 typedef struct evstep_fault {
@@ -185,7 +186,16 @@ void evstep_guard_open(evstep_work *work, uint32_t base, const unsigned char *pa
 void evstep_guard_before(evstep_work *work);
 ev_refusal evstep_guard_after(evstep_work *work);
 void evstep_guard_fold_before(evstep_work *work, const unsigned char *owned, uint32_t owned_bytes);
+void evstep_guard_fold_watched(evstep_work *work, uint16_t number, const unsigned char *owned, uint32_t owned_bytes);
 ev_refusal evstep_guard_fold_after(evstep_work *work);
+uint64_t evstep_states_total(const evstep_work *work);
+uint64_t evstep_state_words_before(const evplan *plan, uint16_t system, uint16_t number);
+void evstep_watch_open(evstep_work *work);
+bool evstep_watch_step_holds(const evstep_work *work);
+bool evstep_watch_turn_holds(const evstep_work *work);
+void evstep_watch_target(evstep_work *work, uint16_t number, const unsigned char *state, uint32_t bytes);
+void evstep_watch_fold_before(evstep_work *work, uint16_t number, const unsigned char *state, uint32_t bytes);
+bool evstep_watch_fold_holds(evstep_work *work);
 void evstep_check_rest(evstep_work *work);
 void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned char *payload);
 

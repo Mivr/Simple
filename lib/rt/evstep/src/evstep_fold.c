@@ -65,11 +65,21 @@ void evstep_fold(const evplan *plan, uint16_t system, const ev_head *head, const
 static void checked_fold(evstep_work *work, const fold_call *call, const evplan_ref *ref, const fold_target *target) {
     ev_refusal reason;
     uint16_t instance = ref->instance;
-    evstep_guard_fold_before(work, target->state, target->bytes);
+    evstep_guard_fold_watched(work, instance, target->state, target->bytes);
     apply(call, target);
     reason = evstep_guard_fold_after(work);
     if (reason != EV_REFUSED_NONE && work->guard.unnamed) evstep_refuse_unnamed(work, reason);
     if (reason != EV_REFUSED_NONE) evstep_refuse_named(work, reason, instance, call->head);
+}
+
+static void watch_targets(evstep_work *work, const fold_call *call, uint32_t first, uint16_t count) {
+    for (uint16_t index = 0; index < count; index++) {
+        const evplan_ref *ref = evstep_ref_at(work->plan, first, index);
+        fold_target target;
+        if (ref != NULL && target_of(call, ref, &target)) {
+            evstep_watch_target(work, ref->instance, target.state, target.bytes);
+        }
+    }
 }
 
 void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned char *payload) {
@@ -81,6 +91,7 @@ void evstep_fold_step(evstep_work *work, const ev_head *head, const unsigned cha
         evstep_fold(work->plan, work->system, head, payload);
         return;
     }
+    if (work->guard.watching != NULL) watch_targets(work, &call, first, count);
     for (uint16_t index = 0; index < count && work->fault.reason == EV_REFUSED_NONE; index++) {
         const evplan_ref *ref = evstep_ref_at(work->plan, first, index);
         fold_target target;
