@@ -12,7 +12,7 @@ merged catalogs `lib/mod/mcpserve/catalog`, `http`, `call`, `caller`, `clock` an
 |---|---|
 | module name | `mcpserve.serve`; descriptor `mcpserve_module` |
 | handles | `http.received`, `caller.known`, `caller.refused`, `clock.tick` (all through slots), a routed `rt.step_refused` |
-| emits | `http.send` (at most 5 per request, 1 per known or tick, 4 per refusal), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (1, or 4 per refusal), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12), at most one `clock.wake` |
+| emits | `http.send` (at most 5 per request, 4 per known or refusal, 1 per tick), `mcpserve.pending` 1, `caller.ask` 1, `mcpserve.resumed` (4 per known or refusal, 1 per tick), one envelope `call.request_<n>` through the open slot of system `n` (1 to 12; up to 4 per known), at most one `clock.wake` |
 | folds | `http.received` (damage count), `http.send` with `last`, `http.closed`, `clock.tick`, `caller.ask`, `mcpserve.pending`, `mcpserve.resumed`, its own `call.request_1` to `_13`, its own `clock.wake`, `rt.step_refused`, `rt.started` into `mcpserve.calls` |
 | reads | `endpoints.table`, `caller.emails`, `mcpserve.calls`, `declare.table` (Front's own table, ruling BN2) |
 | slots | 0 received, 1 closed, 2 send, 3 tick, 4 ask, 5 known, 6 refused, 7 pending, 8 resumed, 9 to 21 `call.request_1` to `_13` (named, folded), 22 to 34 the envelope of system 1 to 13 (open; the subsystem binds each to its `call.request_<n>`; slot 34 is no longer emitted), 35 `clock.wake` |
@@ -52,8 +52,10 @@ record is folded.
 
 ## Parked calls
 
-`caller.known` resumes the first parked call on that email (envelope, then `mcpserve.resumed {1, person}`); each
-`clock.tick` resumes the next one whose email the people list now holds and whose count this tick does not end.
+`caller.known` resumes every call parked on that email, in arrival order (for each: envelope, then
+`mcpserve.resumed {1, person}`; ruling P766: four simultaneous first calls of a new caller are sent in the known's
+step, not one a tick); each `clock.tick` resumes the next parked call whose email the people list now holds and whose
+count this tick does not end.
 `caller.refused` answers every call parked on that email with the refusal text of its reason (a reason it does not
 know gets the "could not be added" text, ruling T3) and `mcpserve.resumed {2}`. A known or refused that matches no
 waiting parked call is not answered (T4). A resumed call whose tool can no longer be sent gets the internal-failure
@@ -85,7 +87,7 @@ whose email `caller.emails` holds and whose count has not ended, else `left_s` (
 |---|---|
 | `clock.tick` | the need of the table the step leaves, from the tick's `at_s`: the tick's fold applied, the call it resumed moved on or closed |
 | `http.received` that opens a call | 1 under M9 (nothing when `wake_s` is already 1) |
-| `caller.known` | 1 under M9 when another parked call can now resume (its email is the known one or in `caller.emails`) |
+| `caller.known` | 1 under M9 when a parked call it did not resume can now resume (its email is in `caller.emails`) |
 | a routed `rt.step_refused` that marks a call | 1 under M9 |
 | others | nothing: they only close calls or leave the need as it was |
 
@@ -111,9 +113,9 @@ survives `rt.started`, so a check at the end of a run sees every held call.
 |---|---|
 | `tests/mcpserve_answer_test.c` | `initialize`, `tools/list`, notifications, broken bodies and empty headers as today; damage |
 | `tests/mcpserve_call_test.c` | the envelope and its arguments as today, the book of its seq, readers, logged callers, refusals, 403, failures |
-| `tests/mcpserve_park_test.c` | parking, the ask, resuming, refusals, T3, T4, a restart, an answer after the wait ended |
+| `tests/mcpserve_park_test.c` | parking, the ask, resuming (every call parked on the known email, in arrival order, a full table of four on one known), refusals, T3, T4, a restart, an answer after the wait ended |
 | `tests/mcpserve_clock_test.c` | the wall clock set back and forward, long stalls, unknown time |
-| `tests/mcpserve_wake_test.c` | `a_call_opened_posts_1_unless_wake_s_is_1`, `a_parked_call_posts_1_only_when_its_person_is_known`, `a_routed_refused_call_posts_1`, `a_held_call_closed_by_timeout_is_counted` |
+| `tests/mcpserve_wake_test.c` | `a_call_opened_posts_1_unless_wake_s_is_1`, `a_known_that_sends_every_parked_call_posts_no_wake`, `a_routed_refused_call_posts_1`, `a_held_call_closed_by_timeout_is_counted` |
 | `tests/mcpserve_refused_test.c` | refused steps leave every conversation open; routed refusals mark the call |
 | `tests/mcpserve_table_test.c` | closing, restarts, busy connections, systems past the slots, no people list, broken tables |
 | `tests/mcpserve_parts_test.c` | the largest body in five parts, one byte more is a bare 500 |

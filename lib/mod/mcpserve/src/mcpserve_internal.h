@@ -37,8 +37,8 @@ typedef struct mcpserve_work {
     core_buf_t id_text;
     mcpwrap_out wrap;
     uint64_t conn;
-    uint32_t moved;
-    uint8_t moved_sent;
+    uint32_t moved_calls;
+    uint32_t sent_calls;
     uint8_t opened;
 } mcpserve_work;
 

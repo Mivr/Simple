@@ -45,7 +45,7 @@ static void t_a_call_opened_posts_1_unless_wake_s_is_1(ctest_t *test) {
     CHECK_EQ_U64(test, wakes(), 0);
 }
 
-static void t_a_parked_call_posts_1_only_when_its_person_is_known(ctest_t *test) {
+static void t_a_known_that_sends_every_parked_call_posts_no_wake(ctest_t *test) {
     bench_http first = mcpserve_bench_call(83, stranger_email, ping_body);
     bench_http second = mcpserve_bench_call(84, stranger_email, ping_body);
     CHECK(test, mcpserve_bench_open());
@@ -57,8 +57,8 @@ static void t_a_parked_call_posts_1_only_when_its_person_is_known(ctest_t *test)
     CHECK_EQ_U64(test, wakes(), 0);
     CHECK_EQ_I64(test, bench_known(83, 9, stranger_email), EVTEST_OK);
     CHECK_EQ_U64(test, bench_call_of(83)->pending.state, MCPSERVE_SENT);
-    CHECK_EQ_U64(test, wakes(), 1);
-    CHECK_EQ_U64(test, wake_after(), 1);
+    CHECK_EQ_U64(test, bench_call_of(84)->pending.state, MCPSERVE_SENT);
+    CHECK_EQ_U64(test, wakes(), 0);
 }
 
 static void t_a_routed_refused_call_posts_1(ctest_t *test) {
@@ -92,6 +92,6 @@ static void t_a_held_call_closed_by_timeout_is_counted(ctest_t *test) {
 
 CTEST_SUITE("mcpserve_wake",
             {"a_call_opened_posts_1_unless_wake_s_is_1", t_a_call_opened_posts_1_unless_wake_s_is_1},
-            {"a_parked_call_posts_1_only_when_its_person_is_known", t_a_parked_call_posts_1_only_when_its_person_is_known},
+            {"a_known_that_sends_every_parked_call_posts_no_wake", t_a_known_that_sends_every_parked_call_posts_no_wake},
             {"a_routed_refused_call_posts_1", t_a_routed_refused_call_posts_1},
             {"a_held_call_closed_by_timeout_is_counted", t_a_held_call_closed_by_timeout_is_counted})

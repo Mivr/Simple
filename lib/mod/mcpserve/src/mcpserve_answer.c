@@ -8,7 +8,6 @@
 bool mcpserve_work_open(mcpserve_work *work, const ev_view *view, const ev_head *head, ev_out *out) {
     uint32_t bytes = 0;
     memset(work, 0, sizeof *work);
-    work->moved = MCPSERVE_CALLS_MAX;
     work->view = view;
     work->out = out;
     work->head = head;

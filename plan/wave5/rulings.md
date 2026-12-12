@@ -2058,3 +2058,12 @@ loop waits `DRVLOOP_WAIT_MAX_MS` at every turn). No write changes order relative
 line is a time (port.md 6.4 kind 5), no line of an exchange or a dump changes place. Each moved dense accepted entry
 carries a one-line `# CU3:` reason; the other moved pins have their reasons in the P751 notes, section "CU3
 re-baselines (P751, dense)".
+
+## CV (P766, lead, 2026-12-12; written by sint2)
+CV Calls that wait a tick each to resume are a latency defect, not a clock detail: four simultaneous first requests of a
+new caller must not take 2 s. On `caller.known`, `mcpserve.serve` resumes every call parked on that email, not the
+first one, in arrival order (the order of their `mcpserve.pending`); `clock.tick` still resumes one parked call whose
+email the people list holds. Front's inbox stays at 4 inputs. Found in `perf_drive` (`four_first_calls_of_a_new_caller`):
+under the asked clock all four requests are read before `caller.known` and two waited for ticks 2 and 3; under the dense
+clock with CU3 Front's own tick took an inbox slot, so the fourth request was read after the known (1,000 ms). It is a
+separate P-item after the cutover, outside wave5's cutover scope.

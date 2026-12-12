@@ -43,14 +43,14 @@ void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person) {
     mcpserve_dispatch dispatch = {call->pending.conn, person, call->pending.tool, caller, 0, {empty_text, 0}};
     mcpserve_resumed resumed = {call->pending.conn, person, MCPSERVE_RESUMED_SENT, {0}};
     work->conn = call->pending.conn;
-    work->moved = index;
+    work->moved_calls |= 1u << index;
     if (sound) dispatch.args = stored.parts[MCPSERVE_PART_ARGS];
     if (!sound || !mcpserve_dispatch_possible(work, &dispatch)) {
         resumed.outcome = MCPSERVE_RESUMED_REFUSED;
         if (mcpserve_answer_stored(work, call, 1u, (core_str_t){empty_text, 0})) (void)mcpserve_emit_resumed(work->out, &resumed);
         return;
     }
-    if (mcpserve_emit_envelope(work, &dispatch) && mcpserve_emit_resumed(work->out, &resumed)) work->moved_sent = 1;
+    if (mcpserve_emit_envelope(work, &dispatch) && mcpserve_emit_resumed(work->out, &resumed)) work->sent_calls |= 1u << index;
 }
 
 static bool email_of(const ev_view *view, uint16_t email_bytes, core_str_t *email) {
@@ -77,7 +77,10 @@ void mcpserve_on_known(const ev_view *view, const ev_head *head, const caller_kn
     uint32_t index = MCPSERVE_CALLS_MAX;
     if (event->person == 0u || !email_of(view, event->email_bytes, &email)) return;
     if (mcpserve_work_open(&work, view, head, out)) index = parked_on(work.calls, email, 0);
-    if (index < MCPSERVE_CALLS_MAX) mcpserve_resume(&work, index, event->person);
+    while (index < MCPSERVE_CALLS_MAX) {
+        mcpserve_resume(&work, index, event->person);
+        index = parked_on(work.calls, email, work.calls->calls[index].opened_seq);
+    }
     mcpserve_post_known(&work, email);
 }
 

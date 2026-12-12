@@ -18,6 +18,10 @@ static uint32_t least_of(uint32_t held, uint32_t seconds) {
     return held == 0u || seconds < held ? seconds : held;
 }
 
+static bool marked(uint32_t calls, uint32_t index) {
+    return (calls >> index & 1u) != 0u;
+}
+
 static bool email_known(const mcpserve_call *call, const mcpserve_directory *emails, core_str_t also) {
     core_str_t email = {NULL, 0};
     if (call->pending.state != MCPSERVE_PARKED || !mcpserve_parked_email(call, &email)) return false;
@@ -60,7 +64,7 @@ void mcpserve_post_known(const mcpserve_work *work, core_str_t email) {
     if (calls == NULL) return;
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         const mcpserve_call *call = &calls->calls[index];
-        if (index == work->moved || !mcpserve_call_waits(call) || !email_known(call, emails, email)) continue;
+        if (marked(work->moved_calls, index) || !mcpserve_call_waits(call) || !email_known(call, emails, email)) continue;
         (void)clockwake_after_step(work->out, MCPSERVE_SLOT_WAKE, need_seconds(1), calls->wake_s);
         return;
     }
@@ -69,8 +73,10 @@ void mcpserve_post_known(const mcpserve_work *work, core_str_t email) {
 static uint32_t ticked(const mcpserve_work *work, uint32_t index, const mcpserve_call *call, const clock_tick *tick) {
     const core_str_t none = {NULL, 0};
     uint32_t left_s = call->fresh != 0u ? call->left_s : mcpserve_left_after(call->left_s, tick->missed);
-    if (index != work->moved) return call_need(call, left_s, 0, email_known(call, mcpserve_read_emails(work->view), none));
-    return work->moved_sent != 0u ? call_need(call, left_s, 0, false) : 0u;
+    if (!marked(work->moved_calls, index)) {
+        return call_need(call, left_s, 0, email_known(call, mcpserve_read_emails(work->view), none));
+    }
+    return marked(work->sent_calls, index) ? call_need(call, left_s, 0, false) : 0u;
 }
 
 void mcpserve_post_tick(const mcpserve_work *work, const clock_tick *tick) {
