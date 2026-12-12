@@ -57,8 +57,10 @@ two lists: 32 notifications before and after, no new one on either side, the dum
 
 ## The held case (a known difference, not accepted)
 
-`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_two_seconds_late`) passes only
-while it does, in exactly one dump line and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new `... raised=1801735202`.
+`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`two_labour_raises_in_the_write_second_are_held_two_seconds_late`)
+passes only while it does, in exactly two dump lines and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
+`... raised=1801735202`, and old `id=3 ... raised=1801735201` against new `... raised=1801735203`. Until P741 only `id=2` differed; the wakes `shifts` posts
+since P741 move the second raise (rule 9) to the tick after the first, two seconds after the old one as well.
 Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
 in the same second as the write, so Venue's labour watch raises rule 1 at once. In the new host the first tick of the step runs before the shift reaches `labourwatch`
 (it raises nothing: traced with `NOTHING` at 1801735300, `RAISE` at 1801735302 for a write at 1801735300), the next tick of the same step is stamped two seconds later

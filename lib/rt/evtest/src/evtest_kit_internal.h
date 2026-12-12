@@ -32,6 +32,7 @@ typedef struct evtest_need_before {
     uint32_t need_s;
     uint32_t pending;
     uint64_t hash;
+    bool data_time;
 } evtest_need_before;
 
 bool evtest_need_located(const evtest *bench);

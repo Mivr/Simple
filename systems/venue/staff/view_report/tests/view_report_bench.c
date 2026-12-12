@@ -4,6 +4,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/shifts/shifts.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 enum {
     AREA_BYTES = 262144,
@@ -15,6 +16,8 @@ enum {
     SECONDS = 1000000,
     PLANNED_ROWS_MAX = 8
 };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -78,6 +81,8 @@ static bool open_kit(void) {
                             .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = SYSTEM_NUMBER};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     clear_images();
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

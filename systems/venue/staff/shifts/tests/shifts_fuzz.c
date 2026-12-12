@@ -25,9 +25,10 @@ static void fold_stored(const uint8_t *seed) {
 static void step_through_the_kit(const fuzz_record *record, evtest_event *event) {
     evtest_rc result;
     memcpy(&before, bench_roster(), sizeof before);
-    result = evtest_kit_step(shifts_bench_kit(), event);
+    result = shifts_bench_step(event);
     fuzz_require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result != EVTEST_OK) return;
+    before.wake_s = bench_roster()->wake_s;
     fuzz_outputs_of_kit();
     if (record->kind == STAFF_CLOCK_TICK) fuzz_check_tick(&before, event->time_us);
     else fuzz_check_request(&before, record->kind, shifts_fuzz_payload);
@@ -45,11 +46,20 @@ static void step_directly(const fuzz_record *record, int64_t time_us) {
     else fuzz_check_request(bench_roster(), record->kind, shifts_fuzz_payload);
 }
 
+static void start_through_the_kit(int64_t time_us) {
+    evtest_rc result = shifts_bench_start_at(time_us);
+    fuzz_require(result == EVTEST_OK || evtest_kit_spoiled(shifts_bench_kit()));
+}
+
 static bool step(const uint8_t *seed) {
     fuzz_record record = fuzz_step_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = shifts_fuzz_payload,
                           .time_us = fuzz_time(seed[9], fuzz_u64(seed + 8)), .stored = seed[0] >= 128};
     if (record.kind == STAFF_CLOCK_TICK && seed[10] % 2u == 0u) event.time_us = shifts_bench_seconds(BENCH_NOW);
+    if (seed[0] % 16u == 15u) {
+        start_through_the_kit(event.time_us);
+        return true;
+    }
     if (seed[0] % 4u == 3u) step_through_the_kit(&record, &event);
     else step_directly(&record, event.time_us);
     return seed[0] % 4u == 3u;

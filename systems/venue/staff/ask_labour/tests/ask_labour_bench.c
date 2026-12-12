@@ -1,8 +1,11 @@
 #include "systems/venue/staff/ask_labour/tests/ask_labour_bench.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 #include <string.h>
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 1048576, SENT_BYTES = CALL_REQUEST_BYTES + BENCH_TAIL_MAX };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -64,6 +67,8 @@ bool labour_bench_open(void) {
     memset(&calendar_state, 0, sizeof calendar_state);
     memset(&people_state, 0, sizeof people_state);
     caller = BENCH_ANA;
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

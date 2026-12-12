@@ -50,7 +50,7 @@ static void t_a_config_with_unknown_or_equal_kinds_is_refused(ctest_t *test) {
     config.tick_kind = EV_NO_KIND;
     CHECK(test, !opens_with(config));
     config = need_config;
-    config.wake_kind = NEED_WAKE + 1;
+    config.wake_kind = NEED_SEEN + 1;
     CHECK(test, !opens_with(config));
 }
 

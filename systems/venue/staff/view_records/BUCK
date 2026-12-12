@@ -36,6 +36,7 @@ c_library(
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )

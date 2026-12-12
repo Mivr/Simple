@@ -79,6 +79,8 @@ bool labourwatch_bench_open(void) {
                                .step_bytes = STEP_BYTES, .inputs = bench_inputs,
                                .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     shifts_variant = folds_only(&shifts_module);
+    shifts_variant.slots = NULL;
+    shifts_variant.slot_count = 0;
     contracts_variant = folds_only(&contracts_module);
     refusing = false;
     memset(&world_money, 0, sizeof world_money);

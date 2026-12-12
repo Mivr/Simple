@@ -24,7 +24,9 @@ enum {
     BENCH_DJ = 4,
     BENCH_ALEX = 1,
     BENCH_SAM = 2,
-    BENCH_KIM = 3
+    BENCH_KIM = 3,
+    BENCH_CALENDAR_EVENT_SET = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 0,
+    BENCH_CALENDAR_EVENT_SERIES_SET = EV_SCOPE_FOREIGN * EV_SCOPE_KINDS + 1
 };
 
 static const int64_t BENCH_NOW = 1830000000;
@@ -84,6 +86,10 @@ evtest_rc bench_put_position(uint8_t number, const char *name, int32_t pay_cents
 evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned count, bool step);
 evtest_rc shifts_bench_tick(int64_t seconds);
 evtest_rc bench_tick_us(int64_t time_us);
+evtest_rc shifts_bench_step(const evtest_event *event);
+evtest_rc shifts_bench_calendar_moved(uint32_t event, int64_t start);
+evtest_rc shifts_bench_calendar_linked(uint32_t event, uint32_t series);
+evtest_rc shifts_bench_start_at(int64_t time_us);
 evtest_rc shifts_bench_send(uint16_t kind, const bench_payload *payload);
 call_request shifts_bench_call(uint16_t tool);
 

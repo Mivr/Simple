@@ -76,6 +76,9 @@ static const declare_state venue_feedback_declare_initial = {
     .table = {.tools = feedback_rows, .tool_count = FEEDBACK_TOOLS},
     .progress = {.own = {.system = VENUE_SYSTEM_NUMBER, .slot = VENUE_FEEDBACK_SLOT}}};
 
+static const ev_bind venue_shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EVENT_SET},
+                                             {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
+
 static const ev_instance venue_shared[VENUE_SHARED_INSTANCES] = {
     {.module = &venue_calendar_module, .state = &venue_calendar_shared_state, .state_bytes = sizeof venue_calendar_shared_state},
     {.module = &venue_people_module, .state = &venue_people_shared_state, .state_bytes = sizeof venue_people_shared_state},
@@ -111,7 +114,8 @@ static const ev_instance venue_resv_instances[VENUE_RESERVATIONS_INSTANCES] = {
 };
 
 static const ev_instance venue_staff_instances[VENUE_STAFF_INSTANCES] = {
-    {.module = &shifts_module, .state = &venue_shifts_state, .state_bytes = sizeof venue_shifts_state},
+    {.module = &shifts_module, .state = &venue_shifts_state, .state_bytes = sizeof venue_shifts_state,
+     .binds = venue_shifts_binds, .bind_count = sizeof venue_shifts_binds / sizeof venue_shifts_binds[0]},
     {.module = &assign_module},
     {.module = &contracts_module, .state = &venue_contracts_state, .state_bytes = sizeof venue_contracts_state},
     {.module = &labourwatch_module, .state = &venue_labourwatch_state, .state_bytes = sizeof venue_labourwatch_state},

@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "lib/base/core/str.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
@@ -98,7 +99,7 @@ typedef struct shifts_roster {
     uint32_t n_notes;
     uint32_t n_rejected;
     uint32_t n_unapplied;
-    uint32_t reserved;
+    uint32_t wake_s;
 } shifts_roster;
 
 typedef struct shifts_state {
@@ -195,6 +196,12 @@ typedef struct shifts_place {
 } shifts_place;
 
 extern const ev_module shifts_module;
+enum { SHIFTS_BIND_EVENT_SET = 0, SHIFTS_BIND_EVENT_SERIES_SET = 1 };
+
+extern const clockwake_probe shifts_clock_probe;
+
+clockwake_need shifts_need(const shifts_roster *roster, const venue_calendar_calendar *calendar, int64_t time_us);
+clockwake_need shifts_need_view(const ev_view *view, int64_t time_us);
 
 const shifts_position *shifts_position_of(const shifts_roster *roster, uint8_t number);
 uint8_t shifts_position_by_name(const shifts_roster *roster, core_str_t name);

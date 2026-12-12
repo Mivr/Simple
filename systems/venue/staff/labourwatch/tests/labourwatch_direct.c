@@ -39,8 +39,12 @@ static bool sink_sound;
 static const ev_handler *sink_row;
 static uint16_t emit_counts[EV_MAX_EMITS];
 
+static const ev_bind shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EVENT_SET},
+                                       {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
+
 static const ev_instance staff_instances[] = {
-    {.module = &shifts_module, .state = &shifts_instance_state, .state_bytes = sizeof shifts_instance_state},
+    {.module = &shifts_module, .state = &shifts_instance_state, .state_bytes = sizeof shifts_instance_state,
+     .binds = shifts_binds, .bind_count = sizeof shifts_binds / sizeof shifts_binds[0]},
     {.module = &contracts_module, .state = &contracts_instance_state, .state_bytes = sizeof contracts_instance_state},
     {.module = &labourwatch_module, .state = &watch_state, .state_bytes = sizeof watch_state},
 };

@@ -56,6 +56,11 @@ static void fold_tick(void *state, const ev_head *head, const unsigned char *pay
     clock_tick tick;
     (void)head;
     memcpy(&tick, payload, sizeof tick);
+    if (need_mode == NEED_MODE_TICK_HOLDS) {
+        need_state *current = state;
+        current->wake_s = 0;
+        return;
+    }
     if (need_mode != NEED_MODE_TICK_FROZEN) need_apply_tick(state, tick.missed);
 }
 
@@ -145,7 +150,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     clock_tick tick;
     evtest_need need;
     memcpy(&tick, payload, sizeof tick);
-    need_apply_tick(&after, tick.missed);
+    if (need_mode != NEED_MODE_TICK_HOLDS) need_apply_tick(&after, tick.missed);
     if (works) after.owed--;
     need = need_of(&after, head->time_us != INT64_MIN);
     if (need_mode == NEED_MODE_TICK_WAKE_FIRST) post_tick(out, &need, tick.at_s);
@@ -163,6 +168,14 @@ static void on_started(const ev_view *view, const ev_head *head, const unsigned 
     emit_wake(out, need.seconds, need_mode == NEED_MODE_START_FROM_ONE ? 1u : 0u);
 }
 
+static void on_seen(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    need_state before = state_of(view);
+    (void)head;
+    (void)payload;
+    if (need_mode == NEED_MODE_SEEN_SILENT || before.wake_s == 1) return;
+    emit_wake(out, need_mode == NEED_MODE_SEEN_TWO ? 2u : 1u, 0);
+}
+
 static const ev_emit set_emits[] = {{.kind = NEED_WAKE, .most = 2, .entry = &clock_wake_entry}};
 
 static const ev_emit tick_emits[] = {{.kind = NEED_WAKE, .most = 2, .entry = &clock_wake_entry},
@@ -174,6 +187,8 @@ static const ev_handler need_handlers[] = {
     {.kind = NEED_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .handle = on_tick,
      .emits = tick_emits, .emit_count = 2},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = on_started,
+     .emits = set_emits, .emit_count = 1},
+    {.kind = NEED_SEEN, .least = sizeof(need_work), .entry = &need_seen_entry, .handle = on_seen,
      .emits = set_emits, .emit_count = 1},
 };
 
@@ -191,6 +206,6 @@ static const ev_selector need_selectors[] = {
 
 static const ev_read need_reads[] = {{.selector = "need.state", .bytes = sizeof(need_state)}};
 
-const ev_module need_module = {.name = "need.module", .handlers = need_handlers, .handler_count = 3,
+const ev_module need_module = {.name = "need.module", .handlers = need_handlers, .handler_count = 4,
                                .reads = need_reads, .read_count = 1, .selectors = need_selectors,
                                .selector_count = 1, .state_bytes = sizeof(need_state)};

@@ -6,10 +6,16 @@
 
 #include "lib/base/core/str.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/venue/shared/venue_calendar/venue_calendar.h"
 #include "systems/venue/staff/catalog/staff_catalog.h"
 #include "systems/venue/staff/shifts/shifts.h"
+
+enum {
+    SHIFTS_SLOT_EVENT_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SET,
+    SHIFTS_SLOT_EVENT_SERIES_SET = EV_SCOPE_SLOT * EV_SCOPE_KINDS + SHIFTS_BIND_EVENT_SERIES_SET
+};
 
 enum { SHIFTS_SLOT_MAX = 255, SHIFTS_MICROSECONDS = 1000000, SHIFTS_SCAN_PAGE = 48, SHIFTS_SCAN_SHORTEST_S = 86400 };
 
@@ -43,6 +49,11 @@ bool shifts_emit_event_frozen(ev_out *out, const staff_frozen *event);
 void shifts_on_put_position(const ev_view *view, const ev_head *head, const staff_put_position *event, ev_out *out);
 void shifts_on_put_defaults(const ev_view *view, const ev_head *head, const staff_put_defaults *event, ev_out *out);
 void shifts_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void shifts_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+void shifts_on_event_set(const ev_view *view, const ev_head *head, const calendar_event_set *event, ev_out *out);
+void shifts_on_event_series_set(const ev_view *view, const ev_head *head, const calendar_put_event_series *event,
+                                ev_out *out);
+void shifts_on_answered(const ev_view *view, const ev_head *head, const staff_answered_shifts *event, ev_out *out);
 
 void shifts_roster_on_position_set(shifts_roster *state, const ev_head *head, const staff_position *event);
 void shifts_roster_on_defaults_set(shifts_roster *state, const ev_head *head, const staff_defaults *event,
@@ -52,6 +63,16 @@ void shifts_roster_on_row_dropped(shifts_roster *state, const ev_head *head, con
 void shifts_roster_on_note_set(shifts_roster *state, const ev_head *head, const staff_note *event, ev_bytes tail);
 void shifts_roster_on_event_frozen(shifts_roster *state, const ev_head *head, const staff_frozen *event);
 void shifts_roster_on_rejected(shifts_roster *state, const ev_head *head, const staff_shift_refusal *event);
+void shifts_roster_on_started(shifts_roster *state, const ev_head *head, const ev_started *event);
+void shifts_roster_on_clock_tick(shifts_roster *state, const ev_head *head, const clock_tick *event);
+void shifts_roster_on_clock_wake(shifts_roster *state, const ev_head *head, const clock_wake *event);
+
+uint32_t shifts_free_entries(const shifts_roster *roster);
+venue_calendar_span shifts_freeze_span(int64_t now);
+bool shifts_freezable(const shifts_reader *reader, const venue_calendar_entry *known, uint32_t free_entries,
+                      staff_frozen *fact);
+clockwake_need shifts_next_start(const venue_calendar_calendar *calendar, int64_t now);
+void shifts_post_step(const ev_view *view, const ev_head *head, ev_out *out);
 
 bool shifts_call_holds(const call_request *call);
 bool shifts_bytes_zero(const void *bytes, size_t count);

@@ -3,8 +3,11 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/contracts/tests/contracts_bench.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 enum { LOG_MAX = 512, SEEN_MAX = 64, SEEN_BYTES = 320, AREA_BYTES = 65536, JOURNAL_BYTES = 8388608, SENT_BYTES = 9216, EVENT_MARK = 0xE7, BRAND = 1 };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -68,6 +71,8 @@ bool contracts_bench_open(void) {
     memset(&people_image, 0, sizeof people_image);
     memset(&money_state, 0, sizeof money_state);
     logged_count = 0;
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

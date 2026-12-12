@@ -32,14 +32,14 @@ static void t_a_tick_freezes_only_started_events_of_the_last_31_days(ctest_t *te
     CHECK(test, world());
     CHECK(test, night(10, BENCH_NOW - 31 * BENCH_DAY - 1, true));
     CHECK(test, night(11, BENCH_NOW - 5 * BENCH_DAY, true));
-    CHECK(test, night(12, BENCH_NOW + 1, true));
+    CHECK(test, night(12, BENCH_NOW + 2, true));
     CHECK(test, night(13, BENCH_NOW - BENCH_DAY, false));
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
     CHECK(test, bench_is_frozen(0, 11, 3, BENCH_NOW - 5 * BENCH_DAY));
     CHECK_EQ_I64(test, shifts_bench_entry(11)->end_utc, BENCH_NOW - 5 * BENCH_DAY + NIGHT_HOURS * BENCH_HOUR);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 0);
-    CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1), 1);
-    CHECK_EQ_U64(test, tick_count(BENCH_NOW + 1 + 31 * BENCH_DAY), 0);
+    CHECK_EQ_U64(test, tick_count(BENCH_NOW + 2), 1);
+    CHECK_EQ_U64(test, tick_count(BENCH_NOW + 2 + 31 * BENCH_DAY), 0);
     CHECK(test, shifts_bench_entry(10) == NULL);
     CHECK(test, shifts_bench_entry(13) == NULL);
 }
@@ -175,6 +175,8 @@ static void t_a_step_of_unknown_time_decides_nothing_that_needs_it(ctest_t *test
     memcpy(&before, bench_roster(), sizeof before);
     CHECK_EQ_I64(test, bench_tick_us(INT64_MIN), EVTEST_OK);
     CHECK_EQ_U64(test, shifts_bench_count(), 0);
+    CHECK_EQ_U64(test, bench_roster()->wake_s, CLOCKWAKE_UNKNOWN_S);
+    before.wake_s = CLOCKWAKE_UNKNOWN_S;
     CHECK_EQ_MEM(test, bench_roster(), sizeof before, &before, sizeof before);
     CHECK_EQ_U64(test, tick_count(BENCH_NOW), 1);
 }
@@ -206,7 +208,9 @@ static void t_a_tick_without_its_state_emits_nothing(ctest_t *test) {
     CHECK_EQ_U64(test, sink.reserves, 0);
     call.calendar = shifts_bench_calendar();
     shifts_direct_run(&call, &sink);
-    CHECK_EQ_U64(test, sink.reserves, 1);
+    CHECK_EQ_U64(test, sink.reserves, 2);
+    CHECK_EQ_U64(test, sink.kinds[0], STAFF_SHIFTS_EVENT_FROZEN);
+    CHECK_EQ_U64(test, sink.kinds[1], STAFF_CLOCK_WAKE);
 }
 
 CTEST_SUITE("shifts_freeze",

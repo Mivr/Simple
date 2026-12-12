@@ -99,8 +99,11 @@ void shifts_on_put_defaults(const ev_view *view, const ev_head *head, const staf
     shifts_request request = {.call = &event->call, .subject = event->series,
                               .command = STAFF_SHIFT_COMMAND_PUT_DEFAULTS};
     shifts_line lines[SHIFTS_LINES_CAP];
-    (void)head;
-    if (run.roster == NULL || run.calendar == NULL || !shifts_call_holds(&event->call)) return;
+    if (run.roster == NULL || run.calendar == NULL) return;
+    if (!shifts_call_holds(&event->call)) {
+        shifts_post_step(view, head, out);
+        return;
+    }
     if (!read_lines(view, event, lines)) {
         shifts_problem malformed = {.reason = STAFF_SHIFT_REASON_MALFORMED};
         (void)shifts_refuse(out, &request, &malformed);

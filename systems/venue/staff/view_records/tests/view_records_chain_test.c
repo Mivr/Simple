@@ -7,6 +7,7 @@
 #include "lib/rt/evtest/evtest.h"
 #include "lib/view/rows/rows.h"
 #include "systems/venue/staff/ask_labour/ask_labour.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 #include "systems/venue/staff/view_records/tests/view_records_bench.h"
 
 enum {
@@ -18,6 +19,8 @@ enum {
                                                                                     : sizeof(view_records_scratch),
     MICROSECONDS = 1000000
 };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static const uint64_t chain_conn = 0x5566778899AABBCCu;
 
@@ -72,6 +75,8 @@ static bool chain_open(void) {
                             .scratch = scratch, .scratch_bytes = sizeof scratch, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = CHAIN_STEP_BYTES,
                                .inputs = inputs, .input_count = 2};
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
     if (evtest_kit_preset(&kit, "staff.contracts", rb_book(), sizeof(contracts_book)) != EVTEST_OK) return false;
     if (evtest_kit_preset(&kit, "staff.roster", rb_roster(), sizeof(shifts_roster)) != EVTEST_OK) return false;

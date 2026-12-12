@@ -28,7 +28,8 @@ const unsigned char *assign_fuzz_out_payload(uint32_t index) {
     ev_head head;
     const unsigned char *payload = NULL;
     if (current_sink != NULL) return current_sink->bytes[index];
-    assign_fuzz_require(evtest_output(&assign_bench_kit()->bench, index, &head, &payload));
+    payload = assign_bench_output(index, &head);
+    assign_fuzz_require(payload != NULL);
     return payload;
 }
 
