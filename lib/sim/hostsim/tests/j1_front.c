@@ -37,7 +37,7 @@ static const ev_entry *const front_entries[] = {
     &caller_refused_entry,   &mcpserve_pending_entry, &mcpserve_resumed_entry,   &signin_issuer_entry,
     &signin_keys_wanted_entry, &signin_fetch_now_entry, &signin_fetch_status_entry, &signin_keys_fetched_entry,
     &outcall_want_entry,     &outcall_go_entry,       &outcall_result_entry,     &outcall_done_entry,
-    &outcall_request_entry,  &outcall_answered_entry, &clock_wake_entry};
+    &outcall_request_entry,  &outcall_answered_entry, &clock_wake_entry, &signin_hold_entry};
 
 static const ev_catalog *const front_libraries[] = {&clock_library,     &io_library,        &http_library,
                                                     &call_library,      &declare_library,   &endpoints_library,

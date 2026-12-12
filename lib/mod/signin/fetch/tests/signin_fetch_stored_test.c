@@ -61,6 +61,25 @@ static void t_stored_extreme_statuses_are_folded_with_care(ctest_t *test) {
     CHECK_EQ_U64(test, book()->last_started.call, 1);
 }
 
+static evtest_rc fold_hold(uint8_t slots) {
+    signin_hold hold;
+    memset(&hold, 0, sizeof hold);
+    hold.slots = slots;
+    return signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_HOLD, &hold, sizeof hold, false);
+}
+
+static void t_the_hold_setting_lands_in_the_pace(ctest_t *test) {
+    CHECK(test, signin_fetch_bench_open());
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->hold_slots, 0);
+    CHECK_EQ_I64(test, fold_hold(1), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->hold_slots, 1);
+    CHECK_EQ_I64(test, fold_hold(SIGNIN_HOLD_SLOTS_MAX), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->hold_slots, SIGNIN_HOLD_SLOTS_MAX);
+    CHECK_EQ_I64(test, fold_hold(0), EVTEST_OK);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->hold_slots, 0);
+    CHECK_EQ_U64(test, book()->started, 0);
+}
+
 static void t_stored_counts_saturate(ctest_t *test) {
     signin_fetch_status ended = status_of(9, SIGNIN_ENDED, OUTCALL_OUTCOME_REFUSED);
     CHECK(test, signin_fetch_bench_open());
@@ -190,6 +209,7 @@ static void t_a_stored_start_over_an_open_fetch_drops_the_old_go(ctest_t *test) 
 }
 
 CTEST_SUITE("signin_fetch_stored",
+            {"the_hold_setting_lands_in_the_pace", t_the_hold_setting_lands_in_the_pace},
             {"stored_extreme_statuses_are_folded_with_care", t_stored_extreme_statuses_are_folded_with_care},
             {"stored_counts_saturate", t_stored_counts_saturate},
             {"stored_issuers_out_of_bounds_change_nothing", t_stored_issuers_out_of_bounds_change_nothing},

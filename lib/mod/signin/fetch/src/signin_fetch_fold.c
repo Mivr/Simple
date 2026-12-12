@@ -85,6 +85,11 @@ void fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_sta
     state->wake_s = 0;
 }
 
+void fetch_pace_on_hold(signin_pace *state, const ev_head *head, const signin_hold *event) {
+    (void)head;
+    state->hold_slots = event->slots <= SIGNIN_HOLD_SLOTS_MAX ? event->slots : SIGNIN_HOLD_SLOTS_MAX;
+}
+
 void fetch_pace_on_wake(signin_pace *state, const ev_head *head, const clock_wake *event) {
     (void)head;
     state->wake_s = clockwake_fold(state->wake_s, event);

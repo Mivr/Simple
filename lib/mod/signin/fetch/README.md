@@ -13,9 +13,9 @@ AF1. Its logic is a copy of today's `systems/club/access/keysync` (pacing) and t
 |---|---|
 | module name | `signin.fetch`; descriptor `fetch_module` (`signin_fetch.h`) |
 | handlers | `clock.tick`, `signin.issuer`, `signin.keys_wanted`: emit `signin.fetch_status` and `outcall.want` (1 each); `outcall.go`: `outcall.request` (1); `outcall.answered`: `outcall.result` and `signin.keys_fetched` (1 each); `outcall.done`: `signin.fetch_status` (1); `signin.fetch_now`, `rt.started`: nothing but the wake; every handler may add one `clock.wake` |
-| folds | `signin.pace` (`signin_pace`, 328 bytes) from `signin.issuer`, `signin.fetch_now`, `signin.fetch_status`, `outcall.go`, `clock.tick`, `clock.wake`, `rt.started` |
+| folds | `signin.pace` (`signin_pace`, 328 bytes) from `signin.issuer`, `signin.fetch_now`, `signin.fetch_status`, `outcall.go`, `clock.tick`, `clock.wake`, `signin.hold`, `rt.started` |
 | reads | `signin.pace` |
-| slots | 0 `clock.tick`, 1 `signin.issuer`, 2 `signin.keys_wanted`, 3 `signin.fetch_now`, 4 `signin.fetch_status`, 5 `signin.keys_fetched`, 6 `outcall.want`, 7 `outcall.go`, 8 `outcall.request`, 9 `outcall.answered`, 10 `outcall.result`, 11 `outcall.done`, 12 `clock.wake` |
+| slots | 0 `clock.tick`, 1 `signin.issuer`, 2 `signin.keys_wanted`, 3 `signin.fetch_now`, 4 `signin.fetch_status`, 5 `signin.keys_fetched`, 6 `outcall.want`, 7 `outcall.go`, 8 `outcall.request`, 9 `outcall.answered`, 10 `outcall.result`, 11 `outcall.done`, 12 `clock.wake`, 13 `signin.hold` |
 | state | `fetch_state {signin_pace pace;}` |
 | scratch | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: the `keyset_session_t` at 0 (2,640), the parse arena at 2,640 (4,720), `https://` and the issuer at 7,360 (264), the request's host at 7,624 (568); then `signin_fetch_after` at 8,192 (368): the copy of the pace the step folds its own records into, its head, `begun` and `gave_keys` |
 
@@ -40,6 +40,7 @@ the start step does. A want still queued at a restart goes after it (W2), and th
 | `outcall.answered` | a call in flight, `go_seq` not 0 and equal to the answer's | `outcall.result`; on `OK` also `signin.keys_fetched` | none |
 | `outcall.done` | service 1, call in flight | `signin.fetch_status {ended}` | none |
 | `signin.fetch_status {started}` | (own record) | | `last_call` = `in_flight` = call, `reason`, `start_age_s` 0, `start_s` the step's wall second (0 unknown), `asked` 0, `go_seq` 0 |
+| `signin.hold` | | | `hold_slots` = `slots` (at most 4); nothing else, and `rt.started` keeps it (P767) |
 | `signin.fetch_status {ended}` | (own record) call in flight | | `in_flight` 0, `go_seq` 0, `fetches` + 1; `OK`: `ok_age_s` 0, `ok_s` the step's wall second (0 unknown), `failures` 0, `n_keys`, `n_skipped`; else `failure_age_s` 0, `last_outcome`, `last_http_status`, `retry_after_s`, `failures` + 1 (at most 255), `failed_fetches` + 1 |
 | `rt.started` | | nothing | `go_seq` 0, `asked` 0 |
 

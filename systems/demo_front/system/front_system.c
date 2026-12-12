@@ -60,7 +60,7 @@ static const ev_kind_ref front_inputs[] = {
     {MCP_HTTP_RECEIVED, &http_received_entry}, {MCP_HTTP_REFUSED, &http_refused_entry},
     {MCP_HTTP_CLOSED, &http_closed_entry},     {MCP_CLOCK_TICK, &clock_tick_entry},
     {MCP_OUTCALL_ANSWERED, &outcall_answered_entry},   {MCP_SIGNIN_ISSUER, &signin_issuer_entry},
-    {MCP_IO_BLOB_STORED, &io_blob_stored_entry},
+    {MCP_IO_BLOB_STORED, &io_blob_stored_entry},       {MCP_SIGNIN_HOLD, &signin_hold_entry},
 };
 
 static const ev_kind_ref front_outlets[] = {

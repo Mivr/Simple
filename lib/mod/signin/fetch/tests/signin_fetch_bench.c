@@ -59,7 +59,7 @@ static const ev_entry *const bench_entries[] = {
     &signin_issuer_entry,      &signin_keys_wanted_entry, &signin_fetch_now_entry,   &signin_fetch_status_entry,
     &signin_keys_fetched_entry, &outcall_want_entry,     &outcall_go_entry,          &outcall_result_entry,
     &outcall_done_entry,       &outcall_request_entry,   &outcall_answered_entry, &io_blob_stored_entry,
-    &clock_wake_entry};
+    &clock_wake_entry, &signin_hold_entry};
 static const ev_catalog *const bench_libraries[] = {&clock_library, &io_library, &http_library, &signin_library,
                                                     &outcall_library};
 
@@ -85,6 +85,7 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = SIGNIN_FETCH_BENCH_ISSUER, .entry = &signin_issuer_entry},
     {.kind = SIGNIN_FETCH_BENCH_NOW, .entry = &signin_fetch_now_entry},
     {.kind = SIGNIN_FETCH_BENCH_ANSWERED, .entry = &outcall_answered_entry},
+    {.kind = SIGNIN_FETCH_BENCH_HOLD, .entry = &signin_hold_entry},
 };
 
 static const unsigned char *bench_blob(void *context, const unsigned char *hash, uint32_t *bytes) {

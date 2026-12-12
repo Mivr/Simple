@@ -62,7 +62,7 @@ A part longer than 0 bytes with its bit clear is refused by the reader. `mcpserv
 byte as `headers` at offset 34 (`u8`, range 0..7, a second `range field headers 0 7` in `mcp.lock`, after its
 `email_bytes` line), followed by one reserved byte at 35; the record is still 40 bytes. The kind table above is unchanged.
 
-Totals: 10 libraries, 47 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
+Totals: 10 libraries, 48 entries (limits: 16 libraries, 4,095 entries, 4,096 kinds per scope).
 
 ## `clock.wake`
 
@@ -71,6 +71,12 @@ Totals: 10 libraries, 47 entries (limits: 16 libraries, 4,095 entries, 4,096 kin
 produced again with `tools/evlock.py write`. `tests/mcp_wake_test.c` checks both against `tests/mcp_before_wake.lock`,
 this catalog's lock before the wake (`no_listed_kind_moves`, `every_listing_lock_is_produced_again`). No module emits or
 folds the wake yet.
+
+## `signin.hold`
+
+`signin.hold` (`MCP_SIGNIN_HOLD` 4143, index 47, P767) is appended after the wake, so no kind moves; the lock grew by
+its line and a new head. It is an input of Front: the root posts it as a setting and `signin.fetch` folds it into
+`signin.pace` `hold_slots`.
 
 ## Files
 

@@ -49,7 +49,7 @@ static const expected_kind expected[] = {
     {MCP_OUTCALL_WANT, 4136, &outcall_want_entry}, {MCP_OUTCALL_GO, 4137, &outcall_go_entry},
     {MCP_OUTCALL_RESULT, 4138, &outcall_result_entry}, {MCP_OUTCALL_DONE, 4139, &outcall_done_entry},
     {MCP_OUTCALL_REQUEST, 4140, &outcall_request_entry}, {MCP_OUTCALL_ANSWERED, 4141, &outcall_answered_entry},
-    {MCP_CLOCK_WAKE, 4142, &clock_wake_entry}};
+    {MCP_CLOCK_WAKE, 4142, &clock_wake_entry}, {MCP_SIGNIN_HOLD, 4143, &signin_hold_entry}};
 
 enum { EXPECTED_COUNT = sizeof expected / sizeof expected[0] };
 
@@ -66,9 +66,9 @@ static size_t count_lines(const char *line) {
 static void t_catalog_is_front_mcp_in_scope_one_with_ten_libraries(ctest_t *test) {
     CHECK_EQ_STR(test, mcp_catalog.name, "front.mcp");
     CHECK_EQ_U64(test, mcp_catalog.scope, 1);
-    CHECK_EQ_U64(test, mcp_catalog.entry_count, 47);
+    CHECK_EQ_U64(test, mcp_catalog.entry_count, 48);
     CHECK_EQ_U64(test, mcp_catalog.library_count, 10);
-    CHECK_EQ_U64(test, MCP_ENTRY_COUNT, 47);
+    CHECK_EQ_U64(test, MCP_ENTRY_COUNT, 48);
     CHECK_EQ_U64(test, MCP_LIBRARY_COUNT, 10);
 }
 
@@ -79,7 +79,7 @@ static void t_libraries_are_listed_in_the_order_the_design_gives(ctest_t *test) 
 }
 
 static void t_every_kind_has_the_number_the_design_gives(ctest_t *test) {
-    CHECK_EQ_U64(test, EXPECTED_COUNT, 47);
+    CHECK_EQ_U64(test, EXPECTED_COUNT, 48);
     for (size_t index = 0; index < EXPECTED_COUNT; index++) {
         CHECK_EQ_U64(test, expected[index].kind, expected[index].number);
         CHECK_EQ_U64(test, expected[index].kind, 4096 + index);
@@ -121,11 +121,11 @@ static void t_the_kinds_stay_within_the_limits_of_the_scope(ctest_t *test) {
     CHECK_EQ_U64(test, EV_SCOPE_KINDS, 4096);
     CHECK_EQ_U64(test, EV_MAX_LIBRARIES, 16);
     CHECK(test, mcp_catalog.library_count <= EV_MAX_LIBRARIES);
-    CHECK(test, MCP_CLOCK_WAKE < (MCP_SCOPE + 1) * EV_SCOPE_KINDS);
+    CHECK(test, MCP_SIGNIN_HOLD < (MCP_SCOPE + 1) * EV_SCOPE_KINDS);
 }
 
 static void t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry(ctest_t *test) {
-    CHECK(test, evcat_entry(&mcp_catalog, MCP_CLOCK_WAKE + 1) == NULL);
+    CHECK(test, evcat_entry(&mcp_catalog, MCP_SIGNIN_HOLD + 1) == NULL);
     CHECK(test, evcat_entry(&mcp_catalog, 0) == NULL);
     CHECK(test, evcat_entry(&mcp_catalog, 2 * EV_SCOPE_KINDS) == NULL);
 }
@@ -139,12 +139,12 @@ static void t_lock_names_the_catalog_and_every_entry_once(ctest_t *test) {
     }
 }
 
-static void t_lock_ends_with_the_head_of_forty_seven_hashes(ctest_t *test) {
+static void t_lock_ends_with_the_head_of_forty_eight_hashes(ctest_t *test) {
     uint8_t head[EVCAT_HASH_BYTES];
     CHECK_EQ_U64(test, count_lines("head "), 1);
-    CHECK_EQ_U64(test, count_lines("head 47 8535da6b374130681544fe20760e9e1dd09ae2cfa38148533c896642e9e997be\n"), 1);
-    CHECK(test, evcat_head(&mcp_catalog, 47, head));
-    CHECK(test, !evcat_head(&mcp_catalog, 48, head));
+    CHECK_EQ_U64(test, count_lines("head 48 a39bb1fee6a5a8348a951f4e0557d9e2924fb8dc10b2543597637c1e8f9c36ce\n"), 1);
+    CHECK(test, evcat_head(&mcp_catalog, 48, head));
+    CHECK(test, !evcat_head(&mcp_catalog, 49, head));
 }
 
 CTEST_SUITE("mcp_catalog",
@@ -160,4 +160,4 @@ CTEST_SUITE("mcp_catalog",
             {"kinds_past_the_last_entry_and_of_other_scopes_have_no_entry",
              t_kinds_past_the_last_entry_and_of_other_scopes_have_no_entry},
             {"lock_names_the_catalog_and_every_entry_once", t_lock_names_the_catalog_and_every_entry_once},
-            {"lock_ends_with_the_head_of_forty_seven_hashes", t_lock_ends_with_the_head_of_forty_seven_hashes})
+            {"lock_ends_with_the_head_of_forty_eight_hashes", t_lock_ends_with_the_head_of_forty_eight_hashes})

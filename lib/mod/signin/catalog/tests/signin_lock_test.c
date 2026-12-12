@@ -24,6 +24,7 @@ static const range_expect range_lines[] = {
     {"range field retry_after_s 0 3600\n", 1},
     {"range field issuer_bytes 0 253\n", 1},
     {"range field keys_bytes 0 2624\n", 1},
+    {"range field slots 0 4\n", 1},
 };
 
 static size_t count_lines(const char *line) {
@@ -52,7 +53,7 @@ static void t_signin_lock_matches_catalog(ctest_t *test) {
 static void t_signin_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_STR(test, signin_library.name, "signin");
     CHECK_EQ_U64(test, signin_library.scope, EV_SCOPE_LIBRARY);
-    CHECK_EQ_U64(test, signin_library.entry_count, 5);
+    CHECK_EQ_U64(test, signin_library.entry_count, 6);
     CHECK_EQ_U64(test, signin_library.library_count, 0);
     CHECK_EQ_U64(test, count_lines("lock 1 signin library\n"), 1);
     CHECK_EQ_U64(test, count_lines("0 signin.issuer "), 1);
@@ -60,7 +61,8 @@ static void t_signin_lock_names_the_library_and_each_entry_once(ctest_t *test) {
     CHECK_EQ_U64(test, count_lines("2 signin.fetch_now "), 1);
     CHECK_EQ_U64(test, count_lines("3 signin.fetch_status "), 1);
     CHECK_EQ_U64(test, count_lines("4 signin.keys_fetched "), 1);
-    CHECK_EQ_U64(test, count_lines("head 5 "), 1);
+    CHECK_EQ_U64(test, count_lines("5 signin.hold "), 1);
+    CHECK_EQ_U64(test, count_lines("head 6 "), 1);
 }
 
 static void t_signin_lock_holds_every_range_line_as_often_as_it_applies(ctest_t *test) {
@@ -69,7 +71,7 @@ static void t_signin_lock_holds_every_range_line_as_often_as_it_applies(ctest_t 
         CHECK_EQ_U64(test, count_lines(range_lines[index].line), range_lines[index].times);
         total += range_lines[index].times;
     }
-    CHECK_EQ_U64(test, total, 11);
+    CHECK_EQ_U64(test, total, 12);
 }
 
 static void t_signin_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
@@ -77,8 +79,8 @@ static void t_signin_lock_head_is_the_chain_of_its_hashes(ctest_t *test) {
     uint8_t whole[EVCAT_HASH_BYTES];
     uint8_t beyond[EVCAT_HASH_BYTES];
     CHECK(test, evcat_head(&signin_library, 0, first));
-    CHECK(test, evcat_head(&signin_library, 5, whole));
-    CHECK(test, !evcat_head(&signin_library, 6, beyond));
+    CHECK(test, evcat_head(&signin_library, 6, whole));
+    CHECK(test, !evcat_head(&signin_library, 7, beyond));
     CHECK(test, memcmp(first, whole, sizeof first) != 0);
 }
 
