@@ -160,6 +160,14 @@ static void fold_closed(front_state *front, const unsigned char *payload) {
     front->sent_of[counter] = record.sent;
 }
 
+static void fold_received(front_state *front, const unsigned char *payload, uint32_t counter) {
+    http_received record;
+    memcpy(&record, payload, sizeof record);
+    front->received++;
+    front->received_of[counter]++;
+    front->verdict_of[counter] = record.check.verdict;
+}
+
 static void front_fold(void *state, const ev_head *head, const unsigned char *payload) {
     front_state *front = state;
     http_refused refused;
@@ -170,8 +178,7 @@ static void front_fold(void *state, const ev_head *head, const unsigned char *pa
     memcpy(&conn, payload, sizeof conn);
     front->order[(front->received + front->refused) % FIXTURE_CONNS] = (uint8_t)counter_of(conn);
     if (head->kind == KIND_RECEIVED) {
-        front->received++;
-        front->received_of[counter_of(conn)]++;
+        fold_received(front, payload, counter_of(conn));
         return;
     }
     memcpy(&refused, payload, sizeof refused);

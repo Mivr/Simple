@@ -13,12 +13,15 @@ enum {
     SOCK_PHASE_WAITING,
     SOCK_PHASE_SENDING,
     SOCK_PHASE_DRAINING,
+    SOCK_PHASE_KEYS,
     SOCK_PHASE_NOTICE
 };
 
 enum { SOCK_STATE_BITS = 0x0F, SOCK_PEER_DONE = 0x10, SOCK_LAST_SEEN = 0x20, SOCK_DRAIN_AFTER = 0x40 };
 
 enum { SOCK_POLL_READS = 4, SOCK_IDLE_MAX_MS = 1000, SOCK_NONE = SOCK_CONNECTIONS };
+
+enum { SOCK_MODE_ENFORCE = 1 };
 
 typedef enum { SOCK_PUSHED = 0, SOCK_HELD, SOCK_STOPPED, SOCK_BUSY } sock_push;
 
@@ -42,6 +45,11 @@ void sock_drop(sock *driver, uint32_t index);
 void sock_restart(sock *driver, uint64_t starts);
 
 void sock_read(sock *driver, uint32_t index);
+bool sock_frame(sock *driver, uint32_t index, bool peer_done, bool may_hold);
+bool sock_keys_keep(sock *driver, uint32_t index);
+void sock_keys_forget(sock *driver);
+bool sock_keys_hold(sock *driver, uint32_t index, edge_rc result, uint32_t len);
+void sock_serve_keys(sock *driver, uint32_t index, const drv_turn *turn);
 void sock_accept(sock *driver, const drv_turn *turn);
 bool sock_can_accept(const sock *driver, const drv_turn *turn);
 void sock_wait(sock *driver, const drv_turn *turn, uint32_t timeout);

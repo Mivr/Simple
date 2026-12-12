@@ -55,6 +55,7 @@ uint64_t sock_due(const sock_connection *slot) {
     switch (sock_state(slot)) {
     case SOCK_PHASE_READING:
     case SOCK_PHASE_DRAINING:
+    case SOCK_PHASE_KEYS:
         return slot->deadline_ms;
     case SOCK_PHASE_WAITING:
         return slot->socket_ms;
@@ -74,6 +75,7 @@ void sock_restart(sock *driver, uint64_t starts) {
     memset(driver->connections, 0, sizeof driver->connections);
     memset(driver->held, 0, sizeof driver->held);
     memset(driver->event, 0, sizeof driver->event);
+    sock_keys_forget(driver);
     driver->inlet = (drv_inlet){.host = driver->config.host, .bytes = driver->held, .capacity = SOCK_EVENT_BYTES};
     driver->starts = starts;
     driver->counter = 0;

@@ -49,7 +49,7 @@ c_library(
         ":access",
         "//lib/mod/http/catalog:catalog",
         "//lib/view/caller:caller",
-    ],
+    ],    visibility = ["//lib/drv/socket/..."],
 )
 
 c_test(name = "access_table_test", srcs = ["tests/access_table_test.c"], deps = [":access", ":kit"])

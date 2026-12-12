@@ -10,6 +10,12 @@ static const signin_store *keys_of(void *context) {
     return root_state_named(memory, memory->access.keys_selector, sizeof(signin_store));
 }
 
+static const signin_pace *pace_of(void *context) {
+    root_memory *memory = context;
+    if (memory->access.pace_selector == NULL) return NULL;
+    return root_state_named(memory, memory->access.pace_selector, sizeof(signin_pace));
+}
+
 static const endpoints_rows *rows_of(void *context) {
     root_memory *memory = context;
     const endpoints_state *table = root_state_named(memory, memory->access.endpoints_selector, sizeof(endpoints_state));
@@ -51,6 +57,8 @@ static bool init_sockets(const root_crew *crew) {
     config.edge.keys_context = memory;
     config.edge.endpoints = rows_of;
     config.edge.endpoints_context = memory;
+    config.pace = pace_of;
+    config.pace_context = memory;
     return sock_init(&memory->sockets, &config);
 }
 

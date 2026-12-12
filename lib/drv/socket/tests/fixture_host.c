@@ -37,6 +37,8 @@ simclock_t socket_kit_clock;
 simfs_t kit_event_fs;
 plis_t kit_listener;
 bool kit_wall_synced = true;
+const signin_store *kit_keys;
+const signin_pace *kit_pace;
 bool kit_busy;
 bool kit_check_states = true;
 bool kit_closes_wait;
@@ -112,7 +114,12 @@ static const endpoints_rows *rows_reader(void *context) {
 
 static const signin_store *keys_reader(void *context) {
     (void)context;
-    return NULL;
+    return kit_keys;
+}
+
+static const signin_pace *pace_reader(void *context) {
+    (void)context;
+    return kit_pace;
 }
 
 static void fill_rows(void) {
@@ -149,6 +156,7 @@ sock_config socket_kit_config(void) {
     config.mono = simclock_port(&socket_kit_clock);
     config.wall = (ports_wall_t){.ops = &wall_ops, .ctx = NULL};
     config.edge = edge_config();
+    config.pace = pace_reader;
     config.kinds = (sock_kinds){.system = FRONT, .received_kind = KIND_RECEIVED, .refused_kind = KIND_REFUSED,
                                 .closed_kind = KIND_CLOSED};
     return config;
@@ -214,6 +222,8 @@ void socket_kit_reset(void) {
     simrng_seed(&rng, RANDOM_SEED);
     fill_rows();
     kit_wall_synced = true;
+    kit_keys = NULL;
+    kit_pace = NULL;
     kit_closes_wait = false;
     kit_busy = false;
     kit_override = NULL;

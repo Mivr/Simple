@@ -46,18 +46,21 @@ static void framed(sock *driver, uint32_t index, edge_rc result, uint32_t len) {
     pushed(driver, index, result_of_push, flags);
 }
 
-static bool frame_slot(sock *driver, uint32_t index, bool peer_done) {
+bool sock_frame(sock *driver, uint32_t index, bool peer_done, bool may_hold) {
     sock_connection *slot = &driver->connections[index];
     edge_frame frame = {.bytes = slot->read, .len = slot->read_len, .capacity = SOCK_READ_BYTES, .peer_done = peer_done};
     edge_out out = {.event = driver->event, .capacity = SOCK_EVENT_BYTES, .len = 0};
+    bool kept = may_hold && sock_keys_keep(driver, index);
     edge_rc result;
     read_wall(driver, &frame);
     if (peer_done) slot->phase |= SOCK_PEER_DONE;
     result = edge_access_frame(&driver->config.edge, &frame, slot->conn, &out);
     if (result == EDGE_NEED_MORE) {
+        sock_keys_forget(driver);
         if (peer_done) sock_drop(driver, index);
         return peer_done;
     }
+    if (kept && sock_keys_hold(driver, index, result, out.len)) return true;
     framed(driver, index, result, out.len);
     return true;
 }
@@ -69,7 +72,7 @@ void sock_read(sock *driver, uint32_t index) {
         uint32_t room = SOCK_READ_BYTES - slot->read_len;
         plis_rc_t received;
         if (room == 0) {
-            (void)frame_slot(driver, index, false);
+            (void)sock_frame(driver, index, false, true);
             return;
         }
         received = plis_recv(driver->config.listener, index, slot->read + slot->read_len, room, &got);
@@ -79,6 +82,6 @@ void sock_read(sock *driver, uint32_t index) {
             return;
         }
         slot->read_len += (uint32_t)got;
-        if (frame_slot(driver, index, got == 0)) return;
+        if (sock_frame(driver, index, got == 0, true)) return;
     }
 }

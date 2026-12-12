@@ -47,7 +47,7 @@ static bool wants(const sock *driver, const drv_turn *turn, const sock_connectio
     uint8_t state = sock_state(slot);
     if (writing) return state == SOCK_PHASE_SENDING && slot->send_len > 0;
     if (state == SOCK_PHASE_READING) return sock_reads_now(driver, turn);
-    if (state == SOCK_PHASE_WAITING) return !sock_has(slot, SOCK_PEER_DONE);
+    if (state == SOCK_PHASE_WAITING || state == SOCK_PHASE_KEYS) return !sock_has(slot, SOCK_PEER_DONE);
     return state == SOCK_PHASE_DRAINING;
 }
 
