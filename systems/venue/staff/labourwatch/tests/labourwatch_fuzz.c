@@ -8,7 +8,7 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-enum { PATHS = 16, KIT_PATH = 15, DELIVERIES = 3, TITLE_ROOM = 40, PACKED_BYTES = 128, AREA_BYTES = 65536,
+enum { NOTIFY_SLOTS = 3, PATHS = 16, KIT_PATH = 15, DELIVERIES = 3, TITLE_ROOM = 40, PACKED_BYTES = 128, AREA_BYTES = 65536,
        JOURNAL_BYTES = 1048576 };
 
 static bool world_built;
@@ -137,6 +137,8 @@ static bool kit_open(void) {
     kit_variant.handler_count = 0;
     kit_variant.reads = NULL;
     kit_variant.read_count = 0;
+    kit_variant.slot_count = NOTIFY_SLOTS;
+    kit_variant.scratch_bytes = 0;
     return evtest_kit_open(&fold_kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

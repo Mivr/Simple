@@ -80,6 +80,10 @@ bool bench_short_rest(void);
 bool bench_unstaffed_final_night(void);
 
 evtest_rc labourwatch_bench_tick(int64_t now_s);
+evtest_rc labourwatch_bench_step(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us);
+evtest_rc labourwatch_bench_start(int64_t time_us);
+uint16_t labourwatch_bench_event_set_kind(void);
+clockwake_need labourwatch_bench_need(int64_t time_us);
 evtest_rc labourwatch_bench_tick_us(int64_t time_us);
 evtest_rc labourwatch_bench_opened(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
 evtest_rc labourwatch_bench_rejected(uint16_t kind, const uint8_t subject[NOTIFY_SUBJECT_BYTES]);
@@ -90,6 +94,7 @@ evtest_rc bench_open_what_was_raised(void);
 
 uint32_t labourwatch_bench_count(uint16_t kind);
 uint32_t labourwatch_bench_total(void);
+bool bench_book_same(const labourwatch_raises *kept);
 bool labourwatch_bench_output(uint16_t kind, uint32_t nth, ev_head *head, const unsigned char **payload);
 uint64_t bench_seq_of(uint16_t kind);
 bool labourwatch_bench_raised(notify_raise *raise, core_str_t *title);

@@ -25,7 +25,7 @@ static void keep(void) {
 }
 
 static bool same_as_kept(void) {
-    return memcmp(&kept, bench_raises(), sizeof kept) == 0;
+    return bench_book_same(&kept);
 }
 
 static bool preset_world(void) {

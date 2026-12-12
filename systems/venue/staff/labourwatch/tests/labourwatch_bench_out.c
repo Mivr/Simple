@@ -48,6 +48,13 @@ evtest_rc bench_open_what_was_raised(void) {
     return labourwatch_bench_opened(raise.kind, raise.subject);
 }
 
+bool bench_book_same(const labourwatch_raises *kept) {
+    static labourwatch_raises now;
+    memcpy(&now, bench_raises(), sizeof now);
+    now.wake_s = kept->wake_s;
+    return memcmp(kept, &now, sizeof now) == 0;
+}
+
 uint32_t labourwatch_bench_total(void) {
     return evtest_output_count(&labourwatch_bench_kit()->bench);
 }

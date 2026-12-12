@@ -32,6 +32,7 @@ static evplan_ref refs[REFS];
 static evplan_instance instances[INSTANCES];
 static const evplan_instance *watch_row;
 static _Alignas(8) unsigned char sink_bytes[SINK_BYTES];
+static _Alignas(8) unsigned char sink_scratch_room[sizeof(labourwatch_raises)];
 static direct_event events[SINK_EVENTS];
 static uint32_t event_count;
 static uint32_t sink_used;
@@ -42,11 +43,16 @@ static uint16_t emit_counts[EV_MAX_EMITS];
 static const ev_bind shifts_binds[] = {{SHIFTS_BIND_EVENT_SET, CALENDAR_EVENT_SET},
                                        {SHIFTS_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
 
+static const ev_bind watch_binds[] = {{LABOURWATCH_BIND_EVENT_SET, CALENDAR_EVENT_SET},
+                                      {LABOURWATCH_BIND_EVENT_REMOVED, CALENDAR_EVENT_REMOVED},
+                                      {LABOURWATCH_BIND_EVENT_SERIES_SET, CALENDAR_EVENT_SERIES_SET}};
+
 static const ev_instance staff_instances[] = {
     {.module = &shifts_module, .state = &shifts_instance_state, .state_bytes = sizeof shifts_instance_state,
      .binds = shifts_binds, .bind_count = sizeof shifts_binds / sizeof shifts_binds[0]},
     {.module = &contracts_module, .state = &contracts_instance_state, .state_bytes = sizeof contracts_instance_state},
-    {.module = &labourwatch_module, .state = &watch_state, .state_bytes = sizeof watch_state},
+    {.module = &labourwatch_module, .state = &watch_state, .state_bytes = sizeof watch_state,
+     .binds = watch_binds, .bind_count = sizeof watch_binds / sizeof watch_binds[0]},
 };
 
 static const ev_subsystem subsystems[] = {
@@ -118,8 +124,9 @@ static void sink_commit(ev_out *out) {
 
 static void *sink_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = 0;
-    return NULL;
+    memset(sink_scratch_room, 0, sizeof sink_scratch_room);
+    *bytes = sizeof sink_scratch_room;
+    return sink_scratch_room;
 }
 
 static void sink_reset(const ev_handler *row) {
@@ -245,7 +252,7 @@ uint32_t labourwatch_direct_count(uint16_t kind) {
 uint32_t labourwatch_direct_total(void) {
     uint32_t found = 0;
     for (uint32_t index = 0; index < event_count; index++) {
-        if (events[index].committed) found++;
+        if (events[index].committed && events[index].head.kind != STAFF_CLOCK_WAKE) found++;
     }
     return found;
 }

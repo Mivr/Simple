@@ -1,14 +1,25 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/staff/labourwatch/tests/labourwatch_bench.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
-enum { AREA_BYTES = 65536, STEP_BYTES = 65536, JOURNAL_BYTES = 33554432, MICROSECONDS = 1000000, NOON = 12 };
+enum {
+    AREA_BYTES = 65536,
+    STEP_BYTES = 65536,
+    JOURNAL_BYTES = 33554432,
+    MICROSECONDS = 1000000,
+    NOON = 12,
+    CROSS_FIXED = 11,
+    INPUT_EVENT_SET = 4
+};
 
 static _Alignas(8) unsigned char bench_area[AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[JOURNAL_BYTES];
+static _Alignas(8) unsigned char bench_scratch[sizeof(labourwatch_raises)];
 static shifts_state bench_shifts_state;
 static contracts_state bench_contracts_state;
 static labourwatch_state bench_watch_state;
@@ -19,6 +30,32 @@ static evtest_kit kit;
 static bool refusing;
 static ev_module shifts_variant;
 static ev_module contracts_variant;
+static shifts_calendar_foreign bench_foreign;
+static int64_t step_time_us;
+static uint16_t cross_kinds[] = {STAFF_CONTRACTS_CONTRACT_SET, STAFF_CONTRACTS_ROLE_SET,  STAFF_CONTRACTS_APPROVED,
+                                 STAFF_CONTRACTS_PLANNED_SET,  STAFF_SHIFTS_POSITION_SET, STAFF_SHIFTS_DEFAULTS_SET,
+                                 STAFF_SHIFTS_ROW_SET,         STAFF_SHIFTS_ROW_DROPPED,  STAFF_SHIFTS_EVENT_FROZEN,
+                                 VENUE_FOREIGN_MONEY_SALES_NIGHT_FIGURES, VENUE_FOREIGN_BOOKS_FISCAL_DEVICE_SET, 0, 0, 0};
+
+clockwake_need labourwatch_bench_need(int64_t time_us) {
+    labourwatch_world world = {.raises = &bench_watch_state.raises, .contracts = &bench_contracts_state.book,
+                               .roster = &bench_shifts_state.roster, .calendar = &bench_calendar_state.calendar,
+                               .money = &bench_money_state.money};
+    return labourwatch_need(&world, time_us);
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *step_time = context;
+    clockwake_need need = labourwatch_bench_need(time_known ? *step_time : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const evtest_need_config need_config = {
+    .need = bench_need, .context = &step_time_us, .wake_selector = "staff.labourwatch_raises",
+    .wake_offset = offsetof(labourwatch_raises, wake_s), .tick_kind = STAFF_CLOCK_TICK, .wake_kind = STAFF_CLOCK_WAKE,
+    .cross_kinds = cross_kinds, .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
 
 static void refuser_on_raise(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
@@ -60,7 +97,11 @@ static const ev_instance bench_shared[] = {
 static const ev_subsystem bench_subsystem = {.name = "staff", .catalog = &staff_catalog, .instances = bench_instances,
                                              .instance_count = 4};
 
-static const ev_kind_ref bench_inputs[] = {{STAFF_CLOCK_TICK, &clock_tick_entry}};
+static ev_kind_ref bench_inputs[] = {{STAFF_CLOCK_TICK, &clock_tick_entry},
+                                     {VENUE_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
+                                     {VENUE_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
+                                     {STAFF_CONTRACTS_CONTRACT_SET, &staff_contracts_contract_set_entry},
+                                     {0, &calendar_event_set_entry}};
 
 static ev_module folds_only(const ev_module *module) {
     ev_module variant = *module;
@@ -71,13 +112,24 @@ static ev_module folds_only(const ev_module *module) {
     return variant;
 }
 
+static bool foreign_open(void) {
+    if (!shifts_calendar_foreign_open(&bench_foreign, &venue_foreign)) return false;
+    cross_kinds[CROSS_FIXED] = bench_foreign.event_set;
+    cross_kinds[CROSS_FIXED + 1u] = bench_foreign.event_series_set;
+    cross_kinds[CROSS_FIXED + 2u] = bench_foreign.event_removed;
+    bench_inputs[INPUT_EVENT_SET].kind = bench_foreign.event_set;
+    return true;
+}
+
 bool labourwatch_bench_open(void) {
-    evtest_config config = {.system_name = "venue", .subsystem = &bench_subsystem, .foreign = &venue_foreign,
+    evtest_config config = {.system_name = "venue", .subsystem = &bench_subsystem, .foreign = &bench_foreign.catalog,
                             .shared = bench_shared, .shared_count = 2, .module = "staff.labourwatch",
-                            .area = bench_area, .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
+                            .area = bench_area, .area_bytes = sizeof bench_area, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .need = &need_config};
+    if (!foreign_open()) return false;
     shifts_variant = folds_only(&shifts_module);
     shifts_variant.slots = NULL;
     shifts_variant.slot_count = 0;
@@ -143,9 +195,25 @@ evtest_rc labourwatch_bench_fold(uint16_t kind, const void *payload, uint32_t by
 
 evtest_rc labourwatch_bench_tick_us(int64_t time_us) {
     clock_tick tick = {.missed = 0, .reserved = 0};
+    step_time_us = time_us;
     evtest_event event = {.kind = STAFF_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us,
                           .stored = false};
     return evtest_kit_step(&kit, &event);
+}
+
+evtest_rc labourwatch_bench_step(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
+    evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = false};
+    step_time_us = time_us;
+    return evtest_kit_step(&kit, &event);
+}
+
+evtest_rc labourwatch_bench_start(int64_t time_us) {
+    step_time_us = time_us;
+    return evtest_kit_start(&kit, 1, time_us);
+}
+
+uint16_t labourwatch_bench_event_set_kind(void) {
+    return bench_foreign.event_set;
 }
 
 evtest_rc labourwatch_bench_tick(int64_t now_s) {
