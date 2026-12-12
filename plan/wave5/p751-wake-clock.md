@@ -538,7 +538,7 @@ Re-measured on 8873c6fb (CU3 under the switch): the same, asked T+1 and T+2 for 
 dense values (T+1 then T, across the wall reset) were set on fe20f800; the trial takes the asked ones for
 notifications. The invoice's T+1 is the same in both, so `invoices_new_held` passes unchanged.
 
-### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd)
+### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd, re-measured on 8873c6fb)
 
 On a store without the converted log, the first receipt listing starts 7 days before the start's receipts pass, which
 reads the head time when its request is formed (`icash_request_form.c`, now less 604,800 s). The pass begins after the
@@ -547,10 +547,8 @@ dense clock a scripted answer landed on the next 1-second turn (request at s, an
 s+2), 3 s a call. On the asked clock nothing is due between a request and its answer, so the settle handles the answer
 in the same second, and the next call starts at the M9 wake one second later, 2 s a call. The pass starts at 03:00:06,
 not 03:00:09; the expected week-back start moves with it. It is timing only (kind 5 of port.md 6.4): every other byte
-of the request is equal. The same 1-second answer latency is behind the shifted window starts of the other iCash
-cases, but those are not re-baselined yet. Calls made inside a `ticks` step also lose a second at each non-tick step,
-because a wake posted `from 0` is counted from the second it reaches the clock driver, and the loop delivers it after
-the turn's wait. That is reported to sb1 and the lead before any entries are re-measured.
+of the request is equal. Re-measured on 8873c6fb: still 03:00:06 (CU3's dense value on fe20f800 was 03:00:01). The
+loss of a second at each non-tick step inside `ticks` that this entry first reported was ruled CU3 and is fixed there.
 
 ### icash_crash add_first and update_first (sint2, on 8873c6fb)
 
