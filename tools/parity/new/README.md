@@ -132,6 +132,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 parity_new run <case file> <directory> <transcript file>
 parity_new sim <case file> <seed log or -> <transcript file> <event file>
 parity_new outside <services 1-7> <venue file or -> <case file> <seed log or -> <transcript file> <event file> <exchanges file>
+parity_new recorded <credentials file> <case file> <converted event file> <transcript file> <event file> <exchanges file>
 ```
 
 `run` uses a real directory (`lib/io/posix_fs`, as `clubd`): an `events.raw` already there is opened, and when there is
@@ -140,6 +141,13 @@ converts the seed log first unless it is `-`, and writes the event file it ends 
 a case stopped (the transcript so far is written), 2 for usage or a file that cannot be read or written; messages go
 to standard error. `outside` is `sim` with the outside services of `tools/parity/outside` and writes the exchange
 log to `<exchanges file>`.
+
+`recorded` (CW7, the recorded-answer step of the cutover rehearsal) is `outside` with all three services, started on a
+converted event file instead of a seed log, and with the given credentials file in place of the invented one: its lines
+other than comments and `ACCESS_*` follow the simulator's own access lines (at most 32 KiB). Its exchanges file holds
+only the step, service, route and status of each exchange (never a request, which carries secrets). It reports the
+driver's `https:` lines and `recorded: answers left N, requests unanswered N, ...` on standard error, and exits 1 when
+an answer was refused (`answer refused`), a template could not be filled, or a scripted answer was never asked for.
 
 ## Limits
 
@@ -185,7 +193,10 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `initialize_equals_golden` (byte for byte).
 - `new_program_test`: `takes_a_real_directory` (`hostsim` on the real-file port, R5: two runs on one directory, the file
   kept and opened again, a body read beside the case file), `converts_the_old_log_of_a_directory`,
-  `runs_on_the_simulated_files_and_keeps_the_file`, `a_bad_command_line_is_refused`.
+  `runs_on_the_simulated_files_and_keeps_the_file`, `a_bad_command_line_is_refused`,
+  `recorded_answers_meet_the_given_credentials` (a Viva answer carrying the merchant id is taken; the routes file holds
+  no path), `a_recorded_answer_the_driver_refuses_fails` (an answer echoing the API key; the report names no value),
+  `recorded_needs_a_readable_credentials_file`.
 - `new_reply_test` and `new_reply_fuzz` (`parity_new_reply` on any bytes, alone and after an HTTP 200 head).
 
 ## Layout

@@ -7,7 +7,7 @@
 #include "tools/parity/new/parity_new_program.h"
 #include "tools/parity/new/tests/seedlog.h"
 
-enum { SLOTS = 10, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
+enum { SLOTS = 15, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
 
 enum {
     CASE_PATH,
@@ -19,7 +19,12 @@ enum {
     FILE_IN_DIRECTORY,
     OLD_DIRECTORY,
     OLD_IN_DIRECTORY,
-    FILE_IN_OLD_DIRECTORY
+    FILE_IN_OLD_DIRECTORY,
+    CREDENTIALS,
+    RECORDED_CASE,
+    WALLETS,
+    RECORDED_FILE,
+    ROUTES
 };
 
 static char paths[SLOTS][PATH_BYTES];
@@ -32,6 +37,21 @@ static const char real_case[] =
     "case real\nat 1760000000\ncall token:caller05 people.add {\"name\":\"Cy Example\"}\n"
     "answer signin keys 200 parity_new_empty_keys.json\nat +61\ncall token:second_key_own_kid people.list {}\n"
     "call token:caller05 people.list {}\n";
+
+static const char recorded_credentials[] =
+    "# invented\nACCESS_ISSUER=https://unused.example\nVIVA_MERCHANT_ID=0b7e3c1a-6d2f-4e8a-9c5b-1a2b3c4d5e6f\n"
+    "VIVA_MERCHANT_ID_HOSTS=www.vivapayments.com\nVIVA_API_KEY=Fake/ApiKey+Value-0001\n"
+    "VIVA_API_KEY_HOSTS=www.vivapayments.com\nVIVA_TILL_TERMINALS=16000001\nICASH_KEY=invented-icash-key\n"
+    "ICASH_KEY_HOSTS=v5.icash.bg\nICASH_SECRET=invented-icash-secret\nICASH_SECRET_HOSTS=v5.icash.bg\nICASH_USER=41\n"
+    "ICASH_USER_HOSTS=v5.icash.bg\nICASH_WAREHOUSE=7\nICASH_WAREHOUSE_HOSTS=v5.icash.bg\n"
+    "D1_ACCOUNT=a1b2c3d4e5f60718293a4b5c6d7e8f90\nD1_ACCOUNT_HOSTS=api.cloudflare.com\n"
+    "D1_DATABASE=7d0c3f2e-91a4-4b6e-8c5d-2f1e0a9b8c7d\nD1_DATABASE_HOSTS=api.cloudflare.com\n"
+    "D1_TOKEN=invented-d1-token\nD1_TOKEN_HOSTS=api.cloudflare.com\n"
+    "D1_MANAGE_KEY=5f4e3d2c1b0a99887766554433221100ffeeddccbbaa00112233445566778899\n"
+    "D1_MANAGE_KEY_HOSTS=api.cloudflare.com\n";
+
+static const char recorded_case[] =
+    "case recorded\nat 1797089100\nanswer viva api.wallets 200 parity_new_wallets.json\ncrash\nticks 30\n";
 
 static void place(int slot, const char *name) {
     const char *directory = getenv("TMPDIR");
@@ -70,6 +90,23 @@ static parity_new_exit program(int count, const char *command, int first, int se
         return PARITY_NEW_EXIT_USAGE;
     }
     return parity_new_program(count, arguments, &report);
+}
+
+static parity_new_exit recorded(void) {
+    char *arguments[8] = {"parity_new",          "recorded",           paths[CREDENTIALS],   paths[RECORDED_CASE],
+                          paths[EVENT_FILE],     paths[TRANSCRIPT],    paths[RECORDED_FILE], paths[ROUTES]};
+    if (!core_buf_init(&report, report_room, sizeof report_room)) return PARITY_NEW_EXIT_USAGE;
+    return parity_new_program(8, arguments, &report);
+}
+
+static bool prepare_recorded(const char *wallets) {
+    place(CREDENTIALS, "parity_new_credentials");
+    place(RECORDED_CASE, "parity_new_recorded.txt");
+    place(WALLETS, "parity_new_wallets.json");
+    place(RECORDED_FILE, "parity_new_recorded.raw");
+    place(ROUTES, "parity_new_routes.txt");
+    return write_text(paths[CREDENTIALS], recorded_credentials) && write_text(paths[RECORDED_CASE], recorded_case) &&
+           write_text(paths[WALLETS], wallets);
 }
 
 static bool prepare(void) {
@@ -148,8 +185,40 @@ static void t_a_bad_command_line_is_refused(ctest_t *test) {
     CHECK_EQ_STR(test, read_text(paths[TRANSCRIPT]), "case stop\n");
 }
 
+static void t_recorded_answers_meet_the_given_credentials(ctest_t *test) {
+    CHECK(test, prepare());
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK(test, prepare_recorded("[{\"WalletId\":1,\"MerchantId\":\"0b7e3c1a-6d2f-4e8a-9c5b-1a2b3c4d5e6f\"}]"));
+    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_OK);
+    CHECK(test, strstr(report_room, "recorded: answers left 0, ") != NULL);
+    CHECK(test, strstr(report_room, ", no answer refused\n") != NULL);
+    CHECK(test, strstr(read_text(paths[ROUTES]), " viva api.wallets 200\n") != NULL);
+    CHECK(test, strstr(read_room, "/api/wallets") == NULL);
+}
+
+static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
+    CHECK(test, prepare());
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK(test, prepare_recorded("[{\"WalletId\":1,\"Note\":\"Fake/ApiKey+Value-0001\"}]"));
+    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_FAIL);
+    CHECK(test, strstr(report_room, "answer refused") != NULL);
+    CHECK(test, strstr(report_room, ", an answer was refused\n") != NULL);
+    CHECK(test, strstr(report_room, "Fake/ApiKey") == NULL);
+}
+
+static void t_recorded_needs_a_readable_credentials_file(ctest_t *test) {
+    CHECK(test, prepare());
+    CHECK(test, prepare_recorded("[]"));
+    CHECK(test, write_text(paths[CREDENTIALS], ""));
+    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_USAGE);
+    CHECK(test, strncmp(report_room, "cannot read the credentials file ", 33) == 0);
+}
+
 CTEST_SUITE("new_program",
             {"takes_a_real_directory", t_takes_a_real_directory},
             {"converts_the_old_log_of_a_directory", t_converts_the_old_log_of_a_directory},
             {"runs_on_the_simulated_files_and_keeps_the_file", t_runs_on_the_simulated_files_and_keeps_the_file},
-            {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused})
+            {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused},
+            {"recorded_answers_meet_the_given_credentials", t_recorded_answers_meet_the_given_credentials},
+            {"a_recorded_answer_the_driver_refuses_fails", t_a_recorded_answer_the_driver_refuses_fails},
+            {"recorded_needs_a_readable_credentials_file", t_recorded_needs_a_readable_credentials_file})
