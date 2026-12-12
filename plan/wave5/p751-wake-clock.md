@@ -629,3 +629,20 @@ reports before their differing lines).
 | monthend | 27 |
 | notifications | 6 |
 | reservations | 37 |
+
+### club_syncs, club_crash_start and perf_drive under the asked clock (sb1; causes accepted by the lead)
+
+The dense values on the CU3 loop are in brackets.
+- `club_syncs` fresh start 82 (40), with 8 steps a group 236 (158): the asked rest follows Front's declaration wakes
+  until all 215 rows are declared; the dense 2 s calm window ended with 145 declared. After 30 s more the dense start
+  reaches 120 syncs and the asked one stays at 82, so the asked start costs less in total.
+- `club_syncs` restart 26 (30), with 8 steps a group 28 (60): the asked restart writes fewer records (115 against 377);
+  the dense calm window stepped four more seconds of every binding's ticks.
+- `club_syncs` restart after 120 people with 8 steps a group 54 (42): the asked restart sends the whole people directory
+  again before it is calm (121 `caller.known` in Venue and 121 in Front, against 41 when the dense window ended).
+- `club_crash_start` 164 crash points in a fresh start and 52 in a restart (80 and 60): the same two causes.
+- `perf_drive` four first calls of a new caller 2,000 ms and 26 fsyncs (1,000 and 24; found by sint2): Front's inbox
+  holds four inputs. Under dense Front's tick of that second took one slot, so the fourth request was read in the next
+  turn, after `caller.known`, and went straight through; under asked no Front tick is queued, all four requests are read
+  together, two stay parked and ticks 2 and 3 resume them. The dense pin before CU3 was the same 2,000 and 26. The
+  parked-call latency itself is P766 (sint2, after the cutover).

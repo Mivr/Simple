@@ -53,9 +53,9 @@ static void t_a_crash_late_in_a_restart_recovers_a_prefix(ctest_t *test) {
     sweep(test, true, PART + 2u * SLICE + 1u, UINT64_MAX);
 }
 
-static void t_a_fresh_start_has_80_crash_points_and_a_restart_60(ctest_t *test) {
-    CHECK_EQ_U64(test, club_sim_clean_points(false), 80);
-    CHECK_EQ_U64(test, club_sim_clean_points(true), 60);
+static void t_a_fresh_start_has_164_crash_points_and_a_restart_52(ctest_t *test) {
+    CHECK_EQ_U64(test, club_sim_clean_points(false), 164);
+    CHECK_EQ_U64(test, club_sim_clean_points(true), 52);
 }
 
 static void t_a_file_recovered_from_a_crashed_start_replays_the_same(ctest_t *test) {
@@ -68,7 +68,7 @@ static void t_a_file_recovered_from_a_crashed_start_replays_the_same(ctest_t *te
 CTEST_SUITE("club_crash_start",
             {"a_crash_early_in_a_fresh_start_recovers_a_prefix", t_a_crash_early_in_a_fresh_start_recovers_a_prefix},
             {"a_crash_midway_in_a_fresh_start_recovers_a_prefix", t_a_crash_midway_in_a_fresh_start_recovers_a_prefix},
-            {"a_fresh_start_has_80_crash_points_and_a_restart_60", t_a_fresh_start_has_80_crash_points_and_a_restart_60},
+            {"a_fresh_start_has_164_crash_points_and_a_restart_52", t_a_fresh_start_has_164_crash_points_and_a_restart_52},
             {"a_crash_at_points_25_to_48_of_a_fresh_start_recovers_a_prefix",
              t_a_crash_at_points_25_to_48_of_a_fresh_start_recovers_a_prefix},
             {"a_crash_at_points_49_to_72_of_a_fresh_start_recovers_a_prefix",

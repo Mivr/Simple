@@ -83,8 +83,8 @@ static void t_four_first_calls_of_a_new_caller_wait_for_a_tick(ctest_t *test) {
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     CHECK_EQ_U64(test, room.report.calls, 4);
     CHECK_EQ_U64(test, room.report.errors, 0);
-    CHECK_EQ_U64(test, room.report.sim_ms, 1000);
-    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 24);
+    CHECK_EQ_U64(test, room.report.sim_ms, 2000);
+    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 26);
 }
 
 static void t_a_wider_group_takes_the_steps_of_calls_together(ctest_t *test) {

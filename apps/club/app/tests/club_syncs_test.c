@@ -43,18 +43,18 @@ static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
     CHECK_EQ_U64(test, club_host.group_steps, 64);
 }
 
-static void t_a_fresh_club_start_makes_40_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 40);
+static void t_a_fresh_club_start_makes_82_syncs(ctest_t *test) {
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(0)), 82);
 }
 
-static void t_a_club_restart_makes_30_syncs(ctest_t *test) {
+static void t_a_club_restart_makes_26_syncs(ctest_t *test) {
     CHECK(test, club_sim_fresh(club_sim_root(0)));
-    CHECK_EQ_U64(test, syncs_of_a_restart(), 30);
+    CHECK_EQ_U64(test, syncs_of_a_restart(), 26);
 }
 
-static void t_with_8_steps_a_group_the_starts_made_158_and_60_syncs(ctest_t *test) {
-    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 158);
-    CHECK_EQ_U64(test, syncs_of_a_restart(), 60);
+static void t_with_8_steps_a_group_the_starts_made_236_and_28_syncs(ctest_t *test) {
+    CHECK_EQ_U64(test, syncs_of_a_fresh_start(club_sim_root(NARROW_STEPS)), 236);
+    CHECK_EQ_U64(test, syncs_of_a_restart(), 28);
 }
 
 static void t_a_restart_with_120_people_fills_its_groups_to_64_steps(ctest_t *test) {
@@ -70,25 +70,25 @@ static void t_with_8_steps_the_restart_with_120_people_closed_groups_short(ctest
     CHECK(test, groups.closed_short > 0);
 }
 
-static void t_a_restart_of_120_people_makes_24_syncs_42_with_8_steps(ctest_t *test) {
+static void t_a_restart_of_120_people_makes_24_syncs_54_with_8_steps(ctest_t *test) {
     CHECK(test, club_sim_fresh(club_sim_root(0)));
     CHECK(test, club_sim_people(CLUB_SIM_PEOPLE));
     CHECK_EQ_U64(test, syncs_of_a_restart(), 24);
     CHECK(test, club_sim_fresh(club_sim_root(NARROW_STEPS)));
     CHECK(test, club_sim_people(CLUB_SIM_PEOPLE));
-    CHECK_EQ_U64(test, syncs_of_a_restart(), 42);
+    CHECK_EQ_U64(test, syncs_of_a_restart(), 54);
 }
 
 CTEST_SUITE("club_syncs",
             {"the_loop_ticks_nothing_itself_only_the_clock_slot_does", t_the_loop_ticks_nothing_itself_only_the_clock_slot_does},
             {"the_club_groups_take_one_loop_run_of_64_steps", t_the_club_groups_take_one_loop_run_of_64_steps},
-            {"a_fresh_club_start_makes_40_syncs", t_a_fresh_club_start_makes_40_syncs},
-            {"a_club_restart_makes_30_syncs", t_a_club_restart_makes_30_syncs},
-            {"with_8_steps_a_group_the_starts_made_158_and_60_syncs",
-             t_with_8_steps_a_group_the_starts_made_158_and_60_syncs},
+            {"a_fresh_club_start_makes_82_syncs", t_a_fresh_club_start_makes_82_syncs},
+            {"a_club_restart_makes_26_syncs", t_a_club_restart_makes_26_syncs},
+            {"with_8_steps_a_group_the_starts_made_236_and_28_syncs",
+             t_with_8_steps_a_group_the_starts_made_236_and_28_syncs},
             {"a_restart_with_120_people_fills_its_groups_to_64_steps",
              t_a_restart_with_120_people_fills_its_groups_to_64_steps},
             {"with_8_steps_the_restart_with_120_people_closed_groups_short",
              t_with_8_steps_the_restart_with_120_people_closed_groups_short},
-            {"a_restart_of_120_people_makes_24_syncs_42_with_8_steps",
-             t_a_restart_of_120_people_makes_24_syncs_42_with_8_steps})
+            {"a_restart_of_120_people_makes_24_syncs_54_with_8_steps",
+             t_a_restart_of_120_people_makes_24_syncs_54_with_8_steps})
