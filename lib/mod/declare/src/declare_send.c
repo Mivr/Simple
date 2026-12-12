@@ -26,18 +26,6 @@ static bool work_open(declare_work *work, const ev_view *view, ev_out *out) {
     return bytes >= sizeof(declare_scratch) && declare_own_valid(work->progress->own);
 }
 
-static uint32_t rows_of(const declare_table *table, uint8_t row_kind) {
-    const uint32_t counts[] = {0,
-                               table->tools != NULL ? table->tool_count : 0u,
-                               table->families != NULL ? table->family_count : 0u,
-                               table->actions != NULL ? table->action_count : 0u,
-                               table->server != NULL ? 1u : 0u,
-                               table->endpoints != NULL ? table->endpoint_count : 0u};
-    uint32_t cap = declare_cap_of(row_kind);
-    if (row_kind < DECLARE_TOOL || row_kind > DECLARE_ENDPOINT) return 0;
-    return counts[row_kind] < cap ? counts[row_kind] : cap;
-}
-
 static bool owed(const declare_work *work, const declare_wait *wait) {
     if (work->starting || wait->current == 0u) return true;
     if (wait->seen != 0u) return false;
@@ -82,11 +70,19 @@ static void scan(declare_work *work) {
     const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
     for (uint32_t nth = 0; nth < sizeof order; nth++) {
         uint8_t kind = order[nth];
-        uint32_t count = rows_of(work->table, kind);
+        uint32_t count = declare_rows_of(work->table, kind);
         for (uint32_t row = 0; row < count && going(work); row++) {
             consider(work, (declare_ref){.row_kind = kind, .reserved = 0, .row = (uint16_t)row});
         }
     }
+}
+
+static clockwake_need need_after(const declare_work *work, declare_fold_mode fold) {
+    declare_need_scan scan = {.table = work->table, .progress = work->progress, .wire = work->scratch->wire,
+                              .missed = work->missed, .fold = fold};
+    clockwake_need need = {.seconds = 1, .data_time = false};
+    if (work->sent == 0u) need.seconds = declare_need(&scan);
+    return need;
 }
 
 void declare_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
@@ -95,6 +91,7 @@ void declare_on_tick(const ev_view *view, const ev_head *head, const clock_tick 
     if (!work_open(&work, view, out)) return;
     work.missed = event->missed;
     scan(&work);
+    (void)clockwake_after_tick(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_TICK), event);
 }
 
 void declare_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
@@ -104,4 +101,16 @@ void declare_on_started(const ev_view *view, const ev_head *head, const ev_start
     if (!work_open(&work, view, out)) return;
     work.starting = true;
     scan(&work);
+    (void)clockwake_after_start(out, DECLARE_SLOT_WAKE, need_after(&work, DECLARE_FOLD_START));
+}
+
+void declare_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+    const declare_progress *progress = declare_read_progress(view);
+    clockwake_need need = {.seconds = 1, .data_time = false};
+    if (progress == NULL || head->cause != 0u || event->origin_seq == 0u) return;
+    for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
+        if (!declare_refusal_hits(&progress->rows[place], event->origin_seq)) continue;
+        (void)clockwake_after_step(out, DECLARE_SLOT_WAKE, need, progress->wake_s);
+        return;
+    }
 }

@@ -16,6 +16,19 @@ static void declare_thunk_started(const ev_view *view, const ev_head *head, cons
     declare_on_started(view, head, &event, out);
 }
 
+static void declare_thunk_step_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    ev_step_refused event;
+    memcpy(&event, payload, sizeof event);
+    declare_on_step_refused(view, head, &event, out);
+}
+
+static void declare_progress_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    declare_progress_on_wake(state, head, &event);
+}
+
 static void declare_progress_thunk_row(void *state, const ev_head *head, const unsigned char *payload) {
     declare_row event;
     memcpy(&event, payload, sizeof event);
@@ -48,14 +61,21 @@ static void declare_progress_thunk_started(void *state, const ev_head *head, con
     declare_progress_on_started(state, head, &event);
 }
 
-static const ev_entry *const declare_slots[] = {&declare_row_entry, &endpoints_verdict_entry, &clock_tick_entry};
+static const ev_entry *const declare_slots[] = {&declare_row_entry, &endpoints_verdict_entry, &clock_tick_entry,
+                                                &clock_wake_entry};
 
 static const ev_emit declare_tick_emits[] = {
     {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .entry = &declare_row_entry},
+    {.kind = DECLARE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit declare_started_emits[] = {
     {.kind = DECLARE_SLOT_ROW, .most = DECLARE_SEND_MAX, .entry = &declare_row_entry},
+    {.kind = DECLARE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit declare_wake_emits[] = {
+    {.kind = DECLARE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler declare_handlers[] = {
@@ -65,6 +85,9 @@ static const ev_handler declare_handlers[] = {
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .handle = declare_thunk_started, .emits = declare_started_emits,
      .emit_count = sizeof declare_started_emits / sizeof declare_started_emits[0]},
+    {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
+     .handle = declare_thunk_step_refused, .emits = declare_wake_emits,
+     .emit_count = sizeof declare_wake_emits / sizeof declare_wake_emits[0]},
 };
 
 static const ev_fold declare_progress_folds[] = {
@@ -78,6 +101,8 @@ static const ev_fold declare_progress_folds[] = {
      .fold = declare_progress_thunk_step_refused},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = declare_progress_thunk_started},
+    {.kind = DECLARE_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = declare_progress_thunk_wake},
 };
 
 static const ev_selector declare_selectors[] = {

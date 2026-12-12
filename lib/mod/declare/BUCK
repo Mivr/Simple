@@ -8,6 +8,7 @@ c_library(
     exported_deps = [
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/declare/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
@@ -49,5 +50,7 @@ c_test(name = "declare_stored_test", srcs = ["tests/declare_stored_test.c"], dep
 c_test(name = "declare_layout_test", srcs = ["tests/declare_layout_test.c"], deps = [":declare"])
 
 c_test(name = "declare_answer_test", srcs = ["tests/declare_answer_test.c"], deps = _DEPS)
+
+c_test(name = "declare_wake_test", srcs = ["tests/declare_wake_test.c"], deps = _DEPS)
 
 c_fuzz(name = "declare_fuzz", srcs = ["tests/declare_fuzz.c"], deps = _DEPS)

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "ctest/ctest.h"
+#include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/mod/declare/declare.h"
 
 static void t_the_state_has_the_layout_of_the_header(ctest_t *test) {
@@ -32,19 +33,20 @@ static void t_the_descriptor_names_what_the_plan_names(ctest_t *test) {
     CHECK_EQ_STR(test, declare_module.name, "declare.rows");
     CHECK_EQ_U64(test, declare_module.state_bytes, sizeof(declare_state));
     CHECK_EQ_U64(test, declare_module.scratch_bytes, sizeof(declare_scratch));
-    CHECK_EQ_U64(test, declare_module.slot_count, 3);
-    CHECK_EQ_U64(test, declare_module.handler_count, 2);
+    CHECK_EQ_U64(test, declare_module.slot_count, 4);
+    CHECK_EQ_U64(test, declare_module.handler_count, 3);
     CHECK_EQ_U64(test, declare_module.read_count, 2);
     CHECK_EQ_U64(test, declare_module.selector_count, 2);
     CHECK_EQ_STR(test, declare_module.selectors[0].name, "declare.table");
     CHECK_EQ_U64(test, declare_module.selectors[0].fold_count, 0);
     CHECK_EQ_STR(test, declare_module.selectors[1].name, "declare.progress");
-    CHECK_EQ_U64(test, declare_module.selectors[1].fold_count, 5);
+    CHECK_EQ_U64(test, declare_module.selectors[1].fold_count, 6);
     CHECK_EQ_U64(test, declare_module.selectors[1].offset, 48);
 }
 
 static void t_the_module_folds_the_foreign_verdict_and_handles_no_verdict(ctest_t *test) {
     CHECK(test, declare_module.slots[1] == &endpoints_verdict_entry);
+    CHECK(test, declare_module.slots[3] == &clock_wake_entry);
     for (uint16_t index = 0; index < declare_module.handler_count; index++) {
         CHECK(test, declare_module.handlers[index].entry != &endpoints_verdict_entry);
         CHECK(test, declare_module.handlers[index].entry != &declare_row_entry);

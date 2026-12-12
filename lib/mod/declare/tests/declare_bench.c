@@ -1,7 +1,9 @@
 #include "lib/mod/declare/tests/declare_bench.h"
 
+#include <stddef.h>
 #include <string.h>
 
+#include "lib/mod/declare/src/declare_glue.h"
 #include "lib/mod/declare/tests/declare_fixture.h"
 
 enum { AREA_BYTES = 524288, JOURNAL_BYTES = 4194304, STEP_BYTES = 524288 };
@@ -18,7 +20,8 @@ static int64_t now_us;
 static bool opened;
 static bench_set current_set;
 
-static const ev_entry *const bench_entries[] = {&clock_tick_entry, &declare_row_entry, &endpoints_verdict_entry};
+static const ev_entry *const bench_entries[] = {&clock_tick_entry, &declare_row_entry, &endpoints_verdict_entry,
+                                                &clock_wake_entry};
 static const ev_catalog *const bench_libraries[] = {&clock_library, &declare_library, &endpoints_library};
 
 static const ev_catalog bench_catalog = {
@@ -38,6 +41,26 @@ static const ev_subsystem bench_subsystem = {
 
 static const ev_kind_ref bench_inputs[] = {{BENCH_TICK, &clock_tick_entry}};
 
+static unsigned char need_wire[DECLARE_WIRE_MAX];
+
+uint32_t declare_bench_need(void) {
+    declare_need_scan scan = {.table = evtest_state(&kit.bench, "declare.table", NULL), .progress = bench_progress(),
+                              .wire = need_wire, .missed = 0, .fold = DECLARE_FOLD_NONE};
+    return scan.table == NULL || scan.progress == NULL ? 0u : declare_need(&scan);
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    evtest_need judged = {.seconds = declare_bench_need(), .data_time = false};
+    (void)bench;
+    (void)context;
+    (void)time_known;
+    return judged;
+}
+
+static const evtest_need_config need_config = {.need = bench_need, .wake_selector = "declare.progress",
+                                               .wake_offset = offsetof(declare_progress, wake_s),
+                                               .tick_kind = BENCH_TICK, .wake_kind = BENCH_WAKE};
+
 call_address bench_own(void) {
     return (call_address){BENCH_SYSTEM, BENCH_SLOT};
 }
@@ -53,7 +76,8 @@ static bool open_new(void) {
                             .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
-                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
+                               .need = &need_config};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -137,6 +161,17 @@ evtest_rc declare_bench_refused(uint64_t origin_seq, uint8_t reason) {
     refused.reason = reason;
     refused.origin_system = BENCH_SYSTEM;
     return evtest_kit_fold(&kit, &event);
+}
+
+evtest_rc declare_bench_refused_handled(uint64_t origin_seq, uint8_t reason) {
+    ev_step_refused refused;
+    evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refused, .payload = &refused, .time_us = now_us,
+                          .stored = true};
+    memset(&refused, 0, sizeof refused);
+    refused.origin_seq = origin_seq;
+    refused.reason = reason;
+    refused.origin_system = BENCH_SYSTEM;
+    return evtest_kit_deliver(&kit, &event);
 }
 
 evtest_rc bench_verdict_for(const declare_row *row, uint8_t verdict) {

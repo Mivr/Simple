@@ -38,7 +38,7 @@ typedef struct declare_wait {
 
 typedef struct declare_progress {
     call_address own;
-    uint32_t reserved;
+    uint32_t wake_s;
     declare_wait rows[DECLARE_PLACES];
 } declare_progress;
 
@@ -64,7 +64,7 @@ _Static_assert(offsetof(declare_wait, accepted) == 49, "declare_wait.accepted is
 _Static_assert(offsetof(declare_wait, reserved) == 50, "declare_wait.reserved is at 50");
 _Static_assert(sizeof(declare_progress) == DECLARE_PROGRESS_BYTES, "declare_progress is 21,568 bytes");
 _Static_assert(offsetof(declare_progress, own) == 0, "declare_progress.own is at 0");
-_Static_assert(offsetof(declare_progress, reserved) == 4, "declare_progress.reserved is at 4");
+_Static_assert(offsetof(declare_progress, wake_s) == 4, "declare_progress.wake_s is at 4");
 _Static_assert(offsetof(declare_progress, rows) == 8, "declare_progress.rows is at 8");
 _Static_assert(sizeof(declare_table) == 48, "declare_table is 48 bytes");
 _Static_assert(offsetof(declare_state, progress) == 48, "declare_state.progress is at 48");

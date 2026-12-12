@@ -10,7 +10,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 
-enum { BENCH_TICK = 4096, BENCH_ROW = 4097, BENCH_VERDICT = 4098 };
+enum { BENCH_TICK = 4096, BENCH_ROW = 4097, BENCH_VERDICT = 4098, BENCH_WAKE = 4099 };
 
 enum { BENCH_SECOND = 1000000, BENCH_SYSTEM = 2, BENCH_SLOT = 1, BENCH_MANY_TOOLS = 20, BENCH_NAME_BYTES = 16 };
 
@@ -44,6 +44,8 @@ evtest_rc declare_bench_ticks(uint32_t count);
 evtest_rc declare_bench_fold(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc declare_bench_fold_stored(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc declare_bench_refused(uint64_t origin_seq, uint8_t reason);
+evtest_rc declare_bench_refused_handled(uint64_t origin_seq, uint8_t reason);
+uint32_t declare_bench_need(void);
 evtest_rc bench_verdict(uint8_t row_kind, uint16_t row, uint8_t verdict);
 evtest_rc bench_verdict_for(const declare_row *row, uint8_t verdict);
 evtest_rc bench_routed_row(const declare_row *row);
