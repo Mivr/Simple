@@ -309,3 +309,24 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   - The Front bound goes from 2,047,216 to 2,047,272.
   - Demo stored bytes per request: +2 wakes (+112 bytes), +3 for a new caller's first add.
   - `small.raw` was written again: 420,936 bytes, 1,861 records (23 wakes). The prefix still holds 494.
+
+### declare readings (P735, sb1, on P734)
+
+- `declare.progress.reserved` becomes `wake_s`. The module posts one `clock.wake` after every tick and start, asking for
+  the least row need on the state the step leaves (`src/declare_need.c`). A held `fresh` mark counts 1 before `seen`
+  (M3), because a verdict answered inside the same step folds after the send. An invalid `own` posts nothing.
+- `rt.step_refused` is now handled as well as folded: a routed refusal that names a row sent in this start and not yet
+  answered posts 1, so the row goes out at the next asked tick. In Money this adds five handlers to that kind's row
+  (`money_plan_test`, 4 to 9).
+- Every catalog of a system that hosts `declare` now needs `clock.wake`. The test rigs and stand-ins gained the entry:
+  front and demo_front stand-ins, hostsim j1, root fixture.
+- Bench: the kit judges every step against `declare_bench_need` (single poster; no outcall instance in the bench).
+  Fuzz: the light host routes the wake by kind and runs the refusal handler. After every handled tick, start and routed
+  refusal, the fuzz checks the held `wake_s` against an independent need model of the folded state. 200,000 runs take
+  about 50 s.
+- Pins on top of P734:
+  - `CLUB_PLAN_REFS` 931 to 955 and `DEMO_SERVED_PLAN_REFS` 116 to 120.
+  - Bounds: each tick of a subsystem hosting `declare` +56, and `rt.started` and `rt.step_refused` +56 per instance.
+    Venue `rt.started` 1,335,544 and refused 504. Money `rt.started` 1,315,120 and refused 888. Outside sync tick
+    263,032, `rt.started` 288,704 and refused 1,288. Front 2,047,272. The largest bounds are unchanged elsewhere.
+  - `small.raw`: 421,776 bytes, 1,876 records, and the 260,000-byte prefix holds 517.
