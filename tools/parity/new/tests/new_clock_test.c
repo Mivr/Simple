@@ -39,6 +39,16 @@ static size_t ticks_missing(uint16_t system, uint16_t kind, uint32_t missed) {
     return found;
 }
 
+static size_t ticks_carrying(uint16_t system, uint16_t kind, uint32_t least) {
+    size_t count = newkit_records(system, kind, records, RECORDS);
+    size_t found = 0;
+    int64_t after_stall = (int64_t)(CASE_TIME + TICKS + STALL) * MICROS;
+    for (size_t index = 0; index < count; index++) {
+        found += records[index].missed >= least && records[index].time_us >= after_stall ? 1u : 0u;
+    }
+    return found;
+}
+
 static void t_runs_to_quiescence_between_steps(ctest_t *test) {
     CHECK_EQ_I64(test, newkit_run(quiet_case), PARITY_NEW_OK);
     CHECK(test, newkit_line_holds(1, "{\"name\":\"people\""));
@@ -56,9 +66,9 @@ static void t_runs_to_quiescence_between_steps(ctest_t *test) {
 
 static void t_ticks_carry_missed_seconds_as_the_case_moves_the_clock(ctest_t *test) {
     CHECK_EQ_I64(test, newkit_run(clock_case), PARITY_NEW_OK);
-    CHECK_EQ_U64(test, ticks_missing(NEWKIT_FRONT, MCP_CLOCK_TICK, STALL), 1);
+    CHECK_EQ_U64(test, ticks_carrying(NEWKIT_FRONT, MCP_CLOCK_TICK, STALL), 1);
     CHECK_EQ_U64(test, ticks_missing(NEWKIT_FRONT, MCP_CLOCK_TICK, 0), newkit_records(NEWKIT_FRONT, MCP_CLOCK_TICK, records, RECORDS) - 1u);
-    CHECK_EQ_U64(test, ticks_missing(NEWKIT_VENUE, PEOPLE_CLOCK_TICK, STALL), 1);
+    CHECK_EQ_U64(test, ticks_carrying(NEWKIT_VENUE, PEOPLE_CLOCK_TICK, STALL), 1);
     CHECK_EQ_U64(test, newkit_runner()->counts.stalls, 1);
     CHECK_EQ_U64(test, newkit_records(NEWKIT_FRONT, MCP_HTTP_RECEIVED, records, RECORDS), 3);
     CHECK_EQ_I64(test, records[0].time_us, (int64_t)CASE_TIME * MICROS);

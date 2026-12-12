@@ -152,9 +152,9 @@ first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a
 second away (CU2); a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in
 dense mode; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
-`hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
-`hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W` to `W + 9` (`W + 1` to `W + 10` before CU3, when
-the loop slept with the tick queued), `at_s` one apart,
+`hostsim_cadence_test` (the club's root with the dense clock, the fallback of P751 while it lasts, on its configured
+disk, after a quiescence at a whole second `W`: ten seconds of `hostsim_run_for` give each of the fifteen clock bindings
+ten ticks stamped `W` to `W + 9` (`W + 1` to `W + 10` before CU3, when the loop slept with the tick queued), `at_s` one apart,
 `missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's and Money's five inputs, rulings
 CG1 and CI1).
 

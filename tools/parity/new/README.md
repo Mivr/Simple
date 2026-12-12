@@ -148,8 +148,9 @@ holds; a disk that would pass it is refused at the kit's `simfs_init`. `the_disk
   `keeps_the_new_file`, `an_unknown_token_stops_the_case`, `a_runner_without_files_refuses_the_case`.
 - `new_clock_test`: `runs_to_quiescence_between_steps` (a `tools/list` right after the start and after a crash lists both
   families; a call right after a crash is signed in; one key fetch per start; every client settled),
-  `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (one Front and one `people` tick carry the 100 skipped
-  seconds, every other Front tick none; the call times are the case's).
+  `ticks_carry_missed_seconds_as_the_case_moves_the_clock` (after the stall, one Front and one `people` tick carry at
+  least the 100 skipped seconds: under the asked clock each counts from its own last tick (P751), every other Front tick
+  none; the call times are the case's).
 - `new_access_test`: `a_fixture_token_signs_a_caller_in` (by name and by email; an expired token; no token; the reserved
   reader email; a raw header), `a_token_of_another_key_is_refused`, `scripted_answers_reach_the_key_fetch` (the second
   key's JWKS served to the key fetch lets its token in and locks the first key out), `an_unread_body_stops_the_case`,

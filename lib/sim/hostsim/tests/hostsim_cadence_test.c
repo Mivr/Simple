@@ -24,6 +24,7 @@ typedef struct cadence_seen {
 
 static hostsim cadence_sim;
 static cadence_seen seen;
+static root_config dense_root;
 
 static bool in_window(int64_t time_us) {
     int64_t from = (int64_t)WALL_START * MICROS;
@@ -54,7 +55,9 @@ static bool keep_tick(void *context, const rawfile_record *record) {
 }
 
 static bool run_ten_seconds(void) {
-    hostsim_config given = {.root = &clubd_root_config};
+    hostsim_config given = {.root = &dense_root};
+    dense_root = clubd_root_config;
+    dense_root.clock_mode = DRVCLOCK_DENSE;
     if (!club_disk_ready(&given)) return false;
     if (!hostsim_init(&cadence_sim, &given) || hostsim_serve_keys(&cadence_sim) != 1) return false;
     if (hostsim_start(&cadence_sim) != HOSTSIM_RUNNING || hostsim_quiesce(&cadence_sim) != HOSTSIM_RUNNING) return false;

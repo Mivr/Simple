@@ -521,3 +521,54 @@ Measured at 7ac33cdd, served at the check's first sending: points -12 to 0 serve
 to -15 die before the call's request is durable: the client's call gets no answer (`http 0`), nothing is sent and the
 venue keeps K7. That is the lost call of `club_crash_call_test`, not a crash during the check, so those points are
 left out. The read, update and booking rows keep -15.
+
+### notifications_new_held and invoices_new_held (sint2, on 7ac33cdd)
+
+Both cases raise a notification from a write made in a non-tick step (a shift reaching `labourwatch`, an unlink
+reaching `invoices.watch`). Under the wake rule that step posts a wake of 1 (M9), so the module's next tick, which
+raises, comes one second after the write. One tick raises one finding. Measured at 7ac33cdd, with the old app ticking
+in the write's own second:
+- labour rule 1 (id=2): old T, dense T+2, asked T+1;
+- labour rule 9 (id=3): old T+1, dense T+1, asked T+2;
+- unpaid invoice: old T, dense T+2, asked T+1.
+Dense's T+2 came from the runner resetting the wall to the case time while its settle ran two simulated seconds
+(`new_move_clock`), and its id=3 match was a coincidence of that. Asked puts every raise exactly one wake second
+after the old app. The held lines are re-baselined to those values, and the tests are renamed "held a second late".
+
+### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd)
+
+On a store without the converted log, the first receipt listing starts 7 days before the start's receipts pass, which
+reads the head time when its request is formed (`icash_request_form.c`, now less 604,800 s). The pass begins after the
+start's login, groups and items calls, all run inside the boot settle. Measured from the event logs at 7ac33cdd: on the
+dense clock a scripted answer landed on the next 1-second turn (request at s, answered at s+1, next call started at
+s+2), 3 s a call. On the asked clock nothing is due between a request and its answer, so the settle handles the answer
+in the same second, and the next call starts at the M9 wake one second later, 2 s a call. The pass starts at 03:00:06,
+not 03:00:09; the expected week-back start moves with it. It is timing only (kind 5 of port.md 6.4): every other byte
+of the request is equal. The same 1-second answer latency is behind the shifted window starts of the other iCash
+cases, but those are not re-baselined yet. Calls made inside a `ticks` step also lose a second at each non-tick step,
+because a wake posted `from 0` is counted from the second it reaches the clock driver, and the loop delivers it after
+the turn's wait. That is reported to sb1 and the lead before any entries are re-measured.
+
+### viva_crash (sb1, on 11ef9a50)
+
+Two causes, measured against the same sweep under the dense clock:
+- Runner: the crash hook restarted the host and dropped the rest of the `ticks` step it crashed in. Under the dense
+  clock the cold pull ran inside the start settle (its wall stood still while the 60 s retry counted down), so every
+  sweep point crashed in a start settle and the full `ticks 240` followed. Under the asked clock the start settle ends
+  at the first wake two seconds away, so the pull runs inside `ticks 240` and the restarted host had no time left: no
+  retry (sales points -15 to -13 and 0 sent nothing; +1 to +3 and token -0 to +3 kept no transactions). Fixed in the
+  runner, not re-baselined: a crash inside a `ticks` step runs the step's remaining seconds after the restart (dense
+  parity unchanged, 574 of 574).
+- Re-baseline: the token's sweep ends 7 points after its serving, not 8. Point +8 is the start of the account search
+  that follows the token (call 6, `ACCOUNT_TXNS`, ended with note 8 by the restart); a crash there is open defect V1
+  (the account turns off for 6 hours), which the kit's README keeps out of the sweep. Under dense the tick records of
+  every binding kept +8 inside the token's life. The sales sweep keeps -15 to +8.
+
+### hostsim_cadence and new_clock (sb1)
+
+- `hostsim_cadence_test` checks the dense cadence (every binding ticks every second); it now runs the club's root with
+  `clock_mode = DRVCLOCK_DENSE`, the fallback kept for a week, since the club root is asked.
+- `new_clock_test` `ticks_carry_missed_seconds_as_the_case_moves_the_clock`: under dense the tick after the 100 s stall
+  carried exactly 100 missed seconds, the binding having ticked the second before. Under the asked clock each binding
+  counts from its own last tick (Front 102, `people` 117 at 7ae97d1d), so the check is one Front and one `people` tick
+  after the stall carrying at least the 100 seconds; every other Front tick still carries none.
