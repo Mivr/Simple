@@ -59,13 +59,12 @@ two lists: 32 notifications before and after, no new one on either side, the dum
 
 `held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_a_second_late`)
 passes only while it does, in exactly two dump lines and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
-`... raised=1801735201`, and old `id=3 ... raised=1801735201` against new `... raised=1801735200`.
+`... raised=1801735201`, and old `id=3 ... raised=1801735201` against new `... raised=1801735202`.
 Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
-in the same second as the write, so Venue's labour watch raises rule 1 at once and rule 9 a second later. In the new host one tick raises one finding, and the case's
-three calls are all at the write second: rule 1 is raised by a tick inside a call's quiescence, one second on (`raised=1801735201`), then the runner puts the wall back
-to the case time for the next call (`tools/parity/new/src/new_open.c` `new_move_clock`), so rule 9, raised after it in the file, is stamped `1801735200`. The records
-keep their order (rule 1 is id 2, rule 9 id 3, as on the old side); only the stamps cross the runner's wall reset. Before CU3 (P751) the loop slept with the tick
-queued, so the first was stamped two seconds late and the second matched. It is the runner's wall handling, not a value rule of `labourwatch` or `alerts`.
+in the same second as the write, so Venue's labour watch raises rule 1 at once and rule 9 a second later. Under the asked clock the write's step asks for its
+next tick from the next second (a wake of 1 after a non-tick step, M9), so each raise comes one second later than on the old side; the records keep their order
+(rule 1 is id 2, rule 9 id 3). Under the dense clock with CU3 the second stamp crossed the runner's wall reset between calls (T+1, then T); the asked clock
+asks for its seconds and does not cross it. It is the clock's timing, not a value rule of `labourwatch` or `alerts`.
 
 Every target stays under 5 s in the sanitizer build.
 

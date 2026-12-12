@@ -522,7 +522,7 @@ to -15 die before the call's request is durable: the client's call gets no answe
 venue keeps K7. That is the lost call of `club_crash_call_test`, not a crash during the check, so those points are
 left out. The read, update and booking rows keep -15.
 
-### notifications_new_held and invoices_new_held (sint2, on 7ac33cdd)
+### notifications_new_held and invoices_new_held (sint2, on 7ac33cdd, re-measured on 8873c6fb)
 
 Both cases raise a notification from a write made in a non-tick step (a shift reaching `labourwatch`, an unlink
 reaching `invoices.watch`). Under the wake rule that step posts a wake of 1 (M9), so the module's next tick, which
@@ -534,6 +534,9 @@ in the write's own second:
 Dense's T+2 came from the runner resetting the wall to the case time while its settle ran two simulated seconds
 (`new_move_clock`), and its id=3 match was a coincidence of that. Asked puts every raise exactly one wake second
 after the old app. The held lines are re-baselined to those values, and the tests are renamed "held a second late".
+Re-measured on 8873c6fb (CU3 under the switch): the same, asked T+1 and T+2 for labour, T+1 for the invoice. CU3's
+dense values (T+1 then T, across the wall reset) were set on fe20f800; the trial takes the asked ones for
+notifications. The invoice's T+1 is the same in both, so `invoices_new_held` passes unchanged.
 
 ### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd)
 
