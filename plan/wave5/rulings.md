@@ -2091,3 +2091,15 @@ calm landing stays because every chase variant measured lower). (4) Poll phase: 
 accepted only as the same calls in the same order, each shifted by one constant offset; a reorder across services only
 between two GET reads (CU1); one extra or missing poll only at the series' edge, explained by that offset. Anything
 else stays a leftover for the lead.
+
+## CV (P768, lead, 2026-12-12; written by sint2)
+CV1 The verifying replay's state guard checks states once per step (`engine->watching`, given by `evreplay`): fold
+targets are summed before their record's folds, a fold writing another fold's target is refused at the fold, any other
+state write at the step (naming no instance, the input's kind and `seq`); the step-start tally is skipped after a clean
+step (exact: the step-end tally still sees a change made between steps). Page skipping by a dirty mark was rejected:
+the guard exists for unreported writes. CV2 (P768b) With `watching`, the entry pass reads only the free area the
+previous clean step's end pass did not prove zero; the end pass stays whole, so every free byte is read at least once
+per step. sint2's ruling within it: `used` may have stayed or moved back below the mark (`evreplay` zeroes a group and
+starts at 0), and the guard window keeps counting the whole area as seen zero from the step's start, so module strays
+keep their names; a caller's write into the free area between steps is refused at the next step instead of
+`EVSTEP_ARG`. Details in `plan/wave5/p768-guard-per-step.md`.

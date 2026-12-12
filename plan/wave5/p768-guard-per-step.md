@@ -81,6 +81,58 @@ for the writes nobody tells it of, so skipping on such a mark would turn a caugh
 skip needs the hardware to record writes: Linux soft-dirty bits (`/proc/self/clear_refs` and `pagemap`, a walk of the
 process's page tables per check), `userfaultfd` write-protection, or `mprotect` on states outside the running fold
 (page-granular, while states and selectors share pages, plus two system calls per fold). All are Linux-only, none
-exists in the wasm build, and a per-step page-table walk costs about what the scan it replaces costs. Cheaper next
-steps, in software and exact: carry the free area's zero state across steps the way the total is carried (the area
-past `end` was checked zero when the previous step ended), which would remove most of the 19 GB on W1.
+exists in the wasm build, and a per-step page-table walk costs about what the scan it replaces costs. The lead agreed:
+the guard exists for unreported writes, so a self-reported dirty mark defeats it. The cheaper exact step, carrying the
+free area's checked-zero mark across steps, became P768b (below).
+
+The carried total (skipping the step-start tally after a clean step) was confirmed by the lead: it is exact, since the
+step-end tally still sees any change made between steps, and a missing clear fails loud.
+`evstep_watch` `a_change_between_steps_is_refused_at_the_next_step` checks `watching.known` is set before the change,
+so it runs the carried path.
+
+## P768b: the free area's entry pass (approved by the lead on one condition)
+
+Before, a checked step read the free area twice: `[used, cap)` on entry (`EVSTEP_ARG` if dirty) and `[end, cap)` when
+it ends (`EV_REFUSED_INVALID_EMIT`, no instance). Within one area the second read of step N and the first read of step
+N+1 cover the same bytes with nothing of the runtime between them.
+
+The condition: every byte of the free area is still checked at least once per step; only the duplicate entry pass goes,
+and the end pass stays whole, so a stray written into the free area during a step is caught at that step.
+
+What it does: a step that completes clean records the mark `(area bytes, cap, end)` in `watching`; any refusal or the
+next step's opening clears it. The next entry pass reads `[used, mark)` when the bytes and `cap` match and `used` is at
+or below the mark, otherwise the whole `[used, cap)`. The end pass is unchanged.
+
+Why every byte is still read once per step: at a step's start the free area is `[used, cap)`. `[used, mark)` is read on
+entry. `[mark, cap)` lies inside `[end, cap)` of this step unless the step's records reach past the mark, and those
+bytes are covered by the step's records: each reservation zeroes its bytes before a handler writes, and the step's own
+records are checked at return. The end pass reads `[end, cap)` whole, after every call, so a byte written there during
+the step by a handler, a fold or the engine is refused at that step, as before.
+
+Ruling (sint2, smallest that keeps refusals for module defects unchanged): `used` may also have moved back to below the
+mark, not only stayed put. `evreplay` starts every group at 0 after zeroing `[0, produced)`, and `produced` is the mark,
+so with "stayed put" only the entry pass would run whole at every group start, which is most steps of a club file; with
+"at or below", `[0, mark)` is read on entry, which covers the bytes the caller zeroed. `used` past the mark reads the
+whole `[used, cap)`. Second part: the guard window's attribution (`clean_to`) still counts the whole area as seen zero
+from the step's start, so a byte a module writes just past its reservation is still refused naming it. The price is a
+caller's write into the free area between two steps past the mark: it is refused at the next step's end (naming no
+instance, or naming the call whose window first reaches it) instead of `EVSTEP_ARG`. `evreplay` writes nothing there
+between steps.
+
+Tests, `lib/rt/evstep/tests/evstep_watch_area_test.c` (the wide lab with the kit's `watching`):
+- a clean step marks its free area zero;
+- a stray into the free area during a step with the mark carried is refused at that step, naming the step (far inside
+  the budget and past it): the lead's test;
+- a dirty byte below the mark after `used` moved back, and one past a `used` moved forward, are `EVSTEP_ARG` on entry;
+- a byte written between steps past the mark is refused at the next step (the price, pinned);
+- without `watching` a dirty free area is still `EVSTEP_ARG` on entry.
+
+Measured, release, three interleaved rounds, on a loaded machine (load 97 to 140; user CPU time, as wall varied):
+
+| File | Before (per call) | P768 (carried total) | P768b |
+|---|---|---|---|
+| W1 | 6.7 to 6.9 s | 2.36 to 2.45 s | 1.84 to 2.08 s |
+| W2 three quarters | 11.7 to 12.4 s | 4.41 to 4.50 s | 4.11 to 4.53 s |
+
+On W1 P768b takes another 15% off (about 0.4 s, the 9.5 GB of entry passes); on the larger file the state tally
+dominates and the gain is inside the noise.
