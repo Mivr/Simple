@@ -1,0 +1,32 @@
+# Accepted differences of the invoices parity kit (tools/parity/cases/invoices). CU3 (P751): the loop no longer
+# sleeps on queued input, so a raising tick is stamped in its own second, one second before the old app's. Timing only.
+
+# CU3: example-story-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case example-story-typical dump notify.record
+old notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=4530 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice 81" note=""
+new notify.record id=2 kind=3585 state=1 raised=1796169600 done=0 amount=4530 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice 81" note=""
+
+# CU3: example-story-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case example-story-typical dump notify.record
+old notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=43738 night=0 done_by=0 subject=02000000000000000000000000000000 title="Unpaid invoice 0000004711" note=""
+new notify.record id=3 kind=3585 state=1 raised=1796169601 done=0 amount=43738 night=0 done_by=0 subject=02000000000000000000000000000000 title="Unpaid invoice 0000004711" note=""
+
+# CU3: due-texts-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case due-texts-typical dump notify.record
+old notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=1000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
+new notify.record id=2 kind=3585 state=1 raised=1796169600 done=0 amount=1000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
+
+# CU3: duplicates-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case duplicates-typical dump notify.record
+old notify.record id=2 kind=3585 state=1 raised=1796169601 done=0 amount=10000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
+new notify.record id=2 kind=3585 state=1 raised=1796169600 done=0 amount=10000 night=0 done_by=0 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note=""
+
+# CU3: overdue-raises-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case overdue-raises-typical dump notify.record
+old notify.record id=2 kind=3585 state=2 raised=1796169601 done=1796169606 amount=1000 night=0 done_by=1 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note="paid by hand"
+new notify.record id=2 kind=3585 state=2 raised=1796169600 done=1796169606 amount=1000 night=0 done_by=1 subject=01000000000000000000000000000000 title="Unpaid invoice N1" note="paid by hand"
+
+# CU3: overdue-raises-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case overdue-raises-typical dump notify.record
+old notify.record id=3 kind=3585 state=1 raised=1796169602 done=0 amount=6000 night=0 done_by=0 subject=06000000000000000000000000000000 title="Unpaid invoice N6" note=""
+new notify.record id=3 kind=3585 state=1 raised=1796169601 done=0 amount=6000 night=0 done_by=0 subject=06000000000000000000000000000000 title="Unpaid invoice N6" note=""

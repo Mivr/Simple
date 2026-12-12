@@ -37,7 +37,7 @@ static void t_a_burst_of_unknown_keys_starts_one_fetch(ctest_t *test) {
 }
 
 static void t_forged_keys_fetch_at_most_once_a_minute(ctest_t *test) {
-    storm_calls calls = {.token = FORGED, .first_s = SPACED_EVERY - 1u, .every_s = SPACED_EVERY, .count = SPACED_CALLS};
+    storm_calls calls = {.token = FORGED, .first_s = SPACED_EVERY, .every_s = SPACED_EVERY, .count = SPACED_CALLS};
     CHECK(test, keys_served());
     CHECK(test, storm_run(SPACED_RUN, &calls));
     CHECK_EQ_U64(test, answered_with("present 1 verdict 07 email "), SPACED_CALLS);
@@ -58,7 +58,7 @@ static void t_an_unknown_key_waits_59_s_and_fetches_at_60_s(ctest_t *test) {
     uint32_t early;
     uint32_t due;
     CHECK(test, keys_served());
-    CHECK(test, storm_turn_to_age(MINUTE - 2u));
+    CHECK(test, storm_turn_to_age(MINUTE - 1u));
     early = fix_call(hostsim_now(&fix_sim) + HALF_SECOND_MS, FORGED);
     due = fix_call(hostsim_now(&fix_sim) + HALF_SECOND_MS + SECOND_MS, FORGED);
     settle(early);

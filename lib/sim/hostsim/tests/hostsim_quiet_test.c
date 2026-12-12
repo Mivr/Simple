@@ -18,10 +18,10 @@ typedef struct quiet_point {
     uint64_t turns;
 } quiet_point;
 
-static const quiet_point BEFORE[POINTS] = {
-    {HOSTSIM_RUNNING, 7000, 5},  {HOSTSIM_RUNNING, 9000, 9},  {HOSTSIM_RUNNING, 11000, 11}, {HOSTSIM_RUNNING, 78000, 79},
-    {HOSTSIM_RUNNING, 7000, 5},  {HOSTSIM_RUNNING, 9000, 9},  {HOSTSIM_RUNNING, 21000, 21}, {HOSTSIM_RUNNING, 10000, 15},
-    {HOSTSIM_RUNNING, 22000, 27}, {HOSTSIM_RUNNING, 30000, 35}};
+static const quiet_point PINNED[POINTS] = {
+    {HOSTSIM_RUNNING, 7000, 6},  {HOSTSIM_RUNNING, 9000, 11}, {HOSTSIM_RUNNING, 11000, 15}, {HOSTSIM_RUNNING, 78000, 150},
+    {HOSTSIM_RUNNING, 7000, 6},  {HOSTSIM_RUNNING, 9000, 11}, {HOSTSIM_RUNNING, 21000, 35}, {HOSTSIM_RUNNING, 9000, 18},
+    {HOSTSIM_RUNNING, 21000, 42}, {HOSTSIM_RUNNING, 29000, 58}};
 
 static const root_config club_config = {
     .host = &club_host,
@@ -81,16 +81,16 @@ static void club_points(void) {
     (void)hostsim_stop(&club_sim);
 }
 
-static void t_quiesce_under_a_dense_clock_equals_quiesce_before(ctest_t *test) {
+static void t_quiesce_under_a_dense_clock_lands_on_the_pinned_points(ctest_t *test) {
     seen_count = 0;
     fixture_points();
     j1_points();
     club_points();
     CHECK_EQ_U64(test, seen_count, POINTS);
     for (uint32_t index = 0; index < seen_count; index++) {
-        CHECK_EQ_I64(test, seen[index].code, BEFORE[index].code);
-        CHECK_EQ_U64(test, seen[index].now_ms, BEFORE[index].now_ms);
-        CHECK_EQ_U64(test, seen[index].turns, BEFORE[index].turns);
+        CHECK_EQ_I64(test, seen[index].code, PINNED[index].code);
+        CHECK_EQ_U64(test, seen[index].now_ms, PINNED[index].now_ms);
+        CHECK_EQ_U64(test, seen[index].turns, PINNED[index].turns);
     }
 }
 
@@ -167,7 +167,7 @@ static void t_wakes_and_refusals_leave_a_dense_quiesce_unchanged(ctest_t *test) 
 }
 
 CTEST_SUITE("hostsim_quiet",
-            {"quiesce_under_a_dense_clock_equals_quiesce_before", t_quiesce_under_a_dense_clock_equals_quiesce_before},
+            {"quiesce_under_a_dense_clock_lands_on_the_pinned_points", t_quiesce_under_a_dense_clock_lands_on_the_pinned_points},
             {"a_pending_wake_keeps_the_system_from_being_quiet", t_a_pending_wake_keeps_the_system_from_being_quiet},
             {"without_wakes_the_same_system_is_quiet", t_without_wakes_the_same_system_is_quiet},
             {"a_wake_that_is_not_yet_due_does_not_keep_it_busy", t_a_wake_that_is_not_yet_due_does_not_keep_it_busy},

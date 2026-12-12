@@ -262,6 +262,7 @@ c_library(
     deps = [
         ":goldens",
         ":new_side",
+        "//tools/parity/accepted:invoices",
         "//tools/parity/case:case",
     ],
     exported_deps = ["gate//ctest:ctest"],

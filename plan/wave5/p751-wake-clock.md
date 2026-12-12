@@ -475,3 +475,35 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   677,392, iCash answered 128,904 to 128,960, routed refusal 1,344 to 1,400. The d1 tick (697,016) is still the
   largest, so the system bound, the Front bound and `DEMO_SERVED_PLAN_REFS` stay the same. `small.raw` is byte-identical
   (424,464 bytes, 1,924 records, prefix 517: the small case has no receipts walk).
+
+## CU3 re-baselines (P751, dense)
+
+CU3 (rulings.md): `drvloop_wait_ms` is 0 while a host inbox holds input, so a pushed tick or answer is stepped in the
+turn that queued it, not after the turn's sleep. Measured on `sb1/P751-cu2` d00d097e (dense) with and without the one
+line in `drvloop.c`. Every moved line is a time; no exchange, dump line or write changed place.
+
+- Parity accepted entries (`icash.txt`, `sync.txt`, `viva.txt`): each moved entry has a `# CU3:` line with its move
+  against dense. Most are 1 to 10 s earlier: each call before them takes a tick less. The later ones (Viva
+  `token_restart` +8/+6, `sales_next`, `token_again`, `limited` and `refused`) move nearer the old app: a later call
+  counted in ticks that are now stamped in their own second.
+- New accepted files `invoices.txt` and `notifications.txt` (the two kits had none and passed byte-for-byte): a raising
+  tick is stamped in its own second, so `raised` is one second before the old app's in `example-story`, `due-texts`,
+  `duplicates`, `overdue-raises` and `labour-finding-listed`.
+- `invoices_new_held` and `notifications_new_held`: the held raise is now T+1, not T+2. In notifications the first
+  record (rule 1, id 2) is stamped T+1 and the second (rule 9, id 3) T, across the runner's wall reset between calls;
+  the records keep their order. READMEs say so.
+- `icash_convert_new`: the week-back start is `03:00:01`, not `03:00:09`: the conversion's pulls take a tick less each.
+- `viva_crash` token sweep ends at +7 (the same change as sb1's 7ae97d1d on the trial): +8 is the start of the account
+  search after the token, open defect V1. Before CU3 the unkept window began at +12 (measured: base points 440 to 451
+  with the serve at 428, CU3 points 424 on with the serve at 416); four fewer tick records stand between.
+- `hostsim_cadence`: the ten ticks are stamped `W` to `W + 9`, not `W + 1` to `W + 10`.
+- `hostsim_storm`: the unknown-key frame moves by one second (`storm_turn_to_age(MINUTE - 1)`, spaced calls from 30 s),
+  so the fetch still waits 59 s and fetches at 60 s, and the marked gaps stay 60 then 90.
+- `hostsim_quiet`: renamed `quiesce_under_a_dense_clock_lands_on_the_pinned_points`; the fixture and J1 keep their
+  times, the club's points come a second sooner (9,000, 21,000, 29,000 ms), turns about double (two a second).
+- `hostsim_serve` idle: at most 121 turns in 60 s (was 61), two a second for the same reason; `hostsim_idle_waits` 0.
+- `club_syncs`: fresh 40 (158 narrow), restart 30 (60), restart after 120 people 24 (42); was 42 (168), 32 (68), 22
+  (44). A start is calm a second sooner (two fewer syncs) and a tick is stepped in its own run, not inside the next
+  input's (the 120-people restart, two more at 64 steps).
+- `club_crash_start`: 80 crash points in a fresh start and 60 in a restart (84 and 64), the two fewer syncs.
+- `perf_drive` four first calls: 1,000 ms and 24 fsyncs (2,000 and 26): the waited-for tick is stepped in its second.

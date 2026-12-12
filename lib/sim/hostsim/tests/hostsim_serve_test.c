@@ -47,7 +47,7 @@ static void t_an_idle_server_does_not_spin(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_run_for(&fix_sim, 60000), HOSTSIM_RUNNING);
     CHECK_EQ_U64(test, hostsim_idle_waits(&fix_sim), 0);
     CHECK_EQ_U64(test, fix_book_of()->seconds - seconds, 60);
-    CHECK(test, fix_sim.turns - turns <= 61);
+    CHECK(test, fix_sim.turns - turns <= 2u * 60u + 1u);
     CHECK_EQ_I64(test, hostsim_stop(&fix_sim), ROOT_EXIT_OK);
 }
 

@@ -27,7 +27,7 @@ static cadence_seen seen;
 
 static bool in_window(int64_t time_us) {
     int64_t from = (int64_t)WALL_START * MICROS;
-    return time_us > from && time_us <= from + (int64_t)CASE_SECONDS * MICROS;
+    return time_us >= from && time_us < from + (int64_t)CASE_SECONDS * MICROS;
 }
 
 static uint16_t row_of(const cadence_seen *view, const rawfile_record *record) {
@@ -70,7 +70,7 @@ static bool run_ten_seconds(void) {
 static void check_trace(ctest_t *test, const tick_trace *trace) {
     CHECK_EQ_U64(test, trace->count, CASE_SECONDS);
     for (uint32_t index = 0; index < trace->count && index < CASE_SECONDS; index++) {
-        CHECK_EQ_I64(test, trace->stamps[index], ((int64_t)WALL_START + 1 + (int64_t)index) * MICROS);
+        CHECK_EQ_I64(test, trace->stamps[index], ((int64_t)WALL_START + (int64_t)index) * MICROS);
         CHECK_EQ_U64(test, trace->ticks[index].missed, 0);
         CHECK_EQ_U64(test, trace->ticks[index].at_s, trace->ticks[0].at_s + index);
         CHECK_EQ_U64(test, trace->ticks[index].asked_s, 0);

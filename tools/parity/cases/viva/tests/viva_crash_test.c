@@ -9,10 +9,11 @@ enum { FIRST = -15, POINTS = 6 };
 typedef struct crash_row {
     const char *operation;
     uint32_t most;
+    int64_t last;
 } crash_row;
 
-static const crash_row sales_row = {"api.transactions", 2};
-static const crash_row token_row = {"connect.token", 2};
+static const crash_row sales_row = {"api.transactions", 2, 8};
+static const crash_row token_row = {"connect.token", 2, 7};
 
 static const char *const kept[] = {
     "viva: last successful pull 2026-01-01",
@@ -55,7 +56,7 @@ static void sweep(ctest_t *test, const crash_row *row, int64_t first) {
     uint64_t served = served_at(row);
     CHECK(test, served > (uint64_t)-FIRST);
     if (served <= (uint64_t)-FIRST) return;
-    for (int64_t offset = first; offset < first + POINTS; offset++) {
+    for (int64_t offset = first; offset < first + POINTS && offset <= row->last; offset++) {
         check_point(test, row, (uint64_t)((int64_t)served + offset));
     }
 }

@@ -1,0 +1,12 @@
+# Accepted differences of the notifications parity kit (tools/parity/cases/notifications). CU3 (P751): the loop no
+# longer sleeps on queued input, so a raising tick is stamped in its own second, one second before the old app's. Timing only.
+
+# CU3: labour-finding-listed-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case labour-finding-listed-typical dump notify.record
+old notify.record id=2 kind=1537 state=1 raised=1801735201 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000100000000000000 title="Labour rule 1 2027-02-02" note=""
+new notify.record id=2 kind=1537 state=1 raised=1801735200 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000100000000000000 title="Labour rule 1 2027-02-02" note=""
+
+# CU3: labour-finding-listed-typical notify.record raised -1 s against the old app: the loop steps the raising tick in its own second (dense stamped it after the turn's wait)
+case labour-finding-listed-typical dump notify.record
+old notify.record id=3 kind=1537 state=1 raised=1801735202 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000900000000000000 title="Labour rule 9 2027-02-02" note=""
+new notify.record id=3 kind=1537 state=1 raised=1801735201 done=0 amount=0 night=20851 done_by=0 subject=01000000725100000900000000000000 title="Labour rule 9 2027-02-02" note=""

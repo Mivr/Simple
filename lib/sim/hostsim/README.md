@@ -56,13 +56,17 @@ only while it holds a tick. A `clock.wake` or a refusal to the clock sets a due 
 the asked clock (P751 ruling: modules post wakes of 1 after count-based steps, and counting them in dense mode moved the
 parity timelines; this rule goes with the removal of dense mode). Any other mode reads `idle_ms` as for every driver.
 `hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and three club
-quiescences equal those measured before the clock driver (P723 step 1), that wakes and refusals leave a dense quiescence
+quiescences (the times of the fixture and J1 equal those measured before the clock driver, P723 step 1), that wakes and refusals leave a dense quiescence
 unchanged, and, on the asked clock with `hostsim_settle`, that a wake due every second keeps the host from being quiet
 (`HOSTSIM_NOT_QUIET`), a wake an hour away does not, and a refusal to the clock delays the quiet. The club runs on a disk sized from its configuration (the push
 mark plus 16 MiB, `apps/club/app/tests/club_disk.h`); on the 48 MiB default it is below the push mark, the start holds
 its input and never comes to rest. Since the club holds Money and Outside (T650c) its first quiescence is at 10,000 ms
 after 15 turns, not 7,000 after 5: Outside's start sessions (iCash twice, D1, Viva) run their outcalls until 4 s after
-the start, and the two later points move by the same 3 s and 10 turns.
+the start, and the two later points move by the same 3 s and 10 turns. Since CU3 (P751) the loop does not sleep while
+a host inbox holds input (`drvloop_wait_ms` is 0, `evhost_has_input`), so a pushed tick is stepped in its own turn: every
+second takes about two turns, the tick's turn and one that waits for the next second, still one sleep a second, and the
+club's points come a second sooner (9,000 after 18 turns, then 21,000 and 29,000). `hostsim_serve_test`'s idle server
+takes at most 121 turns in 60 s for the same reason; `hostsim_idle_waits` stays 0.
 
 A root whose `root_config.clock_mode` is `DRVCLOCK_ASKED` (P725) has its clock tick only the seconds a module asked
 for. `hostsim_settle` is the quiescence of that mode: it turns until the host is calm, and while a binding of the clock
@@ -140,8 +144,8 @@ the `serve` hook for a request no rule takes, a blob place of the caller's size)
 `hostsim_life_test` (quiescence, lock, port, stop, crash and restart, a real-file port, a stall,
 the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write point of a call: one answer or none,
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
-`hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
-start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
+`hostsim_quiet_test` (quiescence under the dense clock lands on pinned points, on this fixture, J1 and one club
+start, section Quiescence; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
 `hostsim_asked_test` (on `tests/wake.c` with `tests/asked.c`, a desk module that asks for its own ticks: the simulated
 clock drives the asked clock; a settle runs three owed seconds in two seconds after the first tick (which takes the
 first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a calm settle leaves a wake one
@@ -149,7 +153,8 @@ second away (CU2); a dense settle; no gap while every need is asked, a gap when 
 dense mode; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
 `hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
-`hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,
+`hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W` to `W + 9` (`W + 1` to `W + 10` before CU3, when
+the loop slept with the tick queued), `at_s` one apart,
 `missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's and Money's five inputs, rulings
 CG1 and CI1).
 

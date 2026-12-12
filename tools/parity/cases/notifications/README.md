@@ -57,16 +57,15 @@ two lists: 32 notifications before and after, no new one on either side, the dum
 
 ## The held case (a known difference, not accepted)
 
-`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_two_seconds_late`)
-passes only while it does, in exactly one dump line and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
-`... raised=1801735202`. From P741 to P751 a second raise (`id=3`) differed as well: hostsim's dense quiesce counted the wakes `shifts` posts as owed
-work; since P751 a dense quiesce ignores clock dues again (they count only on the asked clock), and `id=3` matches.
+`held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_a_second_late`)
+passes only while it does, in exactly two dump lines and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
+`... raised=1801735201`, and old `id=3 ... raised=1801735201` against new `... raised=1801735200`.
 Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
-in the same second as the write, so Venue's labour watch raises rule 1 at once. In the new host the first tick of the step runs before the shift reaches `labourwatch`
-(it raises nothing: traced with `NOTHING` at 1801735300, `RAISE` at 1801735302 for a write at 1801735300), the next tick of the same step is stamped two seconds later
-(`tools/parity/new/src/new_open.c` `new_move_clock` resets the wall to the case time at each step while the settle runs two simulated seconds, `evhost_wall_stamp` in
-`lib/rt/evhost/src/evhost_run.c`), and one tick raises one finding. So it is the tick scheduling of the host and the runner, not a value rule of the module; a fix is a
-change of host ordering or of the runner, not of `labourwatch` or `alerts`. Un-hold by moving the case to a group with the plain test when that is fixed.
+in the same second as the write, so Venue's labour watch raises rule 1 at once and rule 9 a second later. In the new host one tick raises one finding, and the case's
+three calls are all at the write second: rule 1 is raised by a tick inside a call's quiescence, one second on (`raised=1801735201`), then the runner puts the wall back
+to the case time for the next call (`tools/parity/new/src/new_open.c` `new_move_clock`), so rule 9, raised after it in the file, is stamped `1801735200`. The records
+keep their order (rule 1 is id 2, rule 9 id 3, as on the old side); only the stamps cross the runner's wall reset. Before CU3 (P751) the loop slept with the tick
+queued, so the first was stamped two seconds late and the second matched. It is the runner's wall handling, not a value rule of `labourwatch` or `alerts`.
 
 Every target stays under 5 s in the sanitizer build.
 

@@ -15,7 +15,7 @@ static void t_the_new_side_starts_there_on_its_first_start_after_conversion(ctes
     CHECK(test, core_str_eq(from, iccase_taken_less_overlap()));
 }
 
-static const char week_back[] = "2025-12-25%2003%3A00%3A09";
+static const char week_back[] = "2025-12-25%2003%3A00%3A01";
 
 static void t_without_the_seed_it_starts_a_week_back(ctest_t *test) {
     core_str_t from;

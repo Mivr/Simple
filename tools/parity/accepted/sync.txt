@@ -3,83 +3,100 @@
 # clock drifts, so a receipt listing's window start, the money taken mark that follows the pass start, and a Viva
 # window end that is "now" are a few seconds apart. Only timing. Entries are written from the old goldens by T677d.
 
+# CU3: sync-status-all exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-status-all dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A29&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A21&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-status-all exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-status-all dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A32&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A23&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: sync-status-all exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-status-all dump exchange
 old exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}
-new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:32+02:00","WalletId":4410021}
+new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:23+02:00","WalletId":4410021}
 
+# CU3: sync-now-all money.sales_counts -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump money.sales_counts
 old money.sales_counts nights=0 kept=0 taken_up_to=1767225503 frozen_up_to=0 rejected=0
-new money.sales_counts nights=0 kept=0 taken_up_to=1767225509 frozen_up_to=0 rejected=0
+new money.sales_counts nights=0 kept=0 taken_up_to=1767225501 frozen_up_to=0 rejected=0
 
+# CU3: sync-now-all exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A29&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A21&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-now-all exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A32&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A23&sort=OperationID&order=ASC&offset=0&count=100
 
 case sync-now-all dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A02%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A02%3A26&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-now-all exchange -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A29&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A25&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: sync-now-all exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}
-new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:32+02:00","WalletId":4410021}
+new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:23+02:00","WalletId":4410021}
 
+# CU3: sync-now-all exchange -3 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange viva api.transactions 200 GET /api/transactions?dateFrom=2025-12-31T12:00:00&dateTo=2026-01-01T02:02:25 
-new exchange viva api.transactions 200 GET /api/transactions?dateFrom=2025-12-31T12:00:00&dateTo=2026-01-01T02:02:26 
+new exchange viva api.transactions 200 GET /api/transactions?dateFrom=2025-12-31T12:00:00&dateTo=2026-01-01T02:02:23 
 
+# CU3: sync-now-all exchange -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-all dump exchange
 old exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-30T23:40:44+02:00","DateTo":"2026-01-01T02:02:27+02:00","WalletId":4410021}
-new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-30T23:40:44+02:00","DateTo":"2026-01-01T02:02:29+02:00","WalletId":4410021}
+new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-30T23:40:44+02:00","DateTo":"2026-01-01T02:02:25+02:00","WalletId":4410021}
 
+# CU3: sync-now-pos money.sales_counts -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-pos dump money.sales_counts
 old money.sales_counts nights=0 kept=0 taken_up_to=1767225503 frozen_up_to=0 rejected=0
-new money.sales_counts nights=0 kept=0 taken_up_to=1767225509 frozen_up_to=0 rejected=0
+new money.sales_counts nights=0 kept=0 taken_up_to=1767225501 frozen_up_to=0 rejected=0
 
+# CU3: sync-now-pos exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-pos dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A29&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A21&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-now-pos exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-pos dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A32&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A23&sort=OperationID&order=ASC&offset=0&count=100
 
 case sync-now-pos dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A02%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A02%3A26&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-now-pos exchange -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-pos dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A29&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A02%3A25&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: sync-now-pos exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-now-pos dump exchange
 old exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}
-new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:32+02:00","WalletId":4410021}
+new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:23+02:00","WalletId":4410021}
 
+# CU3: sync-arguments exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-arguments dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A23&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A29&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A21&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: sync-arguments exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-arguments dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A24&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A32&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A23&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: sync-arguments exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case sync-arguments dump exchange
 old exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:28+02:00","WalletId":4410021}
-new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:32+02:00","WalletId":4410021}
-
+new exchange viva dataservices.v2.accounttransactions.search 200 POST /dataservices/v2/accounttransactions/Search?PageSize=500&Page=1&OrderBy=Ascending {"DateFrom":"2025-12-31T12:00:00+02:00","DateTo":"2026-01-01T02:00:23+02:00","WalletId":4410021}

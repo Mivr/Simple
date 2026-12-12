@@ -37,7 +37,9 @@ The answers of a case are queued first and a `crash` step follows, so both sides
 
 `viva_crash_test` crashes the new side at every write point of the data directory from 15 before to 8 after the serving
 of the sales read and of the token (port.md 4.7: reads, and the token, which the driver keeps in memory only), as
-`icash_crash_test` does. At every point: one crash, no call open at the end, the operation sent once or twice, nothing
+`icash_crash_test` does. Under the asked clock (P751) the token's sweep ends 7 points after its serving: the 8th
+is the account search's start, which the dense clock's tick records kept out of reach, and a crash there is V1 below,
+not the token's life. At every point: one crash, no call open at the end, the operation sent once or twice, nothing
 waiting or failed, and the wallet, its one transaction and the beneficiary shown. Viva has no write, so no request
 needs the `again` flag as its guard.
 

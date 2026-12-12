@@ -9,3 +9,5 @@ c_embed(name = "icash", src = "icash.txt", symbol = "parity_accepted_icash", max
 c_embed(name = "d1", src = "d1.txt", symbol = "parity_accepted_d1", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "viva", src = "viva.txt", symbol = "parity_accepted_viva", max_bytes = 4194304, visibility = ["PUBLIC"])
 c_embed(name = "sync", src = "sync.txt", symbol = "parity_accepted_sync", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "invoices", src = "invoices.txt", symbol = "parity_accepted_invoices", max_bytes = 4194304, visibility = ["PUBLIC"])
+c_embed(name = "notifications", src = "notifications.txt", symbol = "parity_accepted_notifications", max_bytes = 4194304, visibility = ["PUBLIC"])

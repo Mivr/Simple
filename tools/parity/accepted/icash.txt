@@ -3,81 +3,97 @@
 # that follow it carry a window start (OperationCompleteDateFrom, OperationCreateDateFrom) a few seconds apart. Only
 # timing; every other byte of the request is equal. Entries are written from the old goldens by T677a.
 
+# CU3: icash-pull-menu exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-pull-menu dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
 case icash-pull-menu dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A05&sort=OperationID&order=ASC&offset=0&count=100
 new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A15&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A03&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-push-refused exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-refused dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-push-refused exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-refused dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A03&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add-restart exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-restart dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add-restart exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-restart dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A03&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add-unknown exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-unknown dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add-unknown exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-unknown dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A03&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-session-expired exchange -1 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-session-expired dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession02&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A06&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession02&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A08&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession02&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A07&sort=OperationID&order=ASC&offset=0&count=100
 
 case icash-limited dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A13&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A15&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-limited exchange -3 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-limited dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A14&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A18&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A15&sort=OperationID&order=ASC&offset=0&count=100
 
+# CU3: icash-restart-want exchange -3 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-restart-want dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A33&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A27&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A24&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-restart-want exchange -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-restart-want dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A34&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A30&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A26&sort=OperationID&order=ASC&offset=0&count=100
 
 # icash-receipt-in-the-drift: the four window starts are kind 5 as above. The same seconds move the end of the pass,
 # so Money's taken_up_to (the pass end less 120 s) and the staffing notice raised at the next tick come 5 to 6 s
 # later: only timing, from the runner's clock (P751). Kept once on both sides (kept=1).
 
+# CU3: icash-receipt-in-the-drift notify.record -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-receipt-in-the-drift dump notify.record
 old notify.record id=1 kind=1539 state=1 raised=1767225664 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
-new notify.record id=1 kind=1539 state=1 raised=1767225669 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
+new notify.record id=1 kind=1539 state=1 raised=1767225665 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
 
+# CU3: icash-receipt-in-the-drift money.sales_counts -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-receipt-in-the-drift dump money.sales_counts
 old money.sales_counts nights=1 kept=1 taken_up_to=1767225483 frozen_up_to=0 rejected=0
-new money.sales_counts nights=1 kept=1 taken_up_to=1767225489 frozen_up_to=0 rejected=0
+new money.sales_counts nights=1 kept=1 taken_up_to=1767225481 frozen_up_to=0 rejected=0
 
+# CU3: icash-receipt-in-the-drift exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A05&sort=OperationID&order=ASC&offset=0&count=100
@@ -87,15 +103,18 @@ case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A01%3A06&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-receipt-in-the-drift exchange -4 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A09&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A05&sort=OperationID&order=ASC&offset=0&count=100
 
 
+# CU3: icash-push-add-landed exchange -8 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-landed dump exchange
 old exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A03&sort=OperationCompleteDate&order=ASC&offset=0&count=100
-new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A09&sort=OperationCompleteDate&order=ASC&offset=0&count=100
+new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=NORMAL&OperationType=Sell%2CReturnClient&OperationCompleteDateFrom=2025-12-25%2002%3A00%3A01&sort=OperationCompleteDate&order=ASC&offset=0&count=100
 
+# CU3: icash-push-add-landed exchange -9 s against dense: the loop steps queued input in its own turn, so the calls before it take a tick less each
 case icash-push-add-landed dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A04&sort=OperationID&order=ASC&offset=0&count=100
-new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A12&sort=OperationID&order=ASC&offset=0&count=100
+new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A00%3A03&sort=OperationID&order=ASC&offset=0&count=100
