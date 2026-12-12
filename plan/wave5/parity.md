@@ -154,7 +154,9 @@ host restarts is checked and written once after the restart.
 Entries of `tools/parity/accepted/viva.txt` (T677c, `tools/parity/cases/viva`, its README). Every entry is kind 5 of
 port.md 6.4: the end of a time window that is "now" (the account search's `DateTo`, the sales read's `dateTo`) differs by
 a few seconds, since the new side sends a read one tick after the one before it and its runner clock drifts from the old
-one's (P751); every other byte of the request is equal.
+one's (P751); every other byte of the request is equal. Under the asked clock (P751 switch, ruling CU1) the new lines are the asked side's, and
+two cases also accept one swapped pair of reads; `casecmp_read` refuses a pair of two different exchanges unless both are
+GET reads.
 
 | Case | Place | Reason | Initials, date |
 |---|---|---|---|
@@ -163,8 +165,8 @@ one's (P751); every other byte of the request is equal.
 | `viva-limited` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
 | `viva-refused` | dump exchange (1 line) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
 | `viva-token-again` | dump exchange (2 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-sales-next` | dump exchange (3 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
-| `viva-token-restart` | dump exchange (5 lines) | kind 5: window end seconds apart | pending (sb1 for the lead, 2026-12-11) |
+| `viva-sales-next` | dump exchange (4 lines) | kind 5: window end seconds apart; under the asked clock the wallets and sales reads at about 1,804 s swap (two GET reads, ruling CU1) | lead, 2026-12-12 (CU1) |
+| `viva-token-restart` | dump exchange (6 lines) | kind 5: window end seconds apart; the same swap of two GET reads (CU1) | lead, 2026-12-12 (CU1) |
 
 Crash in flight: new side only, `viva_crash_test`, the sales read and the token crashed at every write point from 15
 before to 8 after their sending. Viva has no write. Open defect V1 (new side): a crash around an account search turns
