@@ -68,6 +68,7 @@ static void t_an_answer_echoing_the_basic_form_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, https_fx_answer(FIRST)->body_bytes, 0);
 }
 
-CTEST_SUITE("viva_request_echo", {"an_answer_carrying_the_merchant_id_is_stored", t_an_answer_carrying_the_merchant_id_is_stored},
+CTEST_SUITE("club_viva_echo",
+            {"an_answer_carrying_the_merchant_id_is_stored", t_an_answer_carrying_the_merchant_id_is_stored},
             {"an_answer_echoing_the_api_key_is_refused", t_an_answer_echoing_the_api_key_is_refused},
             {"an_answer_echoing_the_basic_form_is_refused", t_an_answer_echoing_the_basic_form_is_refused})

@@ -2153,8 +2153,8 @@ held secret (the API key, captured tokens, secrets not sent in that exchange) an
 `merchant:key` in the Basic header still refuses an answer. Only Viva's merchant id at `www` is an identity; the account
 client id at `accounts` stays `SECRET`. "Search only the key sent" was rejected: the merchant id is sent in every
 classic call. The class travels in the `outcall.request` event the module writes, so no settings kind, plan pin or
-credentials-file change. Test: `viva_request_echo_test` drives the real Viva templates through the real driver (fails
-on 95c1b267).
+credentials-file change. Test: `apps/club/app` `club_viva_echo_test` drives the real Viva templates through the real
+driver (fails on 95c1b267; in the app package because a module test may not reach `lib/drv`).
 CW6 (iCash vanished receipts) After every restart, old and new alike, `icash_sync` (old `icashsync`) starts with an
 empty fetched ring, lists the open receipts, finds receipts that money still holds as `OPEN` but iCash no longer lists
 (production: six from 2026-12-01 to 05), and asks `get-operation` for each; iCash answers HTTP 200 `{"status":0,

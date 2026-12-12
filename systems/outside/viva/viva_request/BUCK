@@ -40,6 +40,7 @@ c_library(
         "//systems/outside/viva/catalog:catalog",
         "//systems/outside/viva/viva_parse:viva_parse",
     ],
+    visibility = ["//systems/outside/viva/viva_request/...", "//apps/club/app:club_viva_echo_test"],
 )
 
 c_test(
@@ -64,12 +65,6 @@ c_test(
     name = "viva_request_stored_test",
     srcs = ["tests/viva_request_stored_test.c"],
     deps = [":bench"],
-)
-
-c_test(
-    name = "viva_request_echo_test",
-    srcs = ["tests/viva_request_echo_test.c"],
-    deps = [":bench", "//lib/drv/https:https_kit"],
 )
 
 c_test(
