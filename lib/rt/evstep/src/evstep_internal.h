@@ -199,6 +199,7 @@ uint64_t evstep_states_total(const evstep_work *work);
 uint64_t evstep_state_words_before(const evplan *plan, uint16_t system, uint16_t number);
 void evstep_watch_open(evstep_work *work);
 void evstep_watch_close(const evstep_work *work);
+bool evstep_area_unseen_clear(const evstep_watching *watching, const evstep_area *area);
 bool evstep_watch_step_holds(const evstep_work *work);
 bool evstep_watch_turn_holds(const evstep_work *work);
 void evstep_watch_target(evstep_work *work, const evstep_target *target);

@@ -50,7 +50,7 @@ static evstep_rc run_checks(const run_call *call, uint32_t *reservation) {
     if ((uint64_t)evstep_running_bytes(input, call->by_reference) + EV_STEP_REFUSAL_BYTES > *reservation) {
         return EVSTEP_NO_ROOM;
     }
-    if (engine->check_states && !evstep_area_clear(area)) return EVSTEP_ARG;
+    if (engine->check_states && !evstep_area_unseen_clear(engine->watching, area)) return EVSTEP_ARG;
     return EVSTEP_DONE;
 }
 

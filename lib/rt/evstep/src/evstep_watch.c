@@ -16,6 +16,15 @@ static uint64_t watch_sum(const evstep_work *work, const evstep_watch *watch) {
     return cover_sum(work, watch->state, watch->bytes, watch->first_word);
 }
 
+static uint32_t unseen_end(const evstep_watching *watching, const evstep_area *area) {
+    if (watching == NULL || watching->zero_bytes != area->bytes || watching->zero_cap != area->cap) return area->cap;
+    return area->used <= watching->zero_from ? watching->zero_from : area->cap;
+}
+
+bool evstep_area_unseen_clear(const evstep_watching *watching, const evstep_area *area) {
+    return evstep_zero(area->bytes + area->used, (uint64_t)unseen_end(watching, area) - area->used);
+}
+
 void evstep_watch_open(evstep_work *work) {
     evstep_watching *watching = work->engine->watching;
     work->guard.watching = watching;
@@ -23,6 +32,7 @@ void evstep_watch_open(evstep_work *work) {
     watching->count = 0;
     if (!watching->known) watching->expected = evstep_states_total(work);
     watching->known = false;
+    watching->zero_bytes = NULL;
 }
 
 void evstep_watch_close(const evstep_work *work) {
@@ -30,6 +40,9 @@ void evstep_watch_close(const evstep_work *work) {
     bool clean = work->fault.reason == EV_REFUSED_NONE;
     if (watching == NULL) return;
     watching->known = clean;
+    watching->zero_bytes = clean ? work->area->bytes : NULL;
+    watching->zero_cap = work->area->cap;
+    watching->zero_from = work->end;
 }
 
 bool evstep_watch_step_holds(const evstep_work *work) {

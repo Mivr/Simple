@@ -244,14 +244,15 @@ the fold's own selector bytes (one digest before and one after, the owned bytes 
 `EV_REFUSED_STATE_CHANGED`). The refusal names the instance whose fold ran, the kind folded and its `seq`.
 `evstep_fold` (recovery) does not check.
 
-On entry, `[used, cap)` must be zero (`EVSTEP_ARG`, nothing written), checked last among the argument checks, so a
-non-zero byte after a call is that call's write; a refusal zeroes `[start, cap)`, so the area then holds exactly the
-input and the refusal. When the step ends the flag also re-parses every record of the step (`EV_REFUSED_SEAL_BROKEN`,
-no instance). Every digest of the guard is 64 bits and made of word digests (since P716 also those of the step's bytes
-and of the plan, which were CRC-32C): none misses a change inside one 8-byte word of its region (of a 1,024-byte block
-for the step's bytes), whatever its width; a change across words is missed only by a 64-bit collision, where CRC-32C
-missed one with probability 2^-32 but also guaranteed every burst of up to 32 bits across a word boundary and every
-change of up to 3 bits in a block. Enough against defects, no defence against a forged collision.
+On entry, `[used, cap)` must be zero (`EVSTEP_ARG`, nothing written; with `watching`, only the part the previous step's
+end did not prove, below), checked last among the argument checks, so a non-zero byte after a call is that call's write;
+a refusal zeroes `[start, cap)`, so the area then holds exactly the input and the refusal. When the step ends the flag
+also re-parses every record of the step (`EV_REFUSED_SEAL_BROKEN`, no instance). Every digest of the guard is 64 bits
+and made of word digests (since P716 also those of the step's bytes and of the plan, which were CRC-32C): none misses a
+change inside one 8-byte word of its region (of a 1,024-byte block for the step's bytes), whatever its width; a change
+across words is missed only by a 64-bit collision, where CRC-32C missed one with probability 2^-32 but also guaranteed
+every burst of up to 32 bits across a word boundary and every change of up to 3 bits in a block. Enough against defects,
+no defence against a forged collision.
 
 **Without the flag** the only guarantee beyond the merged engine's is the zeroing at `reserve`. Detected then: a
 record of the step that no longer parses when the loop reaches it (a later record changed by an earlier handler,
@@ -290,6 +291,17 @@ record); a digest collision (64 bits, never inside one word).
 So a fold writing a target of its own record, or of an earlier record of the step, is refused at that fold; any other
 write into a state (a handler's, or a fold's into a state no fold of the step has reached yet) is refused at the step.
 A write that the same step undoes before it ends (a change written and written back by two handlers) is not seen.
+
+The free area with `watching` (P768b): a step that completes clean marks `[end, cap)` of its area proven zero (its
+step-end pass just read it). The next step's entry pass then reads only `[used, mark)` when the area (its bytes and
+`cap`) is the same and `used` is at or below the mark (the same place, or moved back after the caller zeroed its
+bytes, as `evreplay` does at a new group); otherwise, and after any refusal, it reads the whole `[used, cap)` as
+before. The step-end pass always reads the whole `[end, cap)`, so every byte of the free area is still read at least
+once per step and a stray written into it during a step is refused at that step. A byte the caller writes into the
+free area between two steps, past the mark, is no longer `EVSTEP_ARG`: the next step's end pass refuses it naming no
+instance, or, when it lies in the guard window of one of that step's calls, names that call (the window counts the
+whole area as seen zero from the step's start, as it did after a full entry pass).
+
 Without `watching` the engine checks around every call as described above. Measured on a 14.5 MB club file of 13,722
 records (W2's first three quarters, `phase3_new replay verify`), release: 5.7 to 6.6 s per call, 2.5 s per step; a
 1.9 MB file of 9,735 records (W1): 3.0 to 3.4 s, 1.2 to 1.3 s (`plan/wave5/p768-guard-per-step.md`).

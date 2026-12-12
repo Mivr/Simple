@@ -49,6 +49,9 @@ typedef struct evstep_slice {
 
 typedef struct evstep_watching {
     bool known;
+    const unsigned char *zero_bytes;
+    uint32_t zero_cap;
+    uint32_t zero_from;
     uint64_t expected;
     evstep_slice slice;
     uint32_t count;
