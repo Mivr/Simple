@@ -25,7 +25,8 @@ enum { SIGNIN_STARTED = 1, SIGNIN_ENDED = 2 };
 
 enum { SIGNIN_STORE_BYTES = 2904, SIGNIN_STORE_RESERVED_BYTES = 1, SIGNIN_STORE_PAD_BYTES = 3 };
 
-enum { SIGNIN_LIMITER_BYTES = 16, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
+enum { SIGNIN_LIMITER_BYTES = 24, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
+enum { SIGNIN_KEYS_MAX_AGE_S = 86400 };
 
 enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 11 };
 
@@ -103,6 +104,8 @@ typedef struct signin_limiter {
     uint32_t suppressed;
     uint8_t fresh;
     uint8_t reserved[SIGNIN_LIMITER_RESERVED_BYTES];
+    uint32_t wake_s;
+    uint32_t wake_reserved;
 } signin_limiter;
 
 _Static_assert(sizeof(signin_issuer) == SIGNIN_ISSUER_BYTES, "signin_issuer is 8 bytes");
@@ -166,12 +169,14 @@ _Static_assert(offsetof(signin_pace, issuer) == 56, "signin_pace.issuer is at 56
 _Static_assert(offsetof(signin_pace, issuer_pad) == 309, "signin_pace.issuer_pad is at 309");
 _Static_assert(offsetof(signin_pace, go_seq) == 320, "signin_pace.go_seq is at 320");
 
-_Static_assert(sizeof(signin_limiter) == SIGNIN_LIMITER_BYTES, "signin_limiter is 16 bytes");
+_Static_assert(sizeof(signin_limiter) == SIGNIN_LIMITER_BYTES, "signin_limiter is 24 bytes");
 _Static_assert(offsetof(signin_limiter, window_left_s) == 0, "signin_limiter.window_left_s is at 0");
 _Static_assert(offsetof(signin_limiter, lines) == 4, "signin_limiter.lines is at 4");
 _Static_assert(offsetof(signin_limiter, suppressed) == 8, "signin_limiter.suppressed is at 8");
 _Static_assert(offsetof(signin_limiter, fresh) == 12, "signin_limiter.fresh is at 12");
 _Static_assert(offsetof(signin_limiter, reserved) == 13, "signin_limiter.reserved is at 13");
+_Static_assert(offsetof(signin_limiter, wake_s) == 16, "signin_limiter.wake_s is at 16");
+_Static_assert(offsetof(signin_limiter, wake_reserved) == 20, "signin_limiter.wake_reserved is at 20");
 
 _Static_assert(SIGNIN_HOST_MAX == KEYSET_HOST_MAX, "the issuer host maximum is the keyset library's");
 _Static_assert(SIGNIN_KEY_COUNT_MAX == KEYSET_KEYS_CAP, "the key count maximum is the keyset library's");

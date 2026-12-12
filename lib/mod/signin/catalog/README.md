@@ -93,8 +93,11 @@ layout check only compares the parts with the tail, so `signin.check` refuses a 
 | Type | Bytes | Selector | Contents |
 |---|---|---|---|
 | `signin_store` | 2,904 | `signin.keys` | `issuer_bytes` u16 at 0, `age_known` u8 at 2 (1 once a fetch is taken, 0 for keys of unknown age), `reserved` u8[1] at 3, `age_s` u32 at 4 (seconds since the fetch, counted by ticks, saturating), `issuer` char[253] at 8, `issuer_pad` u8[3] at 261, `store` (`keyset_store_t`, 2,640) at 264 |
-| `signin_limiter` | 16 | `signin.limiter` | `window_left_s`, `lines`, `suppressed` (u32) at 0, 4, 8; `fresh` u8 at 12; `reserved` u8[3] at 13: the access log limiter of `signin.check` (10 lines per 60 s window counted by ticks) |
+| `signin_limiter` | 24 | `signin.limiter` | `window_left_s`, `lines`, `suppressed` (u32) at 0, 4, 8; `fresh` u8 at 12; `reserved` u8[3] at 13; `wake_s` u32 at 16 (P751); `wake_reserved` u32 at 20: the access log limiter of `signin.check` (10 lines per 60 s window counted by ticks) |
 | `signin_pace` | 328 | `signin.pace` | ages `start_age_s`, `ok_age_s`, `failure_age_s` (u32 seconds, counted by ticks) at 0, 4, 8; `reserved_age` (u32) at 12; `reserved_time` (u64) at 16; `last_call`, `in_flight`, `fetches`, `failed_fetches`, `retry_after_s` (u32) at 24 to 40; `last_http_status`, `issuer_bytes` (u16) at 44, 46; `last_outcome`, `failures`, `asked`, `reason`, `n_keys`, `n_skipped` (u8) at 48 to 53; `reserved` u8[2] at 54; `issuer` char[253] at 56; `issuer_pad` u8[11] at 309; `go_seq` u64 at 320: the sequence number of the `outcall.go` whose request is in flight, so that the fetch acts only on the answer to its own request (0: no request of its own in flight) |
+
+`SIGNIN_KEYS_MAX_AGE_S` (86,400) is the age at which the edge stops trusting the keys. `signin.check` counts its key-age
+wake to it, and `edgetoken_numbers_test` checks that it equals `EDGETOKEN_KEYS_MAX_AGE_S`.
 
 A zeroed object is the empty state in all three: no issuer, no key, nothing in flight (no `go_seq`), nothing asked, no failure. The layout
 of `signin_pace` is the catalog's choice (the plan fixes its size and its fields, not their order).

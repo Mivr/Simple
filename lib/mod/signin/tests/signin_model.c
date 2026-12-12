@@ -44,6 +44,7 @@ static void limiter_ticks(signin_limiter *limiter, uint32_t missed) {
         left = left - missed - 1u;
     }
     limiter->window_left_s = left;
+    limiter->wake_s = 0;
 }
 
 static void keys_age(signin_store *keys, uint32_t missed) {
@@ -93,7 +94,16 @@ static void fold_request(signin_model *model, const unsigned char *payload) {
     if (check.present == 1u && check.checked == 1u) (void)limiter_writes(&model->state.limiter, &shown);
 }
 
+static void fold_wake(signin_limiter *limiter, const unsigned char *payload) {
+    clock_wake wake;
+    uint32_t asked;
+    memcpy(&wake, payload, sizeof wake);
+    asked = wake.after_s > 1u ? wake.after_s : 1u;
+    if (limiter->wake_s == 0u || asked < limiter->wake_s) limiter->wake_s = asked;
+}
+
 void signin_model_fold(signin_model *model, const ev_head *head, const unsigned char *payload) {
+    if (head->kind == SIGNIN_BENCH_WAKE) fold_wake(&model->state.limiter, payload);
     if (head->kind == SIGNIN_BENCH_RECEIVED || head->kind == SIGNIN_BENCH_REFUSED) fold_request(model, payload);
     if (head->kind == SIGNIN_BENCH_ISSUER) keys_issuer(&model->state.keys, head, payload);
     if (head->kind == SIGNIN_BENCH_FETCHED) keys_fetched(&model->state.keys, head, payload);
@@ -141,10 +151,12 @@ static bool answer_agrees(const signin_model_answer *expected) {
 bool signin_model_step(signin_model *model, uint16_t kind, const signin_bench_record *record, int64_t time_us) {
     ev_head head = {.len = record->length, .kind = kind, .time_us = time_us};
     signin_model_answer expected = signin_model_answer_of(model, &head, record->bytes);
+    uint32_t before = model->state.limiter.wake_s;
     evtest_rc stepped = signin_bench_step(kind, record, time_us, true);
     if (stepped == EVTEST_INVALID) return state_agrees(model);
     if (stepped != EVTEST_OK) return false;
     signin_model_fold(model, &head, record->bytes);
+    if (!signin_model_woke(model, kind, record, before)) return false;
     return answer_agrees(&expected) && state_agrees(model);
 }
 
@@ -154,6 +166,7 @@ bool signin_model_stored(signin_model *model, uint16_t kind, const signin_bench_
     if (folded == EVTEST_INVALID) return state_agrees(model);
     if (folded != EVTEST_OK) return false;
     signin_model_fold(model, &head, record->bytes);
+    if (!signin_model_due(model)) return false;
     return state_agrees(model);
 }
 

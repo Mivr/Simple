@@ -61,7 +61,7 @@ system number 2 and Front system number 3. Its 11 routes are the four kiosk-tall
 
 | Name | What |
 |---|---|
-| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 75 (9 kiosk, 18 tally, 48 Front), 116, 18 |
+| `DEMO_SERVED_PLAN_KINDS`, `_REFS`, `_INSTANCES` | 75 (9 kiosk, 18 tally, 48 Front), 118, 18 |
 | `demo_served_tables[]` | `counts_ask_table`, `demo_front_table`: the `initial` table of each `declare.rows` instance, in system order |
 | `demo_served_check` | `root_config.check`: `declare_tables_check` over the list (a `demo_served_list` as context replaces it in tests); writes `tool <name> is declared twice` or `tool <name> does not run from exactly one action` |
 | `demo_served_bindings[]` | socket (Front `http.send`, `http.received`, `http.refused`, `rt.step_refused`), console (`io.line`), HTTPS (`outcall.request` with `outcall.answered`), clock (Front and tally ticks, their `clock.wake` outlets and both systems' `rt.step_refused`; P751), drop (the kiosk's `desk.answer`) |

@@ -10,11 +10,11 @@ those of the merged catalog `lib/mod/signin/catalog` (T534c, T534g).
 | Part | Content |
 |---|---|
 | module name | `signin.check`; descriptor `signin_module` |
-| handlers | `http.received`, `http.refused`: emit `signin.keys_wanted` (at most 1) and `io.line` (at most 1) |
-| folds | `signin.keys` from `signin.issuer`, `signin.keys_fetched`, `clock.tick`, `rt.started`; `signin.limiter` from `http.received`, `http.refused`, `clock.tick`, `rt.started` |
-| reads | `signin.limiter` |
-| slots | 0 `http.received`, 1 `http.refused`, 2 `clock.tick`, 3 `signin.issuer`, 4 `signin.keys_fetched`, 5 `signin.keys_wanted`, 6 `io.line` |
-| state | `signin_state`: `signin_store keys` (2,904 bytes) at 0, `signin_limiter limiter` (16) at 2,904; 2,920 bytes |
+| handlers | `http.received`, `http.refused`: emit `signin.keys_wanted` (at most 1), `io.line` (at most 1) and `clock.wake` (at most 1); `clock.tick`: emits `clock.wake` (at most 1) |
+| folds | `signin.keys` from `signin.issuer`, `signin.keys_fetched`, `clock.tick`, `rt.started`; `signin.limiter` from `http.received`, `http.refused`, `clock.tick`, `rt.started`, `clock.wake` |
+| reads | `signin.limiter`, `signin.keys` |
+| slots | 0 `http.received`, 1 `http.refused`, 2 `clock.tick`, 3 `signin.issuer`, 4 `signin.keys_fetched`, 5 `signin.keys_wanted`, 6 `io.line`, 7 `clock.wake` |
+| state | `signin_state`: `signin_store keys` (2,904 bytes) at 0, `signin_limiter limiter` (24) at 2,904; 2,928 bytes |
 | scratch | `signin_scratch {char line[1024];}`, where a line is written before it is emitted |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. Besides the
@@ -62,6 +62,7 @@ and 5 carry the check; framing and unsynced refusals do not), gets one line on t
 
 No token, email or claim is ever printed: the email and claim parts are not read.
 
+
 ## The limiter (`signin.limiter`)
 
 Ten lines per 60-second window, the rest counted in `suppressed`, as today's `may_log`; the window is a count of
@@ -79,6 +80,20 @@ lowers it by `1 + missed`, flooring at 0. So a window ends at most one second la
 wall clock does, and a long stall ends it at the first tick after the stall. `rt.started` zeroes the part: a restart
 opens a new window, as a restart of today's process did.
 
+## The wake (P751)
+
+`signin_need` is the least of two waits. The first is the access-log window: when `lines` and `window_left_s` are
+above 0, it is 1 while the window is `fresh` and `window_left_s` (at most 60) after that. The second is the key age:
+while the age is known and below `SIGNIN_KEYS_MAX_AGE_S` (86,400, the edge's day), it is the seconds left. The key age
+has no mark (BL10): a fetch taken in any step counts from the next tick and is distrusted early, never late.
+- A checked `http.received` or `http.refused` posts 1 when the need exists and the pending `wake_s` is 0 or above it
+  (M9). A new window posts 1.
+- The new `clock.tick` handler posts the need counted from the tick's `at_s`, computed on copies of both parts after
+  the tick's folds.
+- `signin.keys_fetched` is a fold here. Its step carries the wake of `signin.fetch` (P737), and the bench folds a wake
+  of 1 behind it.
+- `rt.started` empties both parts, `wake_s` included, so there is no need and no wake.
+- The tick fold sets `wake_s` to 0, and the fold of `clock.wake` keeps the least.
 ## Asking for keys (`signin.keys_wanted`)
 
 A checked request (`check.checked` 1) whose verdict is 5 (`no_keys`) emits `signin.keys_wanted {NO_KEYS 4}`; verdict
@@ -101,8 +116,10 @@ computed only for an `exp_utc` within half the `int64_t` range, so no signed ope
 | `signin_limiter_test.c` | `the_limiter_window_counts_ticks`, today's ten lines a window, the three clock tests of 6.7 (`a_wall_clock_set_back_does_not_delay_a_deadline`, `a_wall_clock_set_forward_does_not_end_one_early`, `a_long_stall_ends_every_deadline_at_the_first_tick`), stored windows past their length, saturation, a start, handler and fold agreeing after a refold |
 | `signin_line_test.c` | today's lines word for word, both modes, `exp_in`, service tokens, refused requests, kids that are not kids, unknown time, an `exp` past half the range, unknown verdicts, no email or claim |
 | `signin_wanted_test.c` | the two reasons, every other verdict, unchecked and refused requests, keys asked for while lines are suppressed, the order of the two records |
-| `signin_model_test.c` | a model in standard C agrees with the module over a scripted hour and after stored extreme records |
+| `signin_model_test.c` | a model in standard C agrees with the module over a scripted hour and after stored extreme records; the model (`signin_model_wake.c`) computes its own need and checks every wake |
+| `signin_wake_test.c` | `a_new_window_posts_1_then_60`, `the_key_age_posts_its_rest_without_a_mark`, `the_key_expires_at_86400_counted_by_ticks` (AF1; `edgetoken_numbers_test` checks the day is the edge's), `started_posts_nothing` |
 | `signin_keys_fetched_fuzz.c` | folds stored `signin.issuer`, `signin.keys_fetched`, `clock.tick` and request records with extreme values first, then steps and folds every record with out-of-range fixed parts, and compares state, outputs and the shown count with the model |
 
 The bench kit (`tests/signin_bench.c`, `runtime.md` 3.12b) runs the module alone in a subsystem catalog that lists
-the `clock`, `io`, `http` and `signin` libraries; `signin.keys_fetched` is folded as the record `signin.fetch` emits.
+the `clock`, `io`, `http` and `signin` libraries; `signin.keys_fetched` is folded as the record `signin.fetch` emits, with a wake of 1 behind it. The kit judges every
+step against `signin_need`, and the fuzz target folds a wake of 1 behind each stored record (D5).

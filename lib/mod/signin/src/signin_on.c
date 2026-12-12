@@ -52,6 +52,7 @@ void signin_on_received(const ev_view *view, const ev_head *head, const http_rec
     signin_request request = {.check = event->check};
     request.kid = signin_part(tail, tail_bytes, event->path_bytes, event->kid_bytes);
     answer(view, head, &request, out);
+    signin_post_request(view, &request.check, out);
 }
 
 void signin_on_refused(const ev_view *view, const ev_head *head, const http_refused *event, ev_out *out) {
@@ -60,4 +61,5 @@ void signin_on_refused(const ev_view *view, const ev_head *head, const http_refu
     signin_request request = {.check = event->check};
     request.kid = signin_part(tail, tail_bytes, event->path_bytes, event->kid_bytes);
     answer(view, head, &request, out);
+    signin_post_request(view, &request.check, out);
 }

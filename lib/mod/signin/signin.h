@@ -1,9 +1,11 @@
 #ifndef LIB_MOD_SIGNIN_SIGNIN_H
 #define LIB_MOD_SIGNIN_SIGNIN_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -24,5 +26,9 @@ _Static_assert(offsetof(signin_state, limiter) == SIGNIN_STORE_BYTES, "signin_st
 _Static_assert(sizeof(signin_state) == SIGNIN_STORE_BYTES + SIGNIN_LIMITER_BYTES, "the state is the two parts");
 
 extern const ev_module signin_module;
+extern const clockwake_probe signin_clock_probe;
+
+clockwake_need signin_need(const signin_limiter *limiter, uint32_t age_s, bool age_known);
+clockwake_need signin_need_view(const ev_view *view, int64_t time_us);
 
 #endif

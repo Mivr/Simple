@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -19,7 +20,7 @@ static evtest_kit kit;
 static const ev_entry *const bench_entries[] = {&clock_tick_entry,    &io_line_entry,
                                                 &http_received_entry, &http_refused_entry,
                                                 &signin_issuer_entry, &signin_keys_wanted_entry,
-                                                &signin_keys_fetched_entry};
+                                                &signin_keys_fetched_entry, &clock_wake_entry};
 static const ev_catalog *const bench_libraries[] = {&clock_library, &io_library, &http_library, &signin_library};
 
 static const ev_catalog bench_catalog = {
@@ -41,13 +42,32 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = SIGNIN_BENCH_ISSUER, .entry = &signin_issuer_entry},
 };
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const signin_store *keys = evtest_state(bench, "signin.keys", NULL);
+    const signin_limiter *limiter = evtest_state(bench, "signin.limiter", NULL);
+    evtest_need judged = {.seconds = 0, .data_time = false};
+    clockwake_need need;
+    (void)context;
+    (void)time_known;
+    if (keys == NULL || limiter == NULL) return judged;
+    need = signin_need(limiter, keys->age_s, keys->age_known == 1u);
+    judged.seconds = need.seconds;
+    judged.data_time = need.data_time;
+    return judged;
+}
+
+static const evtest_need_config bench_need_config = {.need = bench_need, .wake_selector = "signin.limiter",
+                                                     .wake_offset = offsetof(signin_limiter, wake_s),
+                                                     .tick_kind = SIGNIN_BENCH_TICK, .wake_kind = SIGNIN_BENCH_WAKE};
+
 bool signin_bench_open(void) {
     evtest_config config = {.system_name = "bench", .subsystem = &bench_subsystem, .module = "signin.check",
                             .area = bench_area, .area_bytes = sizeof bench_area, .scratch = &bench_scratch,
                             .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
+                               .need = &bench_need_config};
     memset(&bench_state, 0, sizeof bench_state);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -207,8 +227,11 @@ evtest_rc signin_bench_fetched(const char *issuer, uint32_t count, int64_t time_
     static _Alignas(8) unsigned char keys[SIGNIN_KEYS_MAX + KEYSET_KEY_RECORD_BYTES];
     uint32_t held = count <= SIGNIN_KEY_COUNT_MAX + 1u ? count : 0u;
     signin_bench_keys_of(keys, held, (uint32_t)(time_us / SIGNIN_BENCH_SECOND % 7));
+    evtest_rc folded;
     signin_bench_fetched_record(&record, issuer, keys, held * KEYSET_KEY_RECORD_BYTES);
-    return signin_bench_fold(SIGNIN_BENCH_FETCHED, &record, time_us, held > SIGNIN_KEY_COUNT_MAX);
+    folded = signin_bench_fold(SIGNIN_BENCH_FETCHED, &record, time_us, held > SIGNIN_KEY_COUNT_MAX);
+    if (folded != EVTEST_OK) return folded;
+    return signin_bench_fold_wake(1);
 }
 
 evtest_rc signin_bench_tick(int64_t time_us, uint32_t missed) {
@@ -227,6 +250,13 @@ evtest_rc signin_bench_start(uint64_t starts, int64_t time_us) {
 evtest_rc signin_bench_fold_started(uint64_t starts) {
     ev_started started = {.starts = starts};
     evtest_event event = {.kind = EV_KIND_STARTED, .len = sizeof started, .payload = &started,
+                          .time_us = signin_bench_t0, .stored = true};
+    return evtest_kit_fold(&kit, &event);
+}
+
+evtest_rc signin_bench_fold_wake(uint32_t after_s) {
+    clock_wake wake = {.after_s = after_s, .from_s = 0};
+    evtest_event event = {.kind = SIGNIN_BENCH_WAKE, .len = sizeof wake, .payload = &wake,
                           .time_us = signin_bench_t0, .stored = true};
     return evtest_kit_fold(&kit, &event);
 }

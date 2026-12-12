@@ -18,7 +18,8 @@ enum {
     SIGNIN_BENCH_REFUSED = 4099,
     SIGNIN_BENCH_ISSUER = 4100,
     SIGNIN_BENCH_WANTED = 4101,
-    SIGNIN_BENCH_FETCHED = 4102
+    SIGNIN_BENCH_FETCHED = 4102,
+    SIGNIN_BENCH_WAKE = 4103
 };
 
 enum { SIGNIN_BENCH_RECORD_BYTES = 4096, SIGNIN_BENCH_SECOND = 1000000, SIGNIN_BENCH_TEXT = 1100 };
@@ -61,6 +62,7 @@ evtest_rc signin_bench_fetched(const char *issuer, uint32_t count, int64_t time_
 evtest_rc signin_bench_tick(int64_t time_us, uint32_t missed);
 evtest_rc signin_bench_start(uint64_t starts, int64_t time_us);
 evtest_rc signin_bench_fold_started(uint64_t starts);
+evtest_rc signin_bench_fold_wake(uint32_t after_s);
 void signin_bench_fold_directly(uint32_t selector, uint32_t row, const signin_bench_record *record, int64_t time_us);
 uint32_t signin_bench_count(uint16_t kind);
 bool signin_bench_line(uint32_t nth, char *text, uint32_t cap);

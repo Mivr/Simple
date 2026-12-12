@@ -78,13 +78,15 @@ static void t_store_fills_its_size_with_no_implicit_padding(ctest_t *test) {
 }
 
 static void t_limiter_size_and_offsets_equal_the_plan(ctest_t *test) {
-    CHECK_EQ_U64(test, sizeof(signin_limiter), 16);
+    CHECK_EQ_U64(test, sizeof(signin_limiter), 24);
     CHECK_EQ_U64(test, offsetof(signin_limiter, window_left_s), 0);
     CHECK_EQ_U64(test, offsetof(signin_limiter, lines), 4);
     CHECK_EQ_U64(test, offsetof(signin_limiter, suppressed), 8);
     CHECK_EQ_U64(test, offsetof(signin_limiter, fresh), 12);
     CHECK_EQ_U64(test, offsetof(signin_limiter, reserved), 13);
     CHECK_EQ_U64(test, sizeof(((signin_limiter *)0)->reserved), 3);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, wake_s), 16);
+    CHECK_EQ_U64(test, offsetof(signin_limiter, wake_reserved), 20);
 }
 
 static void t_zeroed_pace_is_the_empty_state(ctest_t *test) {

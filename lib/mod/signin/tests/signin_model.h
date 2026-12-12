@@ -26,5 +26,7 @@ signin_model_answer signin_model_answer_of(const signin_model *model, const ev_h
 bool signin_model_step(signin_model *model, uint16_t kind, const signin_bench_record *record, int64_t time_us);
 bool signin_model_stored(signin_model *model, uint16_t kind, const signin_bench_record *record, int64_t time_us);
 bool signin_model_started(signin_model *model, uint64_t starts, int64_t time_us);
+bool signin_model_woke(signin_model *model, uint16_t kind, const signin_bench_record *record, uint32_t before);
+bool signin_model_due(signin_model *model);
 
 #endif

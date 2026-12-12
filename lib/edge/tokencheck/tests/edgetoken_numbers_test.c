@@ -50,6 +50,7 @@ static void t_every_class_identity_and_time_bit_keeps_its_stored_number(ctest_t 
 static void t_every_limit_is_todays(ctest_t *test) {
     CHECK_EQ_I64(test, EDGETOKEN_SKEW_S, 60);
     CHECK_EQ_I64(test, EDGETOKEN_KEYS_MAX_AGE_S, 86400);
+    CHECK_EQ_I64(test, EDGETOKEN_KEYS_MAX_AGE_S, SIGNIN_KEYS_MAX_AGE_S);
     CHECK_EQ_I64(test, EDGETOKEN_EMAIL_BYTES, 255);
     CHECK_EQ_I64(test, EDGETOKEN_CLIENT_ID_BYTES, 129);
     CHECK_EQ_I64(test, EDGETOKEN_AUDIENCE_MAX, 128);

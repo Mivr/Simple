@@ -58,10 +58,16 @@ void signin_limiter_on_refused(signin_limiter *state, const ev_head *head, const
 void signin_limiter_on_tick(signin_limiter *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     signin_limiter_count(state, event->missed);
+    state->wake_s = 0;
 }
 
 void signin_limiter_on_started(signin_limiter *state, const ev_head *head, const ev_started *event) {
     (void)head;
     (void)event;
     memset(state, 0, sizeof *state);
+}
+
+void signin_limiter_on_wake(signin_limiter *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }

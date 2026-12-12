@@ -291,3 +291,21 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   - Outside bounds: iCash tick 677,056, d1 tick 697,016 (still the largest), viva tick 573,992, answered 128,848,
     221,656 and 101,832, `rt.started` 288,648. The Front bound goes from 2,047,104 to 2,047,216.
   - `small.raw` was written again: 419,648 bytes, 1,838 records (11 wakes), and the 260,000-byte prefix holds 494.
+
+**`signin` readings (sint, P736, 2026-12-12).**
+- `signin.limiter` grows from 16 to 24 bytes: `wake_s` at 16 and `wake_reserved` at 20. The state must stay the sum of
+  its two parts, and the key store is 8-aligned. `signin_state` goes from 2,920 to 2,928 bytes.
+- The need is the least of the window (1 while `fresh`, else `window_left_s` at most 60, while lines are held) and the
+  key age (86,400 minus `age_s` while known and below). The key age has no mark (BL10). `SIGNIN_KEYS_MAX_AGE_S` goes in the
+  signin catalog, and `edgetoken_numbers_test` checks that it equals `EDGETOKEN_KEYS_MAX_AGE_S`.
+- No scratch copy is needed: signin folds none of its own outputs. The handlers copy the limiter (and the age) from
+  the view, apply the same fold function, and post. A new read of `signin.keys` gives the handlers the age.
+- The new `clock.tick` handler posts the need from `at_s`. A checked request posts 1 under M9. There is no start
+  handler, because the start folds empty both parts.
+- `signin.keys_fetched` is a fold in this module. The bench folds a wake of 1 behind it (the wake `signin.fetch` posts
+  in that step after P737). The fuzz model folds a wake of 1 behind every stored record, as in `outcall` (D5).
+- Pins:
+  - `CLUB_PLAN_REFS` goes from 931 to 933 and `DEMO_SERVED_PLAN_REFS` from 116 to 118.
+  - The Front bound goes from 2,047,216 to 2,047,272.
+  - Demo stored bytes per request: +2 wakes (+112 bytes), +3 for a new caller's first add.
+  - `small.raw` was written again: 420,936 bytes, 1,861 records (23 wakes). The prefix still holds 494.

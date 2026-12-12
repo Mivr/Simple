@@ -33,19 +33,21 @@ built by hand from 5.6's rows and texts (`tests/kit_oracle.c`).
 ## Stored bytes per kind of request (item 7, J9)
 
 The sum of the records a request caused (frame, head and payload as `rawfile` counts them; `clock.tick` records and
-group commits not counted), measured on the simulated host and pinned by `bytes_test`.
+group commits not counted), measured on the simulated host and pinned by `bytes_test`. Since P736 each request in
+these runs also stores two `clock.wake` records of 56 bytes (three for a new caller's first `counter add`); for a
+checked request `signin` posts 1 as its access-log window opens and 60 at the next tick.
 
 | Request | Records | Bytes |
 |---|---|---|
-| `tools/list` | 4 | 1,576 |
-| `initialize` | 4 | 920 |
-| a new caller's first `counter add` | 17 | 2,200 |
-| `counter add` | 12 | 1,696 |
-| `counter show` | 12 | 1,584 |
-| `counter add` with an argument error | 11 | 1,640 |
-| `POST /other` (404) | 4 | 464 |
-| `GET /mcp` (405) | 4 | 488 |
-| a request without a token | 3 | 1,400 |
+| `tools/list` | 6 | 1,688 |
+| `initialize` | 6 | 1,032 |
+| a new caller's first `counter add` | 20 | 2,368 |
+| `counter add` | 14 | 1,808 |
+| `counter show` | 14 | 1,696 |
+| `counter add` with an argument error | 13 | 1,752 |
+| `POST /other` (404) | 6 | 576 |
+| `GET /mcp` (405) | 6 | 600 |
+| a request without a token | 5 | 1,512 |
 
 ## Test applications (`tests/variant_*.c`)
 

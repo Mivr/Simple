@@ -12,6 +12,7 @@ c_library(
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/http/catalog:catalog",
         "//lib/mod/io/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
@@ -22,7 +23,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/signin_bench.c", "tests/signin_model.c"],
+    srcs = ["tests/signin_bench.c", "tests/signin_model.c", "tests/signin_model_wake.c"],
     headers = ["tests/signin_bench.h", "tests/signin_model.h"],
     deps = ["//lib/fmt/keyset:keyset"],
     exported_deps = [
@@ -46,6 +47,8 @@ c_test(name = "signin_line_test", srcs = ["tests/signin_line_test.c"], deps = ["
 c_test(name = "signin_wanted_test", srcs = ["tests/signin_wanted_test.c"], deps = [":bench"])
 
 c_test(name = "signin_model_test", srcs = ["tests/signin_model_test.c"], deps = [":bench"])
+
+c_test(name = "signin_wake_test", srcs = ["tests/signin_wake_test.c"], deps = [":bench"])
 
 c_fuzz(
     name = "signin_keys_fetched_fuzz",
