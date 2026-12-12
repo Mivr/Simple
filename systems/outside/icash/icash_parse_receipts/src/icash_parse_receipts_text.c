@@ -115,6 +115,7 @@ uint8_t icash_parse_receipts_message_class(core_str_t text) {
         return RECEIPTS_MESSAGE_ACCESS_DENIED;
     }
     if (icash_parse_receipts_text_is(text, "Bad signature or nonce")) return RECEIPTS_MESSAGE_BAD_SIGNATURE;
+    if (icash_parse_receipts_text_is(text, "Wrong value for OperationID")) return RECEIPTS_MESSAGE_NO_SUCH_OPERATION;
     return RECEIPTS_MESSAGE_OTHER;
 }
 

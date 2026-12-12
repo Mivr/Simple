@@ -2155,3 +2155,23 @@ client id at `accounts` stays `SECRET`. "Search only the key sent" was rejected:
 classic call. The class travels in the `outcall.request` event the module writes, so no settings kind, plan pin or
 credentials-file change. Test: `viva_request_echo_test` drives the real Viva templates through the real driver (fails
 on 95c1b267).
+CW6 (iCash vanished receipts) After every restart, old and new alike, `icash_sync` (old `icashsync`) starts with an
+empty fetched ring, lists the open receipts, finds receipts that money still holds as `OPEN` but iCash no longer lists
+(production: six from 2026-12-01 to 05), and asks `get-operation` for each; iCash answers HTTP 200 `{"status":0,
+"error_message":"Wrong value for OperationID"}`, which was `API_ERROR` `REFUSED`, so each took 3 refusals
+(`ICASH_SYNC_HEAD_ATTEMPTS_MAX`) with the 60 to 900 s back-off in front of every new receipt: about 3.5 hours of no POS
+pull per restart (production 2026-12-12: the new binary's 15:26Z to 15:33Z refusals, and the old binary after the
+rollback, "last failure 17:42: refused by the outside system; skipped records 1"). Now `get-operation` answered with
+exactly that message is an absent receipt: `OK`, `skipped` 1, no row, settled at once with no back-off; the attempt cap
+stays for every other refusal and every other operation; list ordering is unchanged. It goes into the cutover build.
+Test: `icash_parse_receipts_receipt_test` `an_unknown_operation_id_is_an_absent_receipt`, from the recorded answer.
+Withdrawn first form: "the converter carries the old fetched ring and `icash_sync` keeps it across `rt.started`". The
+old binary does not keep it either: `tools/dump/old` requires every old sync slice to be all zero after replay
+(`dump_old_sync.c`), and on the real final log of 2026-12-12 `old.dump` has `sync.icash initial=1`; old `icashsync`
+folds only its own call records, which are not in `club.dlog`. So port.md D14 ("sync states start empty", "reset on
+it, as today") is right as written and is not changed.
+CW7 (recorded-answer rehearsal) `rehearse.sh` gains a required step: the new binary, on its own copy of the converted
+file, with the real credentials file and no network, is given recorded real answers (Viva transactions, iCash
+`get-operation` and the listings) through the scripted transport of `tools/parity/new` (`parity_new recorded`); it
+passes only when no answer is refused by the echo check, no scripted answer is left unused, and POS receipts flow
+within 2 minutes of the start. The live read-only window is declined (iCash session risk).

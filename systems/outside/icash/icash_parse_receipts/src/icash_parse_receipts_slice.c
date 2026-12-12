@@ -28,10 +28,23 @@ static void first_done(receipts_run *run) {
     run->done.total = run->total_ok ? run->survey.total : 0;
 }
 
+static bool no_such_receipt(const receipts_run *run) {
+    return run->operation == ICASH_OP_RECEIPT && run->survey.message == RECEIPTS_MESSAGE_NO_SUCH_OPERATION;
+}
+
+static uint8_t settled_absent(receipts_run *run) {
+    first_done(run);
+    run->done.status = 0;
+    run->done.skipped = 1;
+    return RECEIPTS_SLICE_DONE;
+}
+
 uint8_t icash_parse_receipts_slice(receipts_run *run, core_str_t body) {
     if (run->resumed) return resumed_slice(run, body);
     if (!icash_parse_receipts_survey(&run->reader, body, &run->survey)) return RECEIPTS_SLICE_MALFORMED;
-    if (run->survey.status == RECEIPTS_STATUS_ZERO) return RECEIPTS_SLICE_REFUSED;
+    if (run->survey.status == RECEIPTS_STATUS_ZERO) {
+        return no_such_receipt(run) ? settled_absent(run) : RECEIPTS_SLICE_REFUSED;
+    }
     if (run->survey.status != RECEIPTS_STATUS_ONE || !icash_parse_receipts_reader_open(&run->reader, body)) {
         return RECEIPTS_SLICE_MALFORMED;
     }
