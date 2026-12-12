@@ -56,6 +56,7 @@ typedef struct front_state {
     uint32_t sent_of[FIXTURE_CONNS];
     uint16_t status_of[FIXTURE_CONNS];
     uint8_t order[FIXTURE_CONNS];
+    uint8_t verdict_of[FIXTURE_CONNS];
 } front_state;
 
 typedef struct kit_span {
@@ -98,6 +99,8 @@ extern const ev_application kit_application;
 extern const unsigned char *kit_override;
 extern uint32_t kit_override_len;
 extern front_state kit_front;
+extern const signin_store *kit_keys;
+extern const signin_pace *kit_pace;
 extern net_conn socket_kit_net[NET_CONNS];
 extern uint32_t kit_net_count;
 extern sock kit_sock;

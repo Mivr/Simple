@@ -78,7 +78,9 @@ static void serve_sending(sock *driver, uint32_t index) {
 }
 
 void sock_service(sock *driver, uint32_t index, const drv_turn *turn) {
-    switch (sock_state(&driver->connections[index])) {
+    uint8_t state = sock_state(&driver->connections[index]);
+    if (state == SOCK_PHASE_KEYS) sock_serve_keys(driver, index, turn);
+    switch (state) {
     case SOCK_PHASE_READING:
         serve_reading(driver, index, turn);
         break;

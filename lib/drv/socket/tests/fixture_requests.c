@@ -73,6 +73,7 @@ static bool all_zero(const unsigned char *bytes, size_t len) {
 
 bool kit_driver_zero(void) {
     if (!all_zero(kit_sock.held, sizeof kit_sock.held) || !all_zero(kit_sock.event, sizeof kit_sock.event)) return false;
+    if (!all_zero(kit_sock.keep, sizeof kit_sock.keep) || kit_sock.keep_len != 0) return false;
     for (uint32_t index = 0; index < SOCK_CONNECTIONS; index++) {
         const sock_connection *slot = &kit_sock.connections[index];
         if (!all_zero(slot->read, sizeof slot->read) || !all_zero(slot->send, sizeof slot->send)) return false;

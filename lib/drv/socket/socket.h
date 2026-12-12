@@ -16,7 +16,8 @@ enum {
     SOCK_REQUEST_MS = 10000,
     SOCK_SEND_MS = 10000,
     SOCK_DRAIN_MS = 2000,
-    SOCK_HOLD_MS = 110000
+    SOCK_HOLD_MS = 110000,
+    SOCK_KEYS_MS = 10000
 };
 
 typedef enum {
@@ -34,6 +35,8 @@ typedef struct sock_kinds {
     uint16_t closed_kind;
 } sock_kinds;
 
+typedef const signin_pace *(*sock_pace_fn)(void *context);
+
 typedef struct sock_config {
     evhost *host;
     plis_t *listener;
@@ -41,6 +44,8 @@ typedef struct sock_config {
     ports_wall_t wall;
     edge_access_config edge;
     sock_kinds kinds;
+    sock_pace_fn pace;
+    void *pace_context;
 } sock_config;
 
 typedef struct sock_connection {
@@ -62,10 +67,13 @@ typedef struct sock {
     drv_inlet inlet;
     unsigned char held[SOCK_EVENT_BYTES];
     unsigned char event[SOCK_EVENT_BYTES];
+    unsigned char keep[SOCK_READ_BYTES];
     sock_connection connections[SOCK_CONNECTIONS];
     uint64_t starts;
     uint32_t counter;
     uint32_t dropped;
+    uint32_t keep_len;
+    uint32_t reserved;
 } sock;
 
 bool sock_init(sock *socket_driver, const sock_config *config);

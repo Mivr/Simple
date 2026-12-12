@@ -46,7 +46,9 @@ record layouts (section 3.1).
 7. **Close.** When the part with `last` is written, the socket closes with `SENT`; after a framing refusal or
    the 500, and only if the peer has not ended, it first drains (reads and discards) for up to 2 s, like today's
    `APP_REFUSE` path. A `SENDING` slot whose answer never brings `last` closes with `TIMEOUT` at the hold deadline.
-8. **Notice.** Closing a connection that was pushed pushes `http.closed {conn, sent, reason}` (`sent` is the
+8. **Keys (P767).** See "A request that waits for the keys" below: a request whose sign-in check could not be made
+   because a keys fetch is in flight may wait in state KEYS instead of being pushed at step 4.
+9. **Notice.** Closing a connection that was pushed pushes `http.closed {conn, sent, reason}` (`sent` is the
    bytes the socket took). If an input is held, the slot keeps the notice (state NOTICE) and pushes it once the
    held input has gone in; no new connection is accepted meanwhile. The slot is zeroed when freed.
 
@@ -60,6 +62,7 @@ record layouts (section 3.1).
 | WAITING | pushed, no reply byte yet | first part (SENDING), 500 (SENDING), reset, timeout |
 | SENDING | parts being written | last written (close or DRAINING), send failure, timeout |
 | DRAINING | reply written, discarding input | 2 s, end of stream or reset (close `SENT`) |
+| KEYS | framed, waiting for the keys fetch in flight (P767) | fetch over or 10 s (framed again: WAITING, HELD), reset (FREE) |
 | NOTICE + reason | closed, `http.closed` waiting for the held input to go in | the push (FREE) |
 
 Flags in `phase` above the state: the peer ended (`0x10`), `last` taken (`0x20`), drain after the reply (`0x40`).
@@ -76,6 +79,27 @@ nothing else pushes one.
 `http.closed.reason` follows the catalog (`SENT` 1, `SEND_FAILED` 2, `PEER_GONE` 3, `TIMEOUT` 4, `UNKNOWN` 5). The
 header's `sock_closed_reason` has another order (`SEND_FAILED` last); the driver maps it with a table. `UNKNOWN` stays
 in the enum and the catalog's range (they only grow) and is never written.
+
+## A request that waits for the keys (P767)
+
+`sock_config.pace` (with `pace_context`) reads `signin.pace` between steps; the root passes its `pace_selector`
+(`signin.pace` in clubd and demo), NULL turns the wait off. Before the edge frames a request, the driver copies the
+read buffer into `keep` (77,824 bytes, one for the driver) when a fetch is in flight (`in_flight` not 0) and fewer
+slots than `hold_slots` are in KEYS. If the edge then gives `http.received` whose check is present, checked, in enforce
+mode (1) and has the verdict `no_keys` (5) or `kid_unknown` (7), the request is not pushed: the copy goes back into the
+slot's read buffer, the event is zeroed and the slot waits in KEYS with a deadline of 10 s (`SOCK_KEYS_MS`) of mono
+time; the loop's away time is not added. Those two verdicts come only after the token's shape and algorithm passed, so
+a malformed token is never held (the edge refuses it at once with 403). Any other outcome is pushed as before and
+`keep` is zeroed after every frame.
+
+Each turn a KEYS slot polls up to four reads: a reset or error drops the connection with no event and no log line (it
+was never pushed), an end of stream marks the peer done, other bytes are discarded. When the turn may read and the
+fetch is over (`in_flight` 0, whether it brought keys or failed) or the deadline passed, the request is framed again
+against the key store of that moment and pushed with no second wait: admitted when keys landed, refused with today's
+message when they did not. Only that final `http.received` reaches the event file, so a replay is unchanged. The club
+sets `hold_slots` to 1 (`signin.hold`, a root setting); 0, the start value and the demo's, turns the wait off. While
+it waits the request, token included, stays in the slot's read buffer; it is zeroed when it is framed again or the
+slot is freed.
 
 ## A close that waits (P703, ruling BS)
 
@@ -122,7 +146,8 @@ writing replies, draining and closing. Connections that wait are then served in 
 
 Four connections (`SOCK_CONNECTIONS`, `PLIS_MAX_CONN`). Per slot: a 77,824-byte read buffer (today's inbox cap,
 section 1.1) and a 65,504-byte send buffer. The driver also holds `held` and `event` (65,504 bytes each; `event` is
-the edge's work memory). All of it is in `sock`, which the caller owns (about 700 KB); nothing is allocated. Every
+the edge's work memory) and `keep` (77,824 bytes, the copy of a request that may wait for the keys). All of it is in
+`sock`, which the caller owns (about 780 KB); nothing is allocated. Every
 request byte is zeroed when its record is pushed or its connection closes, `event` after every frame, `held` when
 the held input goes in, a slot when it is freed. The longest stack frame is under 512 bytes.
 
@@ -146,7 +171,7 @@ When a turn's pass changed nothing, the driver waits up to the turn's `wait_ms` 
 A `SENDING` slot with bytes left makes it wait for that socket to take bytes (`plis_wait_conn`, writable). Otherwise
 it waits through `plis_wait_some` on exactly what it would act on: the listener only when it may accept (a free slot,
 `accept`, no input held, not low on space), and each socket only in a state it reads in this turn: `READING` when it
-may read (`accept` and no input held), `WAITING` until the peer's end, `DRAINING`. A socket it will not read (a
+may read (`accept` and no input held), `WAITING` and `KEYS` until the peer's end, `DRAINING`. A socket it will not read (a
 client that half-closed while it waits for its answer, unread bytes while an input is held or while the HTTPS driver
 is busy, a `HELD` or `SENDING` slot) and a client queued while it may not accept leave the wait out, so they cannot
 make it return at once. With nothing to watch the call sleeps the timeout (`wait_readable` with `n` 0, ruling AN1).
@@ -154,7 +179,8 @@ make it return at once. With nothing to watch the call sleeps the timeout (`wait
 ## Tests
 
 `socket_serve`, `socket_read`, `socket_push`, `socket_send`, `socket_again`, `socket_tls`, `socket_memory`,
-`socket_init`, `socket_spin`, `socket_hold`, `socket_wait` and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
+`socket_init`, `socket_spin`, `socket_hold`, `socket_wait`, `socket_keys` (P767, with the edge kit's tokens and key
+store) and `socket_cases` (today's outcomes pinned as data) run on `socket_kit`: a simulated
 `plis` network with scheduled chunks, ends, resets and send windows, a real `evhost` on `simfs` with one Front
 application (its outlets `http.send`, `http.received` and `http.refused` bound to the driver; a refused request to
 `/broken` makes its step break its contract), a fake busy driver and the loop. The network's waits watch only the descriptors they are given (a wait

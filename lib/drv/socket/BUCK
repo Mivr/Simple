@@ -5,6 +5,7 @@ c_library(
     srcs = [
         "src/socket_accept.c",
         "src/socket_close.c",
+        "src/socket_keys.c",
         "src/socket_port.c",
         "src/socket_read.c",
         "src/socket_send.c",
@@ -16,6 +17,7 @@ c_library(
         "src/socket_internal.h",
     ],
     deps = [
+        "//lib/edge/tokencheck:tokencheck",
         "//lib/fmt/httproute:httproute",
         "//lib/mod/http/catalog:catalog",
     ],
@@ -75,6 +77,15 @@ c_test(name = "socket_memory_test", srcs = ["tests/socket_memory_test.c"], deps 
 c_test(name = "socket_init_test", srcs = ["tests/socket_init_test.c"], deps = _DEPS)
 
 c_test(name = "socket_spin_test", srcs = ["tests/socket_spin_test.c"], deps = _DEPS)
+
+c_test(
+    name = "socket_keys_test",
+    srcs = ["tests/socket_keys_test.c"],
+    deps = _DEPS + [
+        "//lib/edge/access:kit",
+        "//lib/edge/tokencheck:tokencheck",
+    ],
+)
 
 c_test(name = "socket_hold_test", srcs = ["tests/socket_hold_test.c"], deps = _DEPS)
 
