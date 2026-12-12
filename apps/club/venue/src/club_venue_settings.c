@@ -5,6 +5,8 @@
 #include "apps/club/app/club_app.h"
 #include "apps/club/venue/club_venue.h"
 #include "lib/base/core/buf.h"
+#include "lib/mod/signin/catalog/signin_catalog.h"
+#include "systems/front/mcp/catalog/mcp_catalog.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
@@ -67,6 +69,12 @@ static uint8_t make_brands(root_setting_job *job) {
                   job->state != NULL && memcmp(&mapped, job->state, sizeof mapped) == 0);
 }
 
+static uint8_t make_hold(root_setting_job *job) {
+    signin_hold hold = {.slots = CLUB_HOLD_SLOTS};
+    const signin_pace *pace = job->state;
+    return posted(job, &hold, sizeof hold, pace != NULL && pace->hold_slots == hold.slots);
+}
+
 const root_setting club_settings[CLUB_SETTINGS] = {
     {.make = make_tills, .selector = "icash.tills", .state_bytes = sizeof(icash_parse_receipts_tills),
      .system = CLUB_OUTSIDE, .kind = ICASH_TILLS_SET},
@@ -74,4 +82,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_OUTSIDE, .kind = VIVA_CONFIG_SET},
     {.make = make_brands, .selector = "d1.brands", .state_bytes = sizeof(d1_parse_brands),
      .system = CLUB_OUTSIDE, .kind = D1_BRANDS_SET},
+    {.make = make_hold, .selector = "signin.pace", .state_bytes = sizeof(signin_pace),
+     .system = CLUB_FRONT, .kind = MCP_SIGNIN_HOLD},
 };

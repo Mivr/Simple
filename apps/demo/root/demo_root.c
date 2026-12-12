@@ -15,5 +15,6 @@ const root_config demo_root_config = {
     .issuer_kind = MCP_SIGNIN_ISSUER,
     .keys_selector = "signin.keys",
     .endpoints_selector = "endpoints.table",
+    .pace_selector = "signin.pace",
     .clock_mode = DRVCLOCK_ASKED,
 };
