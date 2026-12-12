@@ -559,6 +559,22 @@ push); from -12 to 0 the change is served once and kept, nothing waiting; the up
 most). Dense mode wrote every binding's tick for each second between the commit and the sending, so the commit lay
 more than 15 back. `DURABLE_FIRST` -12 on the two rows; the read and the login keep -15.
 
+### icash_new and sync_new entries (sint2, on 8873c6fb)
+
+Every remaining difference of `icash_new` (ten cases) and of `sync_new` `now_pos`, `status_all` and `arguments` is a
+time (kind 5): each entry's `# P751 asked:` line gives its move against the old app. From the event logs (`now_all`,
+d1 calls at 0, 2, 4, 6 s after the restart against the old app's one a second): the asked clock runs each outside
+call in two seconds, its answer stepped in the next second and the wake of 1 after the ended step (M9) starting the
+next call a second later, so the k-th call's exchange is k seconds later (3 to 6, 4 to 8, 5 to 10, 6 to 12); a
+`notify.record` raise and a `money.sales_counts` mark set by a pull's end move with it (+3).
+
+`sync_new` `now_all` is not re-baselined. It has one more exchange than the old app: a fourth periodic d1
+`query.select.changed` at 234 s of the case's 240, where dense had three (57, 119, 181) and the old app as many. The
+60 s stream's phase starts 7 s earlier in case time because the runner puts the wall back to the case time after the
+restart's start settle (`new_move_clock`), and the asked start settle runs about 7 s longer than dense's (it chases the
+start sessions' wakes). No write changes order; the Viva lines move one place only because the dump groups exchanges
+by service. Accepting it would take eleven entries over a structural shift, so it is reported to sb1 and the lead.
+
 ### viva_crash (sb1, on 11ef9a50)
 
 Two causes, measured against the same sweep under the dense clock:
