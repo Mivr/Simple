@@ -48,7 +48,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
-    visibility = ["//lib/drv/https/...", "//apps/club/app:club_viva_echo_test"],
+    visibility = ["//lib/drv/https/...", "//apps/club/app/..."],
 )
 
 c_library(

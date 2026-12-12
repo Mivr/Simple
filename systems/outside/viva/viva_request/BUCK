@@ -40,7 +40,7 @@ c_library(
         "//systems/outside/viva/catalog:catalog",
         "//systems/outside/viva/viva_parse:viva_parse",
     ],
-    visibility = ["//systems/outside/viva/viva_request/...", "//apps/club/app:club_viva_echo_test"],
+    visibility = ["//systems/outside/viva/viva_request/...", "//apps/club/app/..."],
 )
 
 c_test(
