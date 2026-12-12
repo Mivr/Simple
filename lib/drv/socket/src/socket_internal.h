@@ -17,7 +17,13 @@ enum {
     SOCK_PHASE_NOTICE
 };
 
-enum { SOCK_STATE_BITS = 0x0F, SOCK_PEER_DONE = 0x10, SOCK_LAST_SEEN = 0x20, SOCK_DRAIN_AFTER = 0x40 };
+enum {
+    SOCK_STATE_BITS = 0x0F,
+    SOCK_PEER_DONE = 0x10,
+    SOCK_LAST_SEEN = 0x20,
+    SOCK_DRAIN_AFTER = 0x40,
+    SOCK_FETCH_SEEN = 0x80
+};
 
 enum { SOCK_POLL_READS = 4, SOCK_IDLE_MAX_MS = 1000, SOCK_NONE = SOCK_CONNECTIONS };
 
@@ -37,6 +43,7 @@ bool sock_reads_now(const sock *driver, const drv_turn *turn);
 uint32_t sock_find(const sock *driver, uint64_t conn);
 uint32_t sock_next(const sock *driver, uint64_t after);
 uint64_t sock_due(const sock_connection *slot);
+uint64_t sock_keys_due(const sock_connection *slot);
 
 sock_push sock_push_input(sock *driver, uint16_t kind, const void *payload, uint32_t len);
 bool sock_retry(sock *driver);

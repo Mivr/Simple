@@ -110,3 +110,25 @@ restart the file holds one `http.received`), `signin_fetch_stored` `the_hold_set
   from accept, not per read; away time and time the driver may not read are added), then up to 10 s to take the
   reply (`SOCK_SEND_MS`) and 2 s of draining after a refusal (`SOCK_DRAIN_MS`). The application's own answer may take
   up to 110 s (`SOCK_HOLD_MS`). A held request adds at most 10 s (`SOCK_KEYS_MS`).
+
+### Smaller (b): holding on stale keys with nothing in flight (branch sint/P767-stale-hold, not merged)
+
+Asked by the lead: also hold when `signin.pace` says a refresh is due (never fetched, or the last good fetch at least
+3,600 s ago by `ok_age_s` or by wall `ok_s`), trusting the tick of that second to start the fetch; release with
+today's refusal if no fetch is seen in flight within 2 s; same cap and 10 s deadline. Built with unit cases (stale
+keys held then admitted after the tick's fetch; stale keys with no fetch released after 2 s; an unknown kid on fresh
+keys with nothing in flight not held). `new_access` and `loggen_smoke_new` still pass.
+
+The feedback kits still fail, unchanged. Traced on `get-bug-story-typical` step 10: the call is held at the landing
+second (wall 1796119201, `ok_s` 1795514401, nothing in flight), the pace's tick of that second has been folded
+(`start_age_s` 604,800) but leaves `ok_age_s` at 0, so `signin.fetch` does not judge the keys old and starts no
+fetch; after 2 s the call is released and refused, and only that refusal starts the fetch. Cause: the fetch that
+ended in the step after the previous tick set `ok_fresh`, and `signin_pace_count` keeps a marked age as it is
+(`marked_after`), whatever `missed` is, so a 7-day jump right after a fetch does not age it. Meanwhile
+`signin.check`'s store counts the jump (`age_s` past 86,400), so the edge says `no_keys`.
+
+Experiment, not committed: aging a marked age by `missed` (without the extra second) in `marked_after` makes the
+feedback `get` and `list` kits and `loggen_smoke_new` pass, and every `lib/mod/signin` test pass, with or without the
+stale hold. It changes `new_access` `scripted_answers_reach_the_key_fetch`: a second key fetch is made (the
+default keys rule used once instead of 0), because the `kid_unknown` trigger now sees the 61 s since the last start
+instead of 0. So the driver does not have to start the fetch itself; the gap is the fetch module's age after a jump.

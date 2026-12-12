@@ -88,7 +88,10 @@ read buffer into `keep` (77,824 bytes, one for the driver) when a fetch is in fl
 slots than `hold_slots` are in KEYS. If the edge then gives `http.received` whose check is present, checked, in enforce
 mode (1) and has the verdict `no_keys` (5) or `kid_unknown` (7), the request is not pushed: the copy goes back into the
 slot's read buffer, the event is zeroed and the slot waits in KEYS with a deadline of 10 s (`SOCK_KEYS_MS`) of mono
-time; the loop's away time is not added. Those two verdicts come only after the token's shape and algorithm passed, so
+time; the loop's away time is not added. A request also waits when nothing is in flight but `signin.pace` says a
+refresh is due (never fetched, or the last good fetch at least `SOCK_KEYS_PERIOD_S` 3,600 s ago by its counted age or
+by the wall clock), because the tick of that second should start the fetch; if no fetch is seen in flight within 2 s
+(`SOCK_KEYS_TICK_MS`) it is released with today's refusal. Those two verdicts come only after the token's shape and algorithm passed, so
 a malformed token is never held (the edge refuses it at once with 403). Any other outcome is pushed as before and
 `keep` is zeroed after every frame.
 

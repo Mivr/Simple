@@ -84,6 +84,7 @@ c_test(
     deps = _DEPS + [
         "//lib/edge/access:kit",
         "//lib/edge/tokencheck:tokencheck",
+        "//lib/mod/signin/fetch:fetch",
     ],
 )
 

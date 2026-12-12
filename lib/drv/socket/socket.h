@@ -17,7 +17,9 @@ enum {
     SOCK_SEND_MS = 10000,
     SOCK_DRAIN_MS = 2000,
     SOCK_HOLD_MS = 110000,
-    SOCK_KEYS_MS = 10000
+    SOCK_KEYS_MS = 10000,
+    SOCK_KEYS_TICK_MS = 2000,
+    SOCK_KEYS_PERIOD_S = 3600
 };
 
 typedef enum {

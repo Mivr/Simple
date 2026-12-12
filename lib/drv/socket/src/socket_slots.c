@@ -55,8 +55,9 @@ uint64_t sock_due(const sock_connection *slot) {
     switch (sock_state(slot)) {
     case SOCK_PHASE_READING:
     case SOCK_PHASE_DRAINING:
-    case SOCK_PHASE_KEYS:
         return slot->deadline_ms;
+    case SOCK_PHASE_KEYS:
+        return sock_keys_due(slot);
     case SOCK_PHASE_WAITING:
         return slot->socket_ms;
     case SOCK_PHASE_SENDING:
