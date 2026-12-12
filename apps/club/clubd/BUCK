@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//apps/club/app:app",
         "//apps/club/venue:venue",
+        "//lib/drv/clock:clock",
         "//systems/front/mcp/catalog:catalog",
     ],
     exported_deps = ["//lib/drv/root:root"],

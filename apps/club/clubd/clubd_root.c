@@ -2,6 +2,7 @@
 
 #include "apps/club/app/club_app.h"
 #include "apps/club/venue/club_venue.h"
+#include "lib/drv/clock/drvclock.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 const root_config clubd_root_config = {
@@ -17,4 +18,5 @@ const root_config clubd_root_config = {
     .endpoints_selector = "endpoints.table",
     .settings = club_settings,
     .setting_count = CLUB_SETTINGS,
+    .clock_mode = DRVCLOCK_ASKED,
 };

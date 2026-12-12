@@ -24,9 +24,9 @@ static int crash_at(uint64_t point, uint32_t *client) {
     int code;
     if (!kit_serving(&demo_root_config) || !hostsim_fault(&kit_sim, HOSTSIM_PLACE_DATA, &fault)) return -100;
     *client = kit_tool(hostsim_now(&kit_sim), "add", ADD);
-    code = hostsim_quiesce(&kit_sim);
+    code = hostsim_settle(&kit_sim);
     if (code == HOSTSIM_CRASHED) code = hostsim_start(&kit_sim);
-    if (code == HOSTSIM_RUNNING) code = hostsim_quiesce(&kit_sim);
+    if (code == HOSTSIM_RUNNING) code = hostsim_settle(&kit_sim);
     return code;
 }
 

@@ -6,6 +6,7 @@ c_library(
     headers = ["demo_root.h"],
     deps = [
         "//apps/demo/app:app",
+        "//lib/drv/clock:clock",
         "//systems/demo_front/mcp/catalog:catalog",
     ],
     exported_deps = ["//lib/drv/root:root"],

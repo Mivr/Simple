@@ -22,7 +22,7 @@ bool kit_ready(const char *credentials) {
 }
 
 bool clubd_kit_quiet(void) {
-    return hostsim_quiesce(&clubd_kit_sim) == HOSTSIM_RUNNING;
+    return hostsim_settle(&clubd_kit_sim) == HOSTSIM_RUNNING;
 }
 
 bool clubd_kit_serving(void) {

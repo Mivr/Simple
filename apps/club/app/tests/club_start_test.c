@@ -25,7 +25,7 @@ static const root_config start_config = {
 static bool serving(void) {
     hostsim_config given = {.root = &start_config};
     return club_disk_ready(&given) && hostsim_init(&sim, &given) && hostsim_serve_keys(&sim) == 1 && hostsim_start(&sim) == HOSTSIM_RUNNING &&
-           hostsim_quiesce(&sim) == HOSTSIM_RUNNING;
+           hostsim_settle(&sim) == HOSTSIM_RUNNING;
 }
 
 static void t_the_club_host_starts_and_stops_in_simulation(ctest_t *test) {
