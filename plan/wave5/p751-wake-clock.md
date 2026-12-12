@@ -628,3 +628,4 @@ reports before their differing lines).
 | money | 17 |
 | monthend | 27 |
 | notifications | 6 |
+| reservations | 37 |
