@@ -93,12 +93,16 @@ static void t_a_bundle_gives_back_each_case_block(ctest_t *test) {
 }
 
 static void t_line_difference_names_the_first_differing_line(ctest_t *test) {
+    const core_str_t empty = {NULL, 0};
     CHECK_EQ_U64(test, mocase_line_difference(text("a\nb\nc\n"), text("a\nb\nc\n")), 0);
     CHECK_EQ_U64(test, mocase_line_difference(text("a\nb\nc\n"), text("a\nx\nc\n")), 2);
     CHECK_EQ_U64(test, mocase_line_difference(text("a\nb\n"), text("a\nb\nc\n")), 3);
     CHECK_EQ_U64(test, mocase_line_difference(text(""), text("")), 0);
     CHECK(test, core_str_eq(mocase_line_of(text("a\nbb\nc\n"), 2), text("bb")));
     CHECK_EQ_U64(test, mocase_line_of(text("a\n"), 2).len, 0);
+    CHECK_EQ_U64(test, mocase_line_of(empty, 1).len, 0);
+    CHECK(test, mocase_line_of(empty, 1).ptr == NULL);
+    CHECK_EQ_U64(test, mocase_line_difference(text("a\n"), empty), 1);
 }
 
 CTEST_SUITE("money_bundle",

@@ -81,7 +81,7 @@ core_str_t lbcase_line_of(core_str_t text, size_t number) {
         }
         rest = (core_str_t){rest.ptr + length + (newline == CORE_NPOS ? 0u : 1u), rest.len - length - (newline == CORE_NPOS ? 0u : 1u)};
     }
-    return (core_str_t){text.ptr + text.len, 0};
+    return rest;
 }
 
 size_t lbcase_line_difference(core_str_t left, core_str_t right) {
