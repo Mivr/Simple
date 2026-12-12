@@ -163,6 +163,7 @@ c_library(
         "//lib/rt/evcontract:evcontract",
         "//systems/front/notify/catalog:catalog",
     ],
+    visibility = ["//systems/money/books/monthchange/..."],
 )
 
 c_fuzz(
