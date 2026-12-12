@@ -2128,3 +2128,12 @@ CU13 (1) "Outside a lead entry" meant only the new widened forms; earlier classe
 the fourth P767 target; P767's acceptance includes a byte-identical smoke transcript. (3) wave5 fast-forwarded to
 6cb037a4, the cutover candidate; readiness note plan/wave5/cutover-readiness.md. (4) phase3_replay's 8.9 to 9.0 s
 alone is the first post-cutover item, P768 first; the timeout is not raised.
+
+## CW (P767, sint2, 2026-12-12; the letter may be renumbered at merge)
+
+CW1 The 10 s wait of a request held for the keys is counted in mono time: the loop's away time is not added to it
+(unlike the read and hold deadlines), so a held client never waits past 10 s for a fetch it does not control. The
+deadline only bounds the wait; the release normally comes when the fetch ends.
+CW2 Bytes a client sends after a held request is whole are read and discarded, as in WAITING; an end of stream marks
+the peer done and the request is still answered.
+CW3 The demo has no `signin.hold` row, so holding stays off there (0, today's behaviour); only the club holds.
