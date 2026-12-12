@@ -85,7 +85,8 @@ restart the file holds one `http.received`), `signin_fetch_stored` `the_hold_set
 - `new_access` `scripted_answers_reach_the_key_fetch` passes again (it failed on 13117472).
 - `loggen_smoke_new` passes, byte-identical, in release and san (it fails on 13117472 without P767): its early
   sign-ins come while the start's fetch is in flight, so option (a) covers it.
-- The feedback kits still fail: `get` 3 cases, `list` 3 cases, the same counts as on 13117472. Every failing step is
+- (Superseded by "The root cause of the feedback failures" below: they pass now.) The feedback kits still failed
+  with (a) alone: `get` 3 cases, `list` 3 cases, the same counts as on 13117472. Every failing step is
   the refusal "the server cannot check sign-ins right now" (`no_keys` or `kid_unknown`) with **no fetch in flight**
   when the call was framed: a fetch in flight would have held it, since these runs send one call at a time and the
   cap of 1 is free. Refused steps: `get-bug-story-typical` 10, `get-duplicate-typical` 9, `get-feature-story-typical`
@@ -96,6 +97,31 @@ restart the file holds one `http.received`), `signin_fetch_stored` `the_hold_set
   and no fetch has started yet when the driver frames it: the refusal itself, or the tick of that second, starts the
   fetch. Holding these needs option (b) (hold with nothing in flight and have the driver's side start the fetch); not
   built, as asked.
+
+### The root cause of the feedback failures, fixed in `signin.fetch` (lead, 2026-12-12)
+
+The feedback kits failed because `signin.fetch` did not see the keys as old after a jump. A fetch that ends in the
+step after a tick sets the `ok_fresh` mark, and the next tick kept a marked age as it was, whatever its `missed`. So
+a 7-day jump right after a good fetch left `ok_age_s` at 0 while `signin.check`'s store counted the 7 days: the edge
+said `no_keys`, the tick started no fetch, and only the refusal started one, too late for that call. Fix
+(`marked_after` in `src/signin_fetch_pace.c`): a marked age grows by `missed`, without the tick's own second. Now the
+landing tick starts the fetch, the call is held by (a), and it is admitted when the keys land.
+
+Test: `signin_fetch_ages_test` (jumps of 7 days, 25 hours and 61 s fail on the old rule; no jump is the control):
+after the jump `signin.check`'s `age_s` equals `ok_age_s` + 1. The two counters do not share one function: the
+store's first count after a fetch is anchored on the wall clock (`fetched_utc`, at least 1), and the pace's ages lag
+one second by design (`signin_pace_ages_at` subtracts the same second for `ok_s`). One function would change one of
+the two conventions and every pin on it, so the test pins the relation instead.
+
+With (a) and this fix, the feedback `get` and `list` kits, `loggen_smoke_new` and `new_access` pass in release and
+san. `new_access` `scripted_answers_reach_the_key_fetch` is re-pinned to the second key fetch (ruling CW4).
+
+### The stale-keys hold is retired (branch `sint/P767-stale-hold`, kept, not merged)
+
+The smaller (b) held a request on stale keys with nothing in flight, trusting the tick of that second to start the
+fetch, and released it at 2 s otherwise. It was not needed: with the age fixed the landing tick starts the fetch, and
+(a) holds the call while that fetch is in flight. Without the fix, the hold could not help either, because no tick
+started a fetch. The branch stays as a record (094c33e0).
 
 ### `SOCK_CONNECTIONS` = 4 is the whole concurrency of the server (not changed)
 
