@@ -9,8 +9,8 @@ current: it announces every email change and sends the directory again after eve
 |---|---|
 | module name | `people.people`; descriptor `people_module` (`src/people_glue.c`) |
 | handles | `people.add`, `people.update`, `people.remove`; `caller.ask`; `rt.started`, `clock.tick`; `people.added`, `people.email_set`, `people.removed` (the announcements) |
-| emits | `people.added`, `named`, `email_set`, `removed`, `rejected`, `answered`, `seed_next`; `caller.known`, `gone`, `refused` |
-| selector | `people.seed` (`people_seed`: `next`, `done`, 8 bytes), folds `rt.started` and `people.seed_next` |
+| emits | `people.added`, `named`, `email_set`, `removed`, `rejected`, `answered`, `seed_next`; `caller.known`, `gone`, `refused`; `clock.wake` |
+| selector | `people.seed` (`people_seed`: `next`, `done`, `wake_s`, 12 bytes), folds `rt.started`, `people.seed_next`, `clock.tick` and `clock.wake` |
 | reads | `people.seed`, and the system-scope `venue.people` (`venue_people`, T602b) |
 | state | `people_state` (the seed alone); no scratch |
 
@@ -69,6 +69,13 @@ email passes the check and is the one `venue_people_by_email` answers. `done` is
 list, `min(n_people, 128)`. A stored `next` past the list sends nothing and ends it; any `done` other than 0 ends it. A
 refused step leaves the position as it was, so the next tick sends the same batch.
 
+Wakes (perf-ticks K, P739): the seed is the module's only reason to be woken. After `rt.started`, and after each
+`clock.tick` that sends a batch, the handler posts one `clock.wake` of 1 (`clockwake_after_start`, `clockwake_after_tick`)
+while the re-send is not done, and none once its `seed_next` says `done`. A batch cut short by a failed emit posts 1 too,
+so the same batch goes out at the next asked tick. A tick with `done` already set posts nothing. `wake_s` holds the least
+wake since the last tick or start (cleared by both folds, lowered by the `clock.wake` fold). The bench opens with a start,
+as every log does, and judges every step against the need: 1 while `done` is 0, none after.
+
 ## Values read from state (ruling T1)
 
 `n_people` is compared with 128 before any addition and clamped to 128 before any index; every person number is checked
@@ -90,5 +97,5 @@ folded as given and checked where it is read.
 | `src/people_seed.c` | the re-send and the seed fold |
 | `tests/people_bench.*`, `people_direct.*` | the bench on the kit, with a refusing instance, and a direct harness for tails the kit refuses to deliver (test kits) |
 | `tests/people_model.*`, `people_expect*.c` | the model of the fuzz target, in standard C |
-| `tests/people_*_test.c` | add, update, remove, values, caller, announce, seed, stored, module, direct cases |
+| `tests/people_*_test.c` | add, update, remove, values, caller, announce, seed, stored, module, direct, wake cases |
 | `tests/people_fuzz.c` | up to 12 stored facts with extreme fields, then up to 3 operations compared with the model, byte for byte |

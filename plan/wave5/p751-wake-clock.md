@@ -382,3 +382,16 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   - `CLUB_PLAN_REFS` 960 to 962 and `DEMO_SERVED_PLAN_REFS` 125 to 127. The Front bound 2,048,784 to 2,048,840.
   - Demo stored bytes: each `tools/call` row gains one wake (56 bytes).
   - `small.raw`: 424,464 bytes, 1,924 records (3 wakes), and the 260,000-byte prefix still holds 517.
+
+### people.seed readings (P739, sb1, on P738)
+
+- `people.seed` grows from 8 to 12 bytes: `wake_s` sits at 8, because three reserved bytes are too few. New folds:
+  `clock.tick` clears it and `clock.wake` lowers it. `rt.started` already zeroes the whole seed.
+- Need: 1 while the re-send is not done, and none after its `seed_next {done 1}`. After `rt.started`, and after each tick
+  that sends a batch, the handler posts that need. A tick with `done` set posts nothing.
+- Bench: `people_bench_open` now delivers start 1, as every log starts. Before, steps with no start ran on the initial
+  `{0, 0}` seed and showed as owing a re-send with no wake behind it. The tests already used starts 2 and up. The kit
+  judges every step.
+- Fuzz: 200,000 runs pass (149 s, against 121 s for the base at similar load).
+- Pins on top of P738: `CLUB_PLAN_REFS` 962 to 964, venue people tick 283,624 and `rt.started` 1,335,600.
+  `small.raw` is byte-identical (the small case's directory fits one batch, so the seed is done at the start).
