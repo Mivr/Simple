@@ -40,6 +40,9 @@ P751 notes, and are not re-pinned.
 - The hourly refresh while the keys are valid sends exactly the fetches it sends today (same count and seconds over a
   scripted day).
 - The feedback `get` and `list` kits pass without new accepted entries.
+- `//tools/loggen:loggen_smoke_new_test` (the fourth target, lead ruling CU13): the smoke transcript
+  (`tools/loggen/tests/data/smoke.transcript`) is byte-identical to the old one. Before P767 steps 17-31 get "cannot
+  check sign-ins right now", which shifts the later R-numbers (4,167 bytes instead of 4,942).
 
 ## Where
 
@@ -80,6 +83,8 @@ restart the file holds one `http.received`), `signin_fetch_stored` `the_hold_set
 ### Results on the switch-trial cases
 
 - `new_access` `scripted_answers_reach_the_key_fetch` passes again (it failed on 13117472).
+- `loggen_smoke_new` passes, byte-identical, in release and san (it fails on 13117472 without P767): its early
+  sign-ins come while the start's fetch is in flight, so option (a) covers it.
 - The feedback kits still fail: `get` 3 cases, `list` 3 cases, the same counts as on 13117472. Every failing step is
   the refusal "the server cannot check sign-ins right now" (`no_keys` or `kid_unknown`) with **no fetch in flight**
   when the call was framed: a fetch in flight would have held it, since these runs send one call at a time and the
