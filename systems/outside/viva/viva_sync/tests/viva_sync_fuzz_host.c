@@ -25,6 +25,8 @@ static outside_venue_venue worlds_venue[HOST_WORLDS];
 static host_output outputs[HOST_OUTPUTS];
 static viva_sync_world reads;
 static uint32_t output_count;
+static clock_wake wakes[HOST_OUTPUTS];
+static uint32_t wake_count;
 static uint32_t world;
 static bool worlds_built;
 
@@ -102,10 +104,41 @@ static void host_commit(ev_out *out) {
     output_count++;
 }
 
+static _Alignas(16) unsigned char host_room[VIVA_SYNC_SCRATCH_BYTES];
+
 static void *host_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = 0;
-    return NULL;
+    *bytes = sizeof host_room;
+    return host_room;
+}
+
+static void number_outputs(const fuzz_record *record) {
+    for (uint32_t index = 0; index < output_count; index++) {
+        outputs[index].head.seq = record->seq + 1u + index;
+        outputs[index].head.cause = record->seq;
+        outputs[index].head.time_us = record->time_us;
+    }
+}
+
+static void split_wakes(void) {
+    uint32_t kept = 0;
+    wake_count = 0;
+    for (uint32_t index = 0; index < output_count; index++) {
+        if (outputs[index].head.kind != VIVA_CLOCK_WAKE) {
+            if (kept != index) outputs[kept] = outputs[index];
+            kept++;
+            continue;
+        }
+        need(outputs[index].head.len == sizeof(clock_wake));
+        memcpy(&wakes[wake_count], outputs[index].payload, sizeof(clock_wake));
+        wake_count++;
+    }
+    output_count = kept;
+}
+
+uint32_t fuzz_wakes(clock_wake *first) {
+    if (wake_count > 0) *first = wakes[0];
+    return wake_count;
 }
 
 static const ev_handler *handler_of(uint16_t kind) {
@@ -130,15 +163,13 @@ bool fuzz_host_deliver(const viva_sync_sync *sync, uint16_t kind, const fuzz_rec
     host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
+    wake_count = 0;
     need(row != NULL);
     if (!accepted(row, record, stored)) return false;
     row->handle(&view, &head, record->payload, &turn.out);
     need(!turn.reserved);
-    for (uint32_t index = 0; index < output_count; index++) {
-        outputs[index].head.seq = record->seq + 1u + index;
-        outputs[index].head.cause = record->seq;
-        outputs[index].head.time_us = record->time_us;
-    }
+    split_wakes();
+    number_outputs(record);
     return true;
 }
 

@@ -9,7 +9,7 @@ static void give_up(const viva_sync_sync *sync, ev_out *out) {
     ended.operation = sync->operation;
     ended.note = VIVA_NOTE_GIVEN_UP;
     ended.outcome = OUTCALL_OUTCOME_TIMEOUT;
-    (void)viva_sync_emit_ended(out, &ended);
+    if (viva_sync_emit_ended(out, &ended)) viva_sync_after_ended(out, &ended);
 }
 
 static void ask(const viva_started *started, ev_out *out) {
@@ -22,10 +22,11 @@ static void ask(const viva_started *started, ev_out *out) {
     want.attempts_max = VIVA_SYNC_ATTEMPTS;
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!viva_sync_emit_started(out, started)) return;
+    viva_sync_after_started(out, started);
     (void)viva_sync_emit_want(out, &want);
 }
 
-void viva_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+void viva_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const viva_sync_sync *sync = viva_sync_read_sync(view);
     viva_sync_world world = {.money = viva_sync_read_money(view), .venue = viva_sync_read_venue(view)};
     viva_sync_clock clock = {.now_utc = viva_sync_seconds(head->time_us), .step_s = viva_sync_step_of(event->missed)};

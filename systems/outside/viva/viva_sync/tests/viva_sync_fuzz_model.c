@@ -36,6 +36,17 @@ static bool tick_holds(const viva_sync_sync *before, const viva_sync_sync *after
         expected.failing_age_s = UINT32_MAX - before->failing_age_s < step ? UINT32_MAX : before->failing_age_s + step;
     }
     expected.fresh = 0;
+    expected.wake_s = 0;
+    return same(after);
+}
+
+static bool wake_holds(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    clock_wake wake;
+    uint32_t asked;
+    memcpy(&wake, payload, sizeof wake);
+    asked = wake.after_s == 0 ? 1u : wake.after_s;
+    expected = *before;
+    if (before->wake_s == 0 || asked < before->wake_s) expected.wake_s = asked;
     return same(after);
 }
 
@@ -126,6 +137,7 @@ static bool again_holds(const viva_sync_sync *before, const viva_sync_sync *afte
 bool fuzz_fold_holds(const viva_sync_sync *before, const viva_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
     if (entry == &clock_tick_entry) return tick_holds(before, after, record->payload);
+    if (entry == &clock_wake_entry) return wake_holds(before, after, record->payload);
     if (entry == &ev_rt_started_entry) return restart_holds(before, after);
     if (entry == &sync_run_wanted_entry) return wanted_holds(before, after, record->payload);
     if (entry == &outcall_done_entry) return done_fold_holds(before, after, record->payload);

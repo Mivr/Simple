@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -38,10 +39,12 @@ static void t_starts_empty(ctest_t *test) {
     CHECK(test, viva_sync_bench_reset());
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
     CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
-    CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
+    CHECK_EQ_MEM(test, state(), offsetof(viva_sync_sync, wake_s), &empty, offsetof(viva_sync_sync, wake_s));
+    CHECK(test, state()->wake_s > 0);
     CHECK(test, viva_sync_bench_quiet() && bench_run_wanted(SYNC_ADAPTER_VIVA));
     CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);
-    CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
+    CHECK_EQ_MEM(test, state(), offsetof(viva_sync_sync, wake_s), &empty, offsetof(viva_sync_sync, wake_s));
+    CHECK(test, state()->wake_s > 0);
 }
 
 static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {
