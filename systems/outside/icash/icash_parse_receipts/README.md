@@ -37,6 +37,7 @@ answer to a go never kept (T672c's operations among them) and an answer after a 
 | driver outcome not `ANSWERED` | mapped as in T672c: `UNREACHABLE`/`TLS` → `UNREACHABLE`, `TIMEOUT`, `TOO_LARGE`/`NO_ROOM` → `TOO_LARGE`, `BAD_ANSWER`, `NO_SECRET` → `NOT_CONFIGURED`, `BUSY` → `LIMITED`, `AGAIN` and anything above 9 → `UNKNOWN` (T3) |
 | status other than 200 | `HTTP_ERROR`: 429 `LIMITED`, 401 and 403 `UNAUTHORIZED`, else `BAD_ANSWER` |
 | status 0 in the body | `SESSION_LOST` `REFUSED`, `ACCESS_DENIED` and `BAD_SIGNATURE` `UNAUTHORIZED`, else `API_ERROR` `REFUSED` (the old message classes) |
+| status 0 with `error_message` exactly `Wrong value for OperationID`, `get-operation` only | the receipt does not exist (any more): `DATA` `OK` with `skipped` 1, `status` 0 and nothing issued, as an answer without the receipt's row, so `icash_sync` settles it at once with no fail back-off (ruling CW6); for every other operation it stays `API_ERROR` `REFUSED` |
 | `RECEIPT` | the old `icash_parse_receipt`: one `money.sales_put_receipt` when the receipt is the asked id and usable, else `DATA` with `skipped` 1 |
 | `COMPLETED`, `OPEN`, `DELETED` | the page (below): `DATA` `OK` when the walk ends, `MALFORMED` `BAD_ANSWER` when it cannot |
 

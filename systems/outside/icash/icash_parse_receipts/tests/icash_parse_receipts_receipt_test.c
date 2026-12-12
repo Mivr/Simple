@@ -284,6 +284,31 @@ static void t_a_long_unknown_string_is_validated_and_ignored(ctest_t *test) {
     CHECK(test, put_as(&spec, &expected));
 }
 
+static const char unknown_id[] = "{'nonce':'1797089162','status':0,'error_message':'Wrong value for OperationID'}";
+
+static bench_parsed fetched_raw(uint16_t operation, const char *body) {
+    icash_arg arg = receipts_bench_arg();
+    arg.item_id = 614;
+    return receipts_bench_parse(operation, &arg, body);
+}
+
+static void t_an_unknown_operation_id_is_an_absent_receipt(ctest_t *test) {
+    bench_parsed parsed = fetched_raw(ICASH_OP_RECEIPT, unknown_id);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_OK);
+    CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_DATA);
+    CHECK_EQ_U64(test, parsed.done.skipped, 1);
+    CHECK_EQ_U64(test, parsed.done.status, 0);
+    CHECK_EQ_U64(test, parsed.done.put, 0);
+    CHECK_EQ_U64(test, parsed.commands, 0);
+    parsed = fetched_raw(ICASH_OP_DELETED, unknown_id);
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
+    CHECK_EQ_U64(test, parsed.done.answer, ICASH_ANSWER_API_ERROR);
+    parsed = fetched_raw(ICASH_OP_RECEIPT, "{'status':0,'error_message':'Wrong value for OperationIDs'}");
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
+    parsed = fetched_raw(ICASH_OP_RECEIPT, "{'status':0,'error_message':'Wrong value for WareHouseID'}");
+    CHECK_EQ_U64(test, parsed.outcome, OUTCALL_OUTCOME_REFUSED);
+}
+
 CTEST_SUITE("icash_parse_receipts_receipt",
             {"cash_and_card_come_from_the_pay_type_mapping", t_cash_and_card_come_from_the_pay_type_mapping},
             {"registers_map_and_a_null_register_is_other", t_registers_map_and_a_null_register_is_other},
@@ -301,4 +326,5 @@ CTEST_SUITE("icash_parse_receipts_receipt",
             {"the_skipped_and_the_repeated_local_hour", t_the_skipped_and_the_repeated_local_hour},
             {"another_id_or_a_data_that_is_no_object_is_skipped", t_another_id_or_a_data_that_is_no_object_is_skipped},
             {"bad_payments_or_repeated_fields_skip_the_receipt", t_bad_payments_or_repeated_fields_skip_the_receipt},
-            {"a_long_unknown_string_is_validated_and_ignored", t_a_long_unknown_string_is_validated_and_ignored})
+            {"a_long_unknown_string_is_validated_and_ignored", t_a_long_unknown_string_is_validated_and_ignored},
+            {"an_unknown_operation_id_is_an_absent_receipt", t_an_unknown_operation_id_is_an_absent_receipt})

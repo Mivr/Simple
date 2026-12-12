@@ -124,7 +124,7 @@ static void t_sort_refused_only_for_items(ctest_t *test) {
     const uint8_t refused = OUTCALL_OUTCOME_REFUSED;
     CHECK(test, judged(ICASH_OP_OPEN, "{'status':0,'error_message':'sort must be in list: OperationID'}", refused,
                        ICASH_ANSWER_API_ERROR));
-    CHECK(test, judged(ICASH_OP_RECEIPT, "{'status':0,'error_message':'Wrong value for OperationID'}", refused,
+    CHECK(test, judged(ICASH_OP_DELETED, "{'status':0,'error_message':'Wrong value for OperationID'}", refused,
                        ICASH_ANSWER_API_ERROR));
     CHECK(test, judged(ICASH_OP_COMPLETED, "{'status':0}", refused, ICASH_ANSWER_API_ERROR));
 }
