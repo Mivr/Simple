@@ -28,7 +28,8 @@ enum { SIGNIN_STORE_BYTES = 2904, SIGNIN_STORE_RESERVED_BYTES = 1, SIGNIN_STORE_
 enum { SIGNIN_LIMITER_BYTES = 24, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
 enum { SIGNIN_KEYS_MAX_AGE_S = 86400 };
 
-enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 11, SIGNIN_PACE_MARK_RESERVED_BYTES = 5 };
+enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 3, SIGNIN_PACE_MARK_RESERVED_BYTES = 1,
+       SIGNIN_PACE_OK_RESERVED_BYTES = 4 };
 
 typedef struct signin_issuer {
     uint16_t host_bytes;
@@ -82,6 +83,7 @@ typedef struct signin_pace {
     uint8_t ok_fresh;
     uint8_t failure_fresh;
     uint8_t mark_reserved[SIGNIN_PACE_MARK_RESERVED_BYTES];
+    uint32_t start_s;
     uint32_t last_call;
     uint32_t in_flight;
     uint32_t fetches;
@@ -98,6 +100,8 @@ typedef struct signin_pace {
     uint8_t reserved[SIGNIN_PACE_RESERVED_BYTES];
     char issuer[SIGNIN_HOST_MAX];
     uint8_t issuer_pad[SIGNIN_PACE_PAD_BYTES];
+    uint32_t ok_s;
+    uint8_t ok_reserved[SIGNIN_PACE_OK_RESERVED_BYTES];
     uint64_t go_seq;
 } signin_pace;
 
@@ -157,6 +161,7 @@ _Static_assert(offsetof(signin_pace, start_fresh) == 16, "signin_pace.start_fres
 _Static_assert(offsetof(signin_pace, ok_fresh) == 17, "signin_pace.ok_fresh is at 17");
 _Static_assert(offsetof(signin_pace, failure_fresh) == 18, "signin_pace.failure_fresh is at 18");
 _Static_assert(offsetof(signin_pace, mark_reserved) == 19, "signin_pace.mark_reserved is at 19");
+_Static_assert(offsetof(signin_pace, start_s) == 20, "signin_pace.start_s is at 20");
 _Static_assert(offsetof(signin_pace, last_call) == 24, "signin_pace.last_call is at 24");
 _Static_assert(offsetof(signin_pace, in_flight) == 28, "signin_pace.in_flight is at 28");
 _Static_assert(offsetof(signin_pace, fetches) == 32, "signin_pace.fetches is at 32");
@@ -173,6 +178,8 @@ _Static_assert(offsetof(signin_pace, n_skipped) == 53, "signin_pace.n_skipped is
 _Static_assert(offsetof(signin_pace, reserved) == 54, "signin_pace.reserved is at 54");
 _Static_assert(offsetof(signin_pace, issuer) == 56, "signin_pace.issuer is at 56");
 _Static_assert(offsetof(signin_pace, issuer_pad) == 309, "signin_pace.issuer_pad is at 309");
+_Static_assert(offsetof(signin_pace, ok_s) == 312, "signin_pace.ok_s is at 312");
+_Static_assert(offsetof(signin_pace, ok_reserved) == 316, "signin_pace.ok_reserved is at 316");
 _Static_assert(offsetof(signin_pace, go_seq) == 320, "signin_pace.go_seq is at 320");
 
 _Static_assert(sizeof(signin_limiter) == SIGNIN_LIMITER_BYTES, "signin_limiter is 24 bytes");

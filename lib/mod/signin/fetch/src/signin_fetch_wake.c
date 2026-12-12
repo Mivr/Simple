@@ -12,8 +12,7 @@ const clockwake_probe fetch_clock_probe = {
 clockwake_need fetch_need_view(const ev_view *view, int64_t time_us) {
     const signin_pace *pace = fetch_read_pace(view);
     clockwake_need none = {.seconds = 0, .data_time = false};
-    (void)time_us;
-    return pace == NULL ? none : fetch_need(pace);
+    return pace == NULL ? none : fetch_need_at(pace, time_us);
 }
 
 static signin_fetch_after *after_room(ev_out *out) {
@@ -60,7 +59,7 @@ static void post_step(const ev_view *view, ev_out *out) {
     clockwake_need keys = {.seconds = 1, .data_time = false};
     clockwake_need need;
     if (before == NULL || after == NULL) return;
-    need = fetch_need(&after->pace);
+    need = fetch_need_at(&after->pace, after->head.time_us);
     if (after->gave_keys != 0u) need = clockwake_least(need, keys);
     (void)clockwake_after_step(out, FETCH_SLOT_WAKE, need, before->wake_s);
 }
@@ -119,5 +118,5 @@ void fetch_on_started(const ev_view *view, const ev_head *head, const ev_started
     signin_fetch_after *after = begin(view, head, out);
     if (after == NULL) return;
     fetch_pace_on_started(&after->pace, head, event);
-    (void)clockwake_after_start(out, FETCH_SLOT_WAKE, fetch_need(&after->pace));
+    (void)clockwake_after_start(out, FETCH_SLOT_WAKE, fetch_need_at(&after->pace, head->time_us));
 }

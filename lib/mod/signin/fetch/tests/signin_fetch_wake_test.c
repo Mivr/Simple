@@ -40,6 +40,15 @@ static void t_an_answer_marks_its_ages_and_posts_1(ctest_t *test) {
     CHECK(test, has_wake(SIGNIN_PACE_PERIOD_S, 0));
 }
 
+static void t_the_need_between_ticks_counts_from_the_answer_time(ctest_t *test) {
+    CHECK(test, answered());
+    CHECK_EQ_I64(test, signin_fetch_bench_tick(0), EVTEST_OK);
+    signin_fetch_bench_pass(SIGNIN_PACE_PERIOD_S - 10u);
+    CHECK_EQ_U64(test, need_now(), SIGNIN_PACE_PERIOD_S);
+    CHECK_EQ_U64(test, fetch_need_at(signin_fetch_bench_pace(), signin_fetch_bench_now()).seconds, 10u);
+    CHECK_EQ_U64(test, fetch_need_at(signin_fetch_bench_pace(), INT64_MIN).seconds, SIGNIN_PACE_PERIOD_S);
+}
+
 static void t_fetch_now_posts_1(ctest_t *test) {
     CHECK(test, answered());
     CHECK_EQ_I64(test, signin_fetch_bench_tick(0), EVTEST_OK);
@@ -69,5 +78,7 @@ static void t_started_posts_need(ctest_t *test) {
 }
 
 CTEST_SUITE("signin_fetch_wake", {"an_answer_marks_its_ages_and_posts_1", t_an_answer_marks_its_ages_and_posts_1},
-            {"fetch_now_posts_1", t_fetch_now_posts_1}, {"in_flight_posts_nothing", t_in_flight_posts_nothing},
+            {"fetch_now_posts_1", t_fetch_now_posts_1},
+            {"the_need_between_ticks_counts_from_the_answer_time", t_the_need_between_ticks_counts_from_the_answer_time},
+            {"in_flight_posts_nothing", t_in_flight_posts_nothing},
             {"started_posts_need", t_started_posts_need})

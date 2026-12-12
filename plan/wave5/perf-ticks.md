@@ -60,7 +60,7 @@ only by holds. The driver cannot grow, fill or leak: a stale due costs at most o
 
 | # | Rule |
 |---|---|
-| M1 | Counts and ages stay as merged. Every expiry test is level-triggered (`mcpserve_calls.c:26`, `reply_calls.c:23`, `declare_send.c:45`, `outcall_rules.c:100`, `d1_sync_count.c:40`; third review: all tick handlers), so a refused tick loses no action |
+| M1 | Counts and ages stay as merged. Every expiry test is level-triggered (`mcpserve_calls.c:26`, `reply_calls.c:23`, `declare_send.c:45`, `outcall_rules.c:100`, `d1_sync_count.c:40`; third review: all tick handlers), so a refused tick loses no action. Amended (ruling CT3, P751): any time or age test outside a tick handler computes from head time, never from a tick-counted age; the module stores the reference time it needs |
 | M2 | `need_s(state, reads, time_known)` (BL9): the seconds until the module's handler would next act, mirroring its gates (5.1). A tick handler posts `{need after this step, from_s = at_s}`, computed with the functions the fold applies (host D18) and what the step emits |
 | M3 | BL2: a step after which any `fresh` mark is held posts 1, tick steps included (`outcall_fold.c:48` marks a `go` emitted only in tick steps). BJ5: every count or age set outside a tick step has a mark, **except `signin`'s key age** (BL10: it keeps its fail-closed overcount, 8) |
 | M4 | Continuations (unsent rows, a walk, a raise owed, a refused record to answer, a ready want) give 1 |

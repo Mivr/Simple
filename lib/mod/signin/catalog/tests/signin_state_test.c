@@ -49,6 +49,7 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, ok_fresh), 17);
     CHECK_EQ_U64(test, offsetof(signin_pace, failure_fresh), 18);
     CHECK_EQ_U64(test, offsetof(signin_pace, mark_reserved), 19);
+    CHECK_EQ_U64(test, offsetof(signin_pace, start_s), 20);
     CHECK_EQ_U64(test, offsetof(signin_pace, last_call), 24);
     CHECK_EQ_U64(test, offsetof(signin_pace, in_flight), 28);
     CHECK_EQ_U64(test, offsetof(signin_pace, fetches), 32);
@@ -62,15 +63,21 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, reason), 51);
     CHECK_EQ_U64(test, offsetof(signin_pace, n_keys), 52);
     CHECK_EQ_U64(test, offsetof(signin_pace, n_skipped), 53);
+}
+
+static void t_pace_tail_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, reserved), 54);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer), 56);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer_pad), 309);
+    CHECK_EQ_U64(test, offsetof(signin_pace, ok_s), 312);
+    CHECK_EQ_U64(test, offsetof(signin_pace, ok_reserved), 316);
     CHECK_EQ_U64(test, offsetof(signin_pace, go_seq), 320);
 }
 
 static void t_pace_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = 9 * sizeof(uint32_t) + 2 * sizeof(uint64_t) + 2 * sizeof(uint16_t) + 6 * sizeof(uint8_t);
-    sum += SIGNIN_PACE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_PACE_PAD_BYTES;
+    size_t sum = 11 * sizeof(uint32_t) + sizeof(uint64_t) + 2 * sizeof(uint16_t) + 9 * sizeof(uint8_t);
+    sum += SIGNIN_PACE_MARK_RESERVED_BYTES + SIGNIN_PACE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_PACE_PAD_BYTES;
+    sum += SIGNIN_PACE_OK_RESERVED_BYTES;
     CHECK_EQ_U64(test, sum, sizeof(signin_pace));
 }
 
@@ -117,6 +124,7 @@ CTEST_SUITE("signin_state",
             {"store_holds_a_keyset_store_of_four_key_records", t_store_holds_a_keyset_store_of_four_key_records},
             {"zeroed_store_is_the_empty_state", t_zeroed_store_is_the_empty_state},
             {"pace_size_and_offsets_equal_the_plan", t_pace_size_and_offsets_equal_the_plan},
+            {"pace_tail_offsets_equal_the_plan", t_pace_tail_offsets_equal_the_plan},
             {"pace_fills_its_size_with_no_implicit_padding", t_pace_fills_its_size_with_no_implicit_padding},
             {"store_fills_its_size_with_no_implicit_padding", t_store_fills_its_size_with_no_implicit_padding},
             {"limiter_size_and_offsets_equal_the_plan", t_limiter_size_and_offsets_equal_the_plan},

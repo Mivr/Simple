@@ -39,8 +39,8 @@ the start step does. A want still queued at a restart goes after it (W2), and th
 | `outcall.go` | service 1, call in flight | `outcall.request` | `go_seq` = the go's `seq` (same condition) |
 | `outcall.answered` | a call in flight, `go_seq` not 0 and equal to the answer's | `outcall.result`; on `OK` also `signin.keys_fetched` | none |
 | `outcall.done` | service 1, call in flight | `signin.fetch_status {ended}` | none |
-| `signin.fetch_status {started}` | (own record) | | `last_call` = `in_flight` = call, `reason`, `start_age_s` 0, `asked` 0, `go_seq` 0 |
-| `signin.fetch_status {ended}` | (own record) call in flight | | `in_flight` 0, `go_seq` 0, `fetches` + 1; `OK`: `ok_age_s` 0, `failures` 0, `n_keys`, `n_skipped`; else `failure_age_s` 0, `last_outcome`, `last_http_status`, `retry_after_s`, `failures` + 1 (at most 255), `failed_fetches` + 1 |
+| `signin.fetch_status {started}` | (own record) | | `last_call` = `in_flight` = call, `reason`, `start_age_s` 0, `start_s` the step's wall second (0 unknown), `asked` 0, `go_seq` 0 |
+| `signin.fetch_status {ended}` | (own record) call in flight | | `in_flight` 0, `go_seq` 0, `fetches` + 1; `OK`: `ok_age_s` 0, `ok_s` the step's wall second (0 unknown), `failures` 0, `n_keys`, `n_skipped`; else `failure_age_s` 0, `last_outcome`, `last_http_status`, `retry_after_s`, `failures` + 1 (at most 255), `failed_fetches` + 1 |
 | `rt.started` | | nothing | `go_seq` 0, `asked` 0 |
 
 "Issuer known" is a held issuer of 1 to 253 bytes that `keyset_issuer_host` accepts. "In flight" is `in_flight`
@@ -57,9 +57,12 @@ the first, at most 900; `wait` is 0 without failures, else `max(backoff, min(ret
   failures, `start_age_s` at least `wait`. The tick handler judges the ages the tick's own fold leaves (the same
   function), so a fetch is due in the tick that brings its age to the mark.
 - A token-triggered fetch may start when nothing was ever started (`last_call` 0, today's `started_utc == 0`) or when
-  `start_age_s` is at least `max(60, wait)`.
+  `start_age_s` is at least `max(60, wait)`. That handler runs outside a tick step, where the counted ages stand still between
+  the asked clock's ticks, so it judges the ages at the step's time (ruling CT3, M1 amended): an age is the larger of
+  the counted age and the wall seconds since `start_s` or `ok_s`, less the one second a mark would not count (`ok`
+  always, a start of reason 2, 3 or 4). An unknown time on either side leaves the counted age.
 
-No stamp is compared: a wall clock set back or forward neither blocks nor hurries a fetch, a tick of unknown time
+No stamp is compared in a tick step, and a wall clock set back never shortens an age: a tick of unknown time
 counts like any other, and the first tick after a long stall carries the missed seconds and makes every wait due.
 
 ## The wake (P751, `plan/wave5/perf-ticks.md`)
@@ -74,10 +77,11 @@ copy (`src/signin_fetch_need.c`):
 | a fetch in flight, or no issuer known | none |
 | `asked`, or an age set outside a tick step and not yet counted (a mark) | 1 |
 | no failures, never fetched | 1 |
-| no failures | 3,600 minus `ok_age_s`, at least 1 |
-| failures | `wait` minus `start_age_s`, at least 1 |
+| no failures | 3,600 minus the ok age, at least 1 |
+| failures | `wait` minus the start age, at least 1 |
 
-The tick handler posts the need from the tick's `at_s` and the start handler after the start; the others post under
+The ages are the counted ones in the tick handler and the ages at the step's time in every other handler and in
+the probe (`fetch_need_at`; CT3). The tick handler posts the need from the tick's `at_s` and the start handler after the start; the others post under
 M9: 1 (or the need when the input's time is known) only when the need is below the held `wake_s` or none is held. A
 step that gives keys also asks for 1, so `signin.check` takes them at the next tick. Marks (`start_fresh`, `ok_fresh`,
 `failure_fresh`) are set when a start of reason 2, 3 or 4 or an end folds; the next tick clears them and does not age
@@ -148,14 +152,14 @@ three modules' needs (`posters` 3).
 | File | What it proves |
 |---|---|
 | `signin_fetch_flow_test.c` | `starts_a_fetch_after_every_start`, the request and the want, a document filling `signin.keys`, `no_time_in_any_payload` |
-| `signin_fetch_pace_test.c` | every case of `keysync_pace_test.c` on ages: `backoff_doubles_to_900`, `retry_after_capped_at_3600`, due after an hour, asked, the one-minute trigger, `keys_wanted_spaced_one_a_minute`, `fetch_now_starts_at_the_next_tick`, no issuer |
+| `signin_fetch_pace_test.c` | every case of `keysync_pace_test.c` on ages: `backoff_doubles_to_900`, `retry_after_capped_at_3600`, due after an hour, asked, the one-minute trigger, `keys_wanted_spaced_one_a_minute`, `a_trigger_counts_the_seconds_that_passed_without_ticks` (CT3), `fetch_now_starts_at_the_next_tick`, no issuer |
 | `signin_fetch_react_test.c` | `keysync_react_test.c`'s state and input table, the order of the start's records, call numbers, the ended record, a success |
 | `signin_fetch_answer_test.c` | every response row of `keywire`'s `parse_test.c` with its outcome, the driver outcomes, `Retry-After`, a body over 65,536 bytes, `body_from_a_blob`, a blob not held |
 | `signin_fetch_keys_test.c` | `refuses_keys_not_whole_records`, only the records read, `a_failed_fetch_keeps_the_keys`, `a_withdrawn_key_is_dropped` |
 | `signin_fetch_wait_test.c` | `a_wait_open_at_a_restart_is_settled`, `a_call_in_flight_at_a_restart_ends_on_its_unknown_done`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, T4's two, T3's `an_outcome_it_does_not_know_ends_the_fetch`, `a_refused_step_leaves_the_conversation_open`, a refused start step |
 | `signin_fetch_clock_test.c` | the three clock tests of 6.7, `a_tick_of_unknown_time_still_counts`, saturation |
 | `signin_fetch_stored_test.c` | ruling T1: stored extreme statuses, issuers, gos, answers and phases; a stored start over an open fetch drops the old go |
-| `signin_fetch_wake_test.c` | `an_answer_marks_its_ages_and_posts_1`, `fetch_now_posts_1`, `in_flight_posts_nothing`, `started_posts_need` |
+| `signin_fetch_wake_test.c` | `an_answer_marks_its_ages_and_posts_1`, `fetch_now_posts_1`, `the_need_between_ticks_counts_from_the_answer_time` (CT3), `in_flight_posts_nothing`, `started_posts_need` |
 | `signin_fetch_answer_fuzz.c` | stored `signin.fetch_status`, `signin.issuer`, `outcall.go`, `clock.tick` and `signin.fetch_now` records with extreme values folded first; then ticks of any time and `missed`, issuers, tokens, answers (documents good, bad and damaged, any status, driver outcome and go), restarts, dones and gos with out-of-range fixed parts; every step must pass the engine's checks and the kit's wake judge (a raw fold, a delivery and a refused step fold a wake of 1 behind them, D5), and the pace, the fetch's one start and one end per step, every stored status fold (only an own start or end changes the pace, and both clear `go_seq`), the one result per awaited answer and every keys part are checked |
 
 `keysync_pace_test.c`'s `make_wanted` and `status` cases have no counterpart: the command is gone and Outside's

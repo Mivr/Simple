@@ -2008,3 +2008,14 @@ CT2 `hostsim_settle` (the asked-mode settle) lets simulated time move by the loo
 a driver's timer (a held tick's next second, a retry) is honoured as a real host would, instead of turning in place
 until `HOSTSIM_STUCK`. While the host is calm time moves only to a binding due by the next second, as before. A bug
 fix: a held tick under low space never went in during a settle.
+
+CT3 M1 amended (`perf-ticks.md`): any time or age test outside a tick handler computes from head time (the step's
+`time_us`), never from a tick-counted age, because under the asked clock a counted age stands still between ticks
+(a tick's `missed` brings it up to date, so tick handlers may keep counted ages). A module stores the reference time
+it needs. First case, `signin.fetch` (found by the switch trial's `new_access` parity case: an unknown key after a
+long quiet stretch did not refetch): the pace keeps `start_s` and `ok_s` (wall seconds of the opening and of the good
+closing step, in former reserved and pad bytes, so `signin.pace` stays 328 bytes) and the token trigger, the
+post-step need and the probe judge the larger of the counted age and the wall seconds since, less the second a mark
+would not count; an unknown time leaves the counted age. sint2 surveyed every other module (P751): one more hit, the
+`signin` key age read by the edge token check (CS2); outcall, declare, mcpserve, mcpserve.reply, people, resv, shifts,
+labourwatch, payreq, monthcheck, monthchange, invoices.watch and the d1, icash and viva modules are clean.

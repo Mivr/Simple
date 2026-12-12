@@ -36,13 +36,42 @@ bool signin_pace_due(const signin_pace *pace, const signin_pace_ages *ages) {
     return ages->start_age_s >= signin_pace_wait_s(pace);
 }
 
-bool signin_pace_may_trigger(const signin_pace *pace) {
-    return pace->last_call == 0u || pace->start_age_s >= larger(SIGNIN_PACE_TRIGGER_GAP_S, signin_pace_wait_s(pace));
+bool signin_pace_may_trigger(const signin_pace *pace, const signin_pace_ages *ages) {
+    return pace->last_call == 0u || ages->start_age_s >= larger(SIGNIN_PACE_TRIGGER_GAP_S, signin_pace_wait_s(pace));
+}
+
+static uint32_t clamped(uint64_t value) {
+    return value >= UINT32_MAX ? UINT32_MAX : (uint32_t)value;
+}
+
+uint32_t signin_pace_second_of(int64_t time_us) {
+    if (time_us <= 0) return 0;
+    return clamped((uint64_t)time_us / SIGNIN_PACE_US_PER_S);
+}
+
+static uint32_t since(uint32_t from_s, uint32_t lag_s, uint32_t counted, uint32_t now_s) {
+    if (from_s == 0u || now_s <= from_s || now_s - from_s <= lag_s) return counted;
+    return larger(counted, now_s - from_s - lag_s);
+}
+
+static uint32_t start_lag(const signin_pace *pace) {
+    return pace->reason != SIGNIN_SCHEDULE && pace->reason != SIGNIN_MANUAL ? 1u : 0u;
+}
+
+signin_pace_ages signin_pace_counted(const signin_pace *pace) {
+    signin_pace_ages ages = {.start_age_s = pace->start_age_s, .ok_age_s = pace->ok_age_s};
+    return ages;
+}
+
+signin_pace_ages signin_pace_ages_at(const signin_pace *pace, int64_t time_us) {
+    uint32_t now_s = signin_pace_second_of(time_us);
+    signin_pace_ages ages = {.start_age_s = since(pace->start_s, start_lag(pace), pace->start_age_s, now_s),
+                             .ok_age_s = since(pace->ok_s, 1u, pace->ok_age_s, now_s)};
+    return ages;
 }
 
 uint32_t signin_pace_age_after(uint32_t age_s, uint32_t missed) {
-    uint64_t aged = (uint64_t)age_s + missed + 1u;
-    return aged >= UINT32_MAX ? UINT32_MAX : (uint32_t)aged;
+    return clamped((uint64_t)age_s + missed + 1u);
 }
 
 static uint32_t marked_after(uint32_t age_s, uint8_t fresh, uint32_t missed) {

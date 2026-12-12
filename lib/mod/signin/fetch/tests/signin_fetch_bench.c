@@ -181,6 +181,10 @@ int64_t signin_fetch_bench_now(void) {
     return bench_clock;
 }
 
+void signin_fetch_bench_pass(uint32_t seconds) {
+    bench_clock += (int64_t)seconds * SIGNIN_FETCH_BENCH_SECOND;
+}
+
 void signin_fetch_bench_refuse(bool wanted) {
     refusing = wanted;
 }

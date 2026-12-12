@@ -45,10 +45,11 @@ void fetch_issuer_decide(const ev_view *view, const ev_head *head, const signin_
 
 void fetch_wanted_decide(const ev_view *view, const ev_head *head, const signin_keys_wanted *event, ev_out *out) {
     const signin_pace *pace = fetch_read_pace(view);
-    (void)head;
+    signin_pace_ages ages;
     if (event->reason != SIGNIN_UNKNOWN_KEY && event->reason != SIGNIN_NO_KEYS) return;
     if (pace == NULL || pace->in_flight != 0u || !signin_pace_issuer_known(pace)) return;
-    if (signin_pace_may_trigger(pace)) start(pace, event->reason, out);
+    ages = signin_pace_ages_at(pace, head->time_us);
+    if (signin_pace_may_trigger(pace, &ages)) start(pace, event->reason, out);
 }
 
 static void put_part(unsigned char **place, core_str_t part) {

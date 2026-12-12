@@ -24,7 +24,8 @@ enum {
     SIGNIN_PACE_PERIOD_S = 3600,
     SIGNIN_PACE_TRIGGER_GAP_S = 60,
     SIGNIN_PACE_BACKOFF_FIRST_S = 60,
-    SIGNIN_PACE_BACKOFF_MAX_S = 900
+    SIGNIN_PACE_BACKOFF_MAX_S = 900,
+    SIGNIN_PACE_US_PER_S = 1000000
 };
 
 enum {
@@ -73,6 +74,7 @@ extern const ev_module fetch_module;
 extern const clockwake_probe fetch_clock_probe;
 
 clockwake_need fetch_need(const signin_pace *pace);
+clockwake_need fetch_need_at(const signin_pace *pace, int64_t time_us);
 clockwake_need fetch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

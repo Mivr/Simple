@@ -19,7 +19,8 @@ void fetch_pace_on_fetch_now(signin_pace *state, const ev_head *head, const sign
     state->asked = 1;
 }
 
-static void opened(signin_pace *state, const signin_fetch_status *event) {
+static void opened(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
+    state->start_s = signin_pace_second_of(head->time_us);
     state->last_call = event->call;
     state->in_flight = event->call;
     state->reason = event->reason;
@@ -33,7 +34,8 @@ static void count_up(uint32_t *counter) {
     if (*counter < UINT32_MAX) (*counter)++;
 }
 
-static void succeeded(signin_pace *state, const signin_fetch_status *event) {
+static void succeeded(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
+    state->ok_s = signin_pace_second_of(head->time_us);
     state->ok_age_s = 0;
     state->ok_fresh = 1;
     state->failures = 0;
@@ -51,18 +53,17 @@ static void failed(signin_pace *state, const signin_fetch_status *event) {
     count_up(&state->failed_fetches);
 }
 
-static void closed(signin_pace *state, const signin_fetch_status *event) {
+static void closed(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
     state->in_flight = 0;
     state->go_seq = 0;
     count_up(&state->fetches);
-    if (event->outcome == OUTCALL_OUTCOME_OK) succeeded(state, event);
+    if (event->outcome == OUTCALL_OUTCOME_OK) succeeded(state, head, event);
     else failed(state, event);
 }
 
 void fetch_pace_on_fetch_status(signin_pace *state, const ev_head *head, const signin_fetch_status *event) {
-    (void)head;
-    if (event->phase == SIGNIN_STARTED) opened(state, event);
-    else if (event->phase == SIGNIN_ENDED && signin_pace_awaits(state, event->call)) closed(state, event);
+    if (event->phase == SIGNIN_STARTED) opened(state, head, event);
+    else if (event->phase == SIGNIN_ENDED && signin_pace_awaits(state, event->call)) closed(state, head, event);
 }
 
 void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go *event) {
