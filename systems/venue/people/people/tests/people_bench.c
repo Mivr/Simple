@@ -1,5 +1,6 @@
 #include "systems/venue/people/people/tests/people_bench.h"
 
+#include <stddef.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -43,6 +44,19 @@ static const ev_instance shared[] = {
 static const ev_subsystem subsystem = {.name = "people", .catalog = &people_catalog, .instances = instances,
                                        .instance_count = 2};
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const people_seed *seed = evtest_state(bench, "people.seed", NULL);
+    evtest_need need = {.seconds = 0, .data_time = false};
+    (void)context;
+    (void)time_known;
+    if (seed != NULL && seed->done == 0u) need.seconds = 1;
+    return need;
+}
+
+static const evtest_need_config need_config = {.need = bench_need, .wake_selector = "people.seed",
+                                               .wake_offset = offsetof(people_seed, wake_s),
+                                               .tick_kind = PEOPLE_CLOCK_TICK, .wake_kind = PEOPLE_CLOCK_WAKE};
+
 static const ev_kind_ref inputs[] = {
     {PEOPLE_ADD, &people_add_entry}, {PEOPLE_UPDATE, &people_update_entry}, {PEOPLE_REMOVE, &people_remove_entry},
     {PEOPLE_CALLER_ASK, &caller_ask_entry}, {PEOPLE_CLOCK_TICK, &clock_tick_entry},
@@ -57,9 +71,10 @@ bool people_bench_open(void) {
                             .module = "people.people", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
-                               .input_count = sizeof inputs / sizeof inputs[0]};
+                               .input_count = sizeof inputs / sizeof inputs[0], .need = &need_config};
     refusing = false;
-    return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
+    if (evtest_kit_open(&kit, &config, &extra, NULL) != EVTEST_OK) return false;
+    return evtest_kit_start(&kit, 1, TIME_US) == EVTEST_OK;
 }
 
 evtest_kit *people_bench_kit(void) {

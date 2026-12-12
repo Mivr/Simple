@@ -7,6 +7,7 @@
 #include "lib/base/core/str.h"
 #include "lib/mod/caller/catalog/caller_catalog.h"
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/venue/people/catalog/people_catalog.h"
 #include "systems/venue/people/people/people.h"
@@ -56,6 +57,8 @@ void people_on_email_set(const ev_view *view, const ev_head *head, const people_
 void people_on_removed(const ev_view *view, const ev_head *head, const people_removed *event, ev_out *out);
 void people_seed_on_started(people_seed *state, const ev_head *head, const ev_started *event);
 void people_seed_on_seed_next(people_seed *state, const ev_head *head, const people_seed_next *event);
+void people_seed_on_clock_tick(people_seed *state, const ev_head *head, const clock_tick *event);
+void people_seed_on_clock_wake(people_seed *state, const ev_head *head, const clock_wake *event);
 
 core_str_t people_local_part(core_str_t email);
 bool people_same_text(core_str_t left, core_str_t right);

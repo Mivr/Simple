@@ -70,6 +70,18 @@ static void people_seed_thunk_seed_next(void *state, const ev_head *head, const 
     people_seed_on_seed_next(state, head, &event);
 }
 
+static void people_seed_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    people_seed_on_clock_tick(state, head, &event);
+}
+
+static void people_seed_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    people_seed_on_clock_wake(state, head, &event);
+}
+
 static const ev_emit people_add_emits[] = {
     {.kind = PEOPLE_ADDED, .most = 1, .entry = &people_added_entry},
     {.kind = PEOPLE_REJECTED, .most = 1, .entry = &people_rejected_entry},
@@ -99,11 +111,13 @@ static const ev_emit people_caller_ask_emits[] = {
 static const ev_emit people_started_emits[] = {
     {.kind = PEOPLE_CALLER_KNOWN, .most = PEOPLE_BATCH, .entry = &caller_known_entry},
     {.kind = PEOPLE_SEED_NEXT, .most = 1, .entry = &people_seed_next_entry},
+    {.kind = PEOPLE_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit people_clock_tick_emits[] = {
     {.kind = PEOPLE_CALLER_KNOWN, .most = PEOPLE_BATCH, .entry = &caller_known_entry},
     {.kind = PEOPLE_SEED_NEXT, .most = 1, .entry = &people_seed_next_entry},
+    {.kind = PEOPLE_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit people_added_emits[] = {
@@ -154,6 +168,10 @@ static const ev_fold people_seed_folds[] = {
      .fold = people_seed_thunk_started},
     {.kind = PEOPLE_SEED_NEXT, .least = sizeof(people_seed_next), .entry = &people_seed_next_entry,
      .fold = people_seed_thunk_seed_next},
+    {.kind = PEOPLE_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .fold = people_seed_thunk_clock_tick},
+    {.kind = PEOPLE_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = people_seed_thunk_clock_wake},
 };
 
 static const ev_selector people_selectors[] = {

@@ -20,30 +20,32 @@ static uint32_t people_batch_end(uint32_t from, uint32_t limit) {
     return limit - from > PEOPLE_BATCH ? from + PEOPLE_BATCH : limit;
 }
 
-static void people_resend(ev_out *out, const venue_people_people *people, uint32_t from) {
+static clockwake_need people_resend(ev_out *out, const venue_people_people *people, uint32_t from) {
+    clockwake_need more = {.seconds = 1, .data_time = false};
     uint32_t limit = people_limit(people);
     uint32_t end = people_batch_end(from, limit);
     people_seed_next next = {.next = end, .done = end >= limit};
     for (uint32_t index = from < limit ? from : limit; index < end; index++) {
-        if (!people_send_person(out, people, index + 1u)) return;
+        if (!people_send_person(out, people, index + 1u)) return more;
     }
-    (void)people_emit_people_seed_next(out, &next);
+    bool emitted = people_emit_people_seed_next(out, &next);
+    if (emitted && next.done != 0u) more.seconds = 0;
+    return more;
 }
 
 void people_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out) {
     const venue_people_people *people = people_read_people(view);
     (void)head;
     (void)event;
-    if (people != NULL) people_resend(out, people, 0);
+    if (people != NULL) (void)clockwake_after_start(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, 0));
 }
 
 void people_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const venue_people_people *people = people_read_people(view);
     const people_seed *seed = people_read_seed(view);
     (void)head;
-    (void)event;
     if (people == NULL || seed == NULL || seed->done != 0u) return;
-    people_resend(out, people, seed->next);
+    (void)clockwake_after_tick(out, PEOPLE_CLOCK_WAKE, people_resend(out, people, seed->next), event);
 }
 
 void people_seed_on_started(people_seed *state, const ev_head *head, const ev_started *event) {
@@ -56,4 +58,15 @@ void people_seed_on_seed_next(people_seed *state, const ev_head *head, const peo
     (void)head;
     state->next = event->next;
     state->done = event->done;
+}
+
+void people_seed_on_clock_tick(people_seed *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void people_seed_on_clock_wake(people_seed *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }

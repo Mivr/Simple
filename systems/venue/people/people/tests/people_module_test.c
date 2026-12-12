@@ -36,9 +36,11 @@ static void t_the_state_is_the_seed_alone(ctest_t *test) {
     CHECK_EQ_U64(test, people_module.selector_count, 1);
     CHECK_EQ_STR(test, people_module.selectors[0].name, "people.seed");
     CHECK_EQ_U64(test, people_module.selectors[0].bytes, PEOPLE_SEED_BYTES);
-    CHECK_EQ_U64(test, people_module.selectors[0].fold_count, 2);
+    CHECK_EQ_U64(test, people_module.selectors[0].fold_count, 4);
     CHECK_EQ_U64(test, people_module.selectors[0].folds[0].kind, EV_KIND_STARTED);
     CHECK_EQ_U64(test, people_module.selectors[0].folds[1].kind, PEOPLE_SEED_NEXT);
+    CHECK_EQ_U64(test, people_module.selectors[0].folds[2].kind, PEOPLE_CLOCK_TICK);
+    CHECK_EQ_U64(test, people_module.selectors[0].folds[3].kind, PEOPLE_CLOCK_WAKE);
 }
 
 static void t_a_resend_batch_fits_the_declared_emits(ctest_t *test) {

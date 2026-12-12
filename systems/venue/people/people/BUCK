@@ -8,6 +8,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -27,6 +28,7 @@ c_library(
         "//lib/mod/call/catalog:catalog",
         "//lib/mod/caller/catalog:catalog",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/venue/people/catalog:catalog",
         "//systems/venue/shared/venue_people:venue_people",
@@ -72,6 +74,12 @@ c_test(
 c_test(
     name = "people_seed_test",
     srcs = ["tests/people_seed_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "people_wake_test",
+    srcs = ["tests/people_wake_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 
