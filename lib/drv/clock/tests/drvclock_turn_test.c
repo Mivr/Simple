@@ -19,8 +19,9 @@ static uint32_t idle_ms(void) {
 static void t_no_tick_while_the_clock_has_not_passed_the_last(ctest_t *test) {
     clock_kit_reset();
     CHECK(test, clock_kit_open());
-    CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 0)));
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
+    CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 0)));
     seconds_pass(3);
     CHECK_EQ_U64(test, drvclock_last(&clock_kit_clock, BEAT), 3);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 1)));
@@ -40,8 +41,9 @@ static void t_no_tick_while_the_clock_has_not_passed_the_last(ctest_t *test) {
 static void t_a_clock_read_backwards_ticks_nothing(ctest_t *test) {
     clock_kit_reset();
     CHECK(test, clock_kit_open());
-    CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 5, 0)));
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
+    CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 5, 0)));
     seconds_pass(5);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 0)));
     kit_rewind(4000);
@@ -63,6 +65,7 @@ static void t_bindings_due_in_one_second_give_one_tick_each(ctest_t *test) {
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     for (uint32_t after = 1; after <= 3; after++) {
         CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 3, 0)));
         CHECK(test, kit_take(kit_wake(BAND, DRUM_WAKE, 2 + after, 0)));
@@ -84,6 +87,7 @@ static void t_idle_ms_waits_for_the_least_due_second(ctest_t *test) {
     CHECK_EQ_U64(test, idle_ms(), 0);
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
     CHECK_EQ_U64(test, idle_ms(), UINT32_MAX);
+    CHECK(test, kit_first_ticks_seen());
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 9, 0)));
     CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 3, 0)));
     kit_advance(1250);
@@ -113,8 +117,9 @@ static void t_idle_ms_in_dense_mode_is_the_next_whole_second(ctest_t *test) {
 static void t_a_held_tick_asks_for_a_turn_each_second(ctest_t *test) {
     clock_kit_reset();
     CHECK(test, clock_kit_open());
-    CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 1, 0)));
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
+    CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 1, 0)));
     kit_advance(1300);
     CHECK_EQ_I64(test, kit_push(SOLO, ACT_QUIET, 0), EVHOST_OK);
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);

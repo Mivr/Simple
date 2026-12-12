@@ -178,11 +178,26 @@ static void t_a_dense_stretch_is_skipped_with_a_line(ctest_t *test) {
     clockkit_start(&kit);
     clockkit_tick(&kit, KIT_SCOPE_A, 0, 0);
     clockkit_tick(&kit, KIT_SCOPE_A, 1, 0);
-    clockkit_wake(&kit, KIT_SCOPE_A, 5, 1);
+    clockkit_tick(&kit, KIT_SCOPE_A, 2, 0);
+    clockkit_wake(&kit, KIT_SCOPE_A, 5, 2);
     CHECK_EQ_I64(test, clockkit_check(&kit, true), CLOCKCHECK_OK);
+    CHECK_EQ_U64(test, kit.report.first_ticks, 1);
     CHECK_EQ_U64(test, kit.report.dense_ticks, 2);
     CHECK_EQ_U64(test, kit.report.ticks, 0);
     CHECK(test, clockkit_said(&kit, "clockcheck: process 1, system desk, scope 3: dense, 2 ticks skipped"));
+}
+
+static void t_a_first_turn_tick_serves_the_start_wake(ctest_t *test) {
+    clockkit_init(&kit);
+    clockkit_start(&kit);
+    clockkit_wake(&kit, KIT_SCOPE_A, 2, 0);
+    clockkit_tick(&kit, KIT_SCOPE_A, 0, 0);
+    clockkit_wake(&kit, KIT_SCOPE_A, 9, 0);
+    clockkit_tick(&kit, KIT_SCOPE_A, 9, 9);
+    CHECK_EQ_I64(test, clockkit_check(&kit, true), CLOCKCHECK_OK);
+    CHECK_EQ_U64(test, kit.report.first_ticks, 1);
+    CHECK_EQ_U64(test, kit.report.ticks, 1);
+    CHECK_EQ_U64(test, kit.report.dense_ticks, 0);
 }
 
 CTEST_SUITE("clockcheck_rules",
@@ -204,4 +219,5 @@ CTEST_SUITE("clockcheck_rules",
             {"l6_a_refusal_ticks_every_binding_of_its_system", t_l6_a_refusal_ticks_every_binding_of_its_system},
             {"l6_a_binding_ticked_late_after_a_refusal_fails", t_l6_a_binding_ticked_late_after_a_refusal_fails},
             {"a_hold_is_reported_not_failed", t_a_hold_is_reported_not_failed},
-            {"a_dense_stretch_is_skipped_with_a_line", t_a_dense_stretch_is_skipped_with_a_line})
+            {"a_dense_stretch_is_skipped_with_a_line", t_a_dense_stretch_is_skipped_with_a_line},
+            {"a_first_turn_tick_serves_the_start_wake", t_a_first_turn_tick_serves_the_start_wake})

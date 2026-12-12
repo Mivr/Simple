@@ -24,6 +24,7 @@ static void t_nothing_survives_a_restart_and_second_0_is_the_first_turn(ctest_t 
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 2, 0)));
     CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 9, 0)));
     seconds_pass(3);
@@ -39,9 +40,11 @@ static void t_nothing_survives_a_restart_and_second_0_is_the_first_turn(ctest_t 
     CHECK_EQ_U64(test, clock_kit_clock.origin_ms, kit_mono());
     seconds_pass(15);
     CHECK_EQ_U64(test, kit_ticks_of(HORN), 1);
-    CHECK_EQ_U64(test, kit_tick_at(HORN, 0)->at_s, 1);
+    CHECK_EQ_U64(test, kit_tick_at(HORN, 0)->at_s, 0);
     CHECK_EQ_U64(test, kit_tick_at(HORN, 0)->missed, 0);
-    CHECK_EQ_U64(test, kit_ticks_of(BEAT), 1);
+    CHECK_EQ_U64(test, kit_ticks_of(BEAT), 2);
+    CHECK_EQ_U64(test, kit_tick_at(BEAT, 1)->at_s, 0);
+    CHECK_EQ_U64(test, drvclock_due(&clock_kit_clock, HORN), 0);
 }
 
 static void t_a_wake_is_due_at_least_1_after_its_from_s_or_its_delivery(ctest_t *test) {
@@ -53,6 +56,7 @@ static void t_a_wake_is_due_at_least_1_after_its_from_s_or_its_delivery(ctest_t 
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     seconds_pass(6);
     for (uint32_t index = 0; index < sizeof cases / sizeof cases[0]; index++) {
         clock_kit_clock.states[BEAT].due_s = 0;
@@ -69,6 +73,7 @@ static void t_a_due_binding_without_a_held_tick_ticks_once_for_its_second(ctest_
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     CHECK(test, kit_take(kit_wake(BAND, DRUM_WAKE, 2, 0)));
     seconds_pass(2);
     CHECK(test, kit_take(kit_wake(BAND, DRUM_WAKE, 1, 1)));
@@ -90,8 +95,9 @@ static void t_a_due_binding_without_a_held_tick_ticks_once_for_its_second(ctest_
 static void t_a_tick_that_cannot_be_pushed_is_held_and_offered_first(ctest_t *test) {
     clock_kit_reset();
     CHECK(test, clock_kit_open());
-    CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 2, 0)));
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
+    CHECK(test, kit_take(kit_wake(SOLO, HORN_WAKE, 2, 0)));
     seconds_pass(1);
     kit_advance(1000);
     CHECK_EQ_I64(test, kit_push(SOLO, ACT_QUIET, 0), EVHOST_OK);
@@ -115,6 +121,7 @@ static void t_a_kind_0_outlet_with_a_cause_ticks_every_binding_of_its_system(cte
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 10, 0)));
     seconds_pass(2);
     CHECK_EQ_I64(test, kit_push(SOLO, ACT_REFUSE, 0), EVHOST_OK);
@@ -136,6 +143,7 @@ static void t_the_clock_reads_only_its_port_and_holds_a_backward_reading(ctest_t
     clock_kit_reset();
     CHECK(test, clock_kit_open());
     CHECK_EQ_I64(test, clock_kit_turn(), DRVLOOP_OK);
+    CHECK(test, kit_first_ticks_seen());
     kit_advance(4200);
     CHECK(test, kit_take(kit_wake(BAND, BEAT_WAKE, 1, 0)));
     CHECK_EQ_U64(test, drvclock_due(&clock_kit_clock, BEAT), 5);

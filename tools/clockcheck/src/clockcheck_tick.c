@@ -50,9 +50,18 @@ static bool dense_tick(clockcheck_work *work, clockcheck_binding *binding, const
     return true;
 }
 
+static bool first_turn(const clockcheck_binding *binding, const clock_tick *tick) {
+    return !binding->ticked && tick->asked_s == 0 && tick->missed == tick->at_s;
+}
+
 bool clockcheck_tick(clockcheck_work *work, const clockcheck_event *event) {
     clockcheck_binding *binding = clockcheck_binding_of(work, event->system, event->scope);
     if (binding == NULL) return true;
+    if (first_turn(binding, &event->tick)) {
+        work->report.first_ticks++;
+        went_in(work, binding, event);
+        return true;
+    }
     if (event->tick.asked_s == 0) return dense_tick(work, binding, &event->tick);
     work->report.ticks++;
     if (!sound(binding, &event->tick)) return clockcheck_fail(work, binding, CLOCKCHECK_L1, event->group);

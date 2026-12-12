@@ -105,6 +105,7 @@ void kit_space_left(uint64_t free_bytes);
 void kit_space_back(void);
 uint32_t kit_ticks_of(uint8_t binding);
 const clock_tick *kit_tick_at(uint8_t binding, uint32_t position);
+bool kit_first_ticks_seen(void);
 uint32_t kit_now_s(void);
 
 #endif

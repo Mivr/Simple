@@ -38,8 +38,9 @@ static void t_an_asked_run_passes_every_rule(ctest_t *test) {
     CHECK_EQ_I64(test, hostsim_run_for(&wake_sim, RUN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_I64(test, checked(), CLOCKCHECK_OK);
     CHECK_EQ_U64(test, report.processes, 1);
-    CHECK_EQ_U64(test, report.ticks, OWED + 3);
-    CHECK_EQ_U64(test, report.wakes, report.ticks + 1);
+    CHECK_EQ_U64(test, report.first_ticks, 1);
+    CHECK_EQ_U64(test, report.ticks, OWED + 2);
+    CHECK_EQ_U64(test, report.wakes, report.first_ticks + report.ticks + 1u);
     CHECK_EQ_U64(test, report.dense_ticks, 0);
     CHECK_EQ_U64(test, report.skips, 0);
 }
@@ -70,7 +71,8 @@ static void t_a_module_that_stops_asking_leaves_a_sound_log(ctest_t *test) {
     CHECK(test, wake_init() && hostsim_start(&wake_sim) == HOSTSIM_RUNNING);
     CHECK_EQ_I64(test, hostsim_run_for(&wake_sim, RUN_MS), HOSTSIM_RUNNING);
     CHECK_EQ_I64(test, checked(), CLOCKCHECK_OK);
-    CHECK_EQ_U64(test, report.ticks, 1);
+    CHECK_EQ_U64(test, report.first_ticks, 1);
+    CHECK_EQ_U64(test, report.ticks, 0);
 }
 
 static void t_a_missing_file_is_reported(ctest_t *test) {

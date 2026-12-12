@@ -1993,3 +1993,18 @@ old, so the edge refused every token until the next fetch. The count can only be
 a clock set forward ends no trust early, and a clock set back between a fetch and its first tick keeps the keys at
 most that one interval longer. The state keeps its size: `store.fetched_utc` was already written (U3). Dense mode
 gives the same ages as before (its first tick comes within a second of the fetch).
+
+## CT (P751, lead, 2026-12-12; written by sb1)
+CT1 the asked clock's first tick (driver rule D0, `lib/drv/clock/README.md`): in both modes every binding ticks at the
+first turn, as dense mode always did, and that tick counts second 0 (`missed = N`, N = 0 unless the tick is held). A
+wake or refusal taken before it (the start group's) neither delays it nor outlives it: the first tick serves it and
+leaves `due = 0`, so a module posts its next need from the first tick step. Parity with dense at the start is the
+point of the switch: every module's first tick step happens in the same turn in both modes, so a start-time count
+or age starts from the same second. D3 now reads "after its first tick". The driver tests were rewritten to this
+rule (`kit_first_ticks_seen` checks the first ticks `{0, 0, 0}` of every binding before a test's own expectations);
+the driver fuzz model ticks every binding first in both modes, and its sum is the last `at_s` plus one in both.
+
+CT2 `hostsim_settle` (the asked-mode settle) lets simulated time move by the loop's wait while the host is not calm:
+a driver's timer (a held tick's next second, a retry) is honoured as a real host would, instead of turning in place
+until `HOSTSIM_STUCK`. While the host is calm time moves only to a binding due by the next second, as before. A bug
+fix: a held tick under low space never went in during a settle.

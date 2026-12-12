@@ -37,15 +37,16 @@ Deliveries before the first turn (the open's start group) are at second 0 and re
 
 | Rule | Code | Tests (directed, then by the rule's words) |
 |---|---|---|
-| D1 per binding one due, one last, at most one held tick; nothing survives a restart | `drvclock_state {due_s, last_s, asked_s, holding, ticked}`; a new process inits a new driver | `nothing_survives_a_restart_and_second_0_is_the_first_turn`, `a_start_wake_counts_from_second_0` |
+| D1 per binding one due, one last, at most one held tick; nothing survives a restart | `drvclock_state {due_s, last_s, asked_s, holding, ticked}`; a new process inits a new driver | `nothing_survives_a_restart_and_second_0_is_the_first_turn`, `a_start_wake_is_served_by_the_first_tick` |
+| D0 in both modes every binding ticks at the first turn: `{missed = N, at_s = N, asked_s = 0 in dense, N asked}` (N is 0 unless held), counting second 0 itself; a wake or refusal taken before it neither delays it nor survives it (`due = 0` after it) (ruling CT1) | `decides`, `tick_of`, `drvclock_went_in` | `a_start_wake_is_served_by_the_first_tick`, `a_refused_start_step_is_served_by_the_first_tick`, `a_defect_beside_a_held_tick_closes_the_host`, every test through `kit_first_ticks_seen` |
 | D2 a wake at second N: `due = min(due, (from_s ≠ 0 and from_s ≤ N ? from_s : N) + max(1, after_s))`, saturating; `again` ignored | `take_wake` | `a_wake_from_a_tick_counts_from_that_tick`, `a_tick_step_wake_chains_from_its_at_s`, `the_least_due_wins_and_a_tick_clears_it`, `a_from_s_above_the_second_counts_as_0`, `an_after_s_of_0_counts_as_1_and_sums_saturate`, `again_wakes_and_refusals_are_ignored`, `a_wake_is_due_at_least_1_after_its_from_s_or_its_delivery` |
-| D3 at second N, a binding with no held tick, `due ≠ 0`, `due ≤ N`, `N > last`: one tick `{N − last − 1, N, N, 0}`, `last = N`, `due = 0` | `decides`, `offer` | `no_tick_without_a_due`, `no_tick_while_the_clock_has_not_passed_the_last`, `bindings_due_in_one_second_give_one_tick_each`, `a_due_binding_without_a_held_tick_ticks_once_for_its_second` |
+| D3 at second N, after its first tick, a binding with no held tick, `due ≠ 0`, `due ≤ N`, `N > last`: one tick `{N − last − 1, N, N, 0}`, `last = N`, `due = 0` | `decides`, `offer` | `no_tick_without_a_due`, `no_tick_while_the_clock_has_not_passed_the_last`, `bindings_due_in_one_second_give_one_tick_each`, `a_due_binding_without_a_held_tick_ticks_once_for_its_second` |
 | D4 a tick that cannot be pushed is held: nothing else decided, `due` keeps taking wakes by `min`; offered before any other driver's `take`; pushed at M as `{M − last − 1, M, asked, 0}`, `last = M`, `due = 0` | `push_tick`, the front inlet, `drvclock_settle` | `no_second_tick_is_decided_while_one_is_held`, `a_held_tick_absorbs_its_hold_and_keeps_asked_s`, `one_held_tick_does_not_hold_another_binding`, `two_held_ticks_both_go_in_when_space_returns`, `a_held_tick_is_offered_by_the_loop_before_any_take`, `a_tick_that_cannot_be_pushed_is_held_and_offered_first` |
-| D5 a kind-0 outlet of S at second N with `cause ≠ 0`, not `again`: `due = min(due, N + 1)` for every binding of S | `take_refusal` | `a_refusal_with_a_cause_ticks_its_system_next_second` (a real refused step), `a_refused_routed_input_ticks_its_system`, `a_refusal_routed_back_without_a_cause_ticks_nothing`, `a_refusal_of_a_system_without_bindings_ticks_nothing`, `a_refused_tick_step_ticks_again_each_second` (BQ1), `a_refused_start_step_counts_as_second_0`, `a_kind_0_outlet_with_a_cause_ticks_every_binding_of_its_system` |
+| D5 a kind-0 outlet of S at second N with `cause ≠ 0`, not `again`: `due = min(due, N + 1)` for every binding of S | `take_refusal` | `a_refusal_with_a_cause_ticks_its_system_next_second` (a real refused step), `a_refused_routed_input_ticks_its_system`, `a_refusal_routed_back_without_a_cause_ticks_nothing`, `a_refusal_of_a_system_without_bindings_ticks_nothing`, `a_refused_tick_step_ticks_again_each_second` (BQ1), `a_refused_start_step_is_served_by_the_first_tick`, `a_kind_0_outlet_with_a_cause_ticks_every_binding_of_its_system` |
 | D6 only `ports_clock_t`; a backward reading is held at the last | `drvclock_reading` | `a_clock_read_backwards_ticks_nothing`, `the_clock_reads_only_its_port_and_holds_a_backward_reading`, `seconds_stop_at_the_top_of_u32` |
 
 **Dense mode** (`DRVCLOCK_DENSE`, the applications until P751): every binding with no held tick ticks at the first
-turn and at every later second `N > last`; wakes and refusals are taken as above but add no tick. A tick is
+turn (D0, as in asked mode) and at every later second `N > last`; wakes and refusals are taken as above but add no tick. A tick is
 `{missed = N − last − 1, at_s = N, asked_s = 0, reserved = 0}`; the first tick of a binding counts second 0 itself
 (`missed = N`), so its `1 + missed` sums equal the loop's: per binding the seconds from the first turn to the last
 tick, plus one. A held dense tick absorbs its hold the same way. `asked_s` stays 0 because no wake asked for it.
@@ -79,8 +80,8 @@ in `inlet.last_rc` (for the root's stop line, AX7) and stops the driver (`stoppe
 `turn` ignores `drv_turn`: under low space a decided tick is offered and held like any other (D4), which is the
 design's rule for this driver rather than "nothing new while holding" (D22).
 
-`idle_ms`: 0 before the first turn; otherwise the milliseconds until the least second at which a turn acts (a held
-tick: the next second; dense: `last + 1`; asked: `max(due, last + 1)`), `UINT32_MAX` when nothing is due, the driver
+`idle_ms`: 0 before the first turn and while a binding has not had its first tick; otherwise the milliseconds until
+the least second at which a turn acts (a held tick: the next second; dense: `last + 1`; asked: `max(due, last + 1)`), `UINT32_MAX` when nothing is due, the driver
 is stopped or uninitialised. `busy` is always false.
 
 `take` answers false (the host closes, `EVHOST_OUTLET`) for an uninitialised driver, a NULL delivery, a wake kind of
@@ -118,8 +119,8 @@ between the step mark and the push mark, so pushes are refused while steps go on
 `again`, of systems with and without bindings, and at most two restarts an input. After every turn each binding's
 new ticks must equal the model's byte for byte (the model predicts from the inbox room and the refused reading which
 offered tick goes in and which is held); after every operation `drvclock_due`, `drvclock_last` and
-`drvclock_holding` equal the model; per process and binding the sum of `1 + missed` equals the last `at_s` (dense:
-plus one), so every second asked for is ticked once, no earlier, and late only by holds (the m2 sum).
+`drvclock_holding` equal the model; per process and binding the sum of `1 + missed` equals the last `at_s` plus one
+(both modes count second 0 at the first tick), so every second asked for is ticked once, no earlier, and late only by holds (the m2 sum).
 
 Wakes and refusals arrive two ways. Some reach `take` directly between turns, with any `after_s`, `from_s`, cause or
 `again`. The others come from the run itself: asks queued into `band`, `solo` or `calm` that are quiet, post a wake

@@ -303,3 +303,21 @@ uint32_t kit_now_s(void) {
     if (!clock_kit_clock.started || mono_now <= clock_kit_clock.origin_ms) return 0;
     return (uint32_t)((mono_now - clock_kit_clock.origin_ms) / DRVCLOCK_SECOND_MS);
 }
+
+static bool first_tick_of(uint8_t binding) {
+    const clock_tick *tick = kit_tick_at(binding, 0);
+    return kit_ticks_of(binding) == 1u && tick->at_s == 0u && tick->missed == 0u && tick->asked_s == 0u;
+}
+
+bool kit_first_ticks_seen(void) {
+    if (kit_tick_count != clock_kit_set.binding_count) return false;
+    for (uint8_t binding = 0; binding < clock_kit_set.binding_count; binding++) {
+        if (!first_tick_of(binding)) return false;
+    }
+    kit_tick_count = 0;
+    for (uint8_t binding = 0; binding < KIT_BINDINGS; binding++) {
+        kit_tallies[binding].ticks = 0;
+        kit_tallies[binding].seconds = 0;
+    }
+    return true;
+}

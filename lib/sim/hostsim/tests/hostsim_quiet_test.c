@@ -133,7 +133,7 @@ static void t_a_wake_that_is_not_yet_due_does_not_keep_it_busy(ctest_t *test) {
     CHECK_EQ_U64(test, hostsim_stop(&wake_sim), ROOT_EXIT_OK);
     CHECK_EQ_I64(test, asked_settle((wake_plan){0}, (asked_plan){.period_s = FAR_S}), HOSTSIM_RUNNING);
     CHECK(test, hostsim_now(&wake_sim) - began < SECOND_MS);
-    CHECK_EQ_U64(test, due_now(), hostsim_second(&wake_sim) + FAR_S);
+    CHECK_EQ_U64(test, due_now(), hostsim_second(&wake_sim) + FAR_S - 1u);
     CHECK_EQ_U64(test, asked_desk.acts, 0);
     CHECK_EQ_U64(test, hostsim_stop(&wake_sim), ROOT_EXIT_OK);
 }

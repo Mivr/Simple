@@ -91,6 +91,7 @@ typedef struct clockcheck_report {
     uint64_t ticks;
     uint64_t wakes;
     uint64_t refusals;
+    uint64_t first_ticks;
     uint64_t dense_ticks;
     uint64_t holds;
     uint32_t hold_most_s;

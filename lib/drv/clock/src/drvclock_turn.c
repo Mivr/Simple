@@ -7,13 +7,14 @@
 
 static bool decides(const drvclock *clock_driver, const drvclock_state *state) {
     uint32_t second = clock_driver->now_s;
-    if (clock_driver->config.mode == DRVCLOCK_DENSE) return !state->ticked || second > state->last_s;
+    if (!state->ticked) return true;
+    if (clock_driver->config.mode == DRVCLOCK_DENSE) return second > state->last_s;
     return state->due_s != 0 && state->due_s <= second && second > state->last_s;
 }
 
 static clock_tick tick_of(const drvclock *clock_driver, const drvclock_state *state) {
     bool dense = clock_driver->config.mode == DRVCLOCK_DENSE;
-    uint32_t counted = state->ticked || !dense ? 1u : 0u;
+    uint32_t counted = state->ticked ? 1u : 0u;
     clock_tick tick = {.missed = clock_driver->now_s - state->last_s - counted, .at_s = clock_driver->now_s,
                        .asked_s = 0, .reserved = 0};
     if (!dense) tick.asked_s = state->holding ? state->asked_s : clock_driver->now_s;
@@ -85,7 +86,8 @@ void drvclock_turn(void *self, const drv_turn *turn) {
 
 static uint32_t acting_second(const drvclock *clock_driver, const drvclock_state *state, uint32_t second) {
     if (state->holding) return drvclock_sum(second, 1);
-    if (clock_driver->config.mode == DRVCLOCK_DENSE) return state->ticked ? drvclock_sum(state->last_s, 1) : 0;
+    if (!state->ticked) return 0;
+    if (clock_driver->config.mode == DRVCLOCK_DENSE) return drvclock_sum(state->last_s, 1);
     if (state->due_s == 0) return UINT32_MAX;
     return state->due_s > state->last_s ? state->due_s : drvclock_sum(state->last_s, 1);
 }

@@ -68,7 +68,7 @@ bool drvclock_ready(const drvclock *clock_driver) {
 
 void drvclock_went_in(drvclock_state *state, uint32_t second) {
     state->last_s = second;
-    if (state->due_s <= second) state->due_s = 0;
+    if (state->due_s <= second || !state->ticked) state->due_s = 0;
     state->holding = false;
     state->ticked = true;
 }

@@ -188,14 +188,14 @@ static void queue_asks(fuzz_bytes *bytes) {
 }
 
 static bool offered(const model_binding *binding) {
-    if (binding->held) return true;
-    if (model.mode == DRVCLOCK_DENSE) return !binding->ticked || model.now > binding->last;
+    if (binding->held || !binding->ticked) return true;
+    if (model.mode == DRVCLOCK_DENSE) return model.now > binding->last;
     return binding->due != 0 && binding->due <= model.now && model.now > binding->last;
 }
 
 static clock_tick expected_tick(const model_binding *binding) {
     bool dense = model.mode == DRVCLOCK_DENSE;
-    uint32_t counted = binding->ticked || !dense ? 1u : 0u;
+    uint32_t counted = binding->ticked ? 1u : 0u;
     clock_tick tick = {.missed = model.now - binding->last - counted, .at_s = model.now, .asked_s = 0};
     if (!dense) tick.asked_s = binding->held ? binding->asked : model.now;
     return tick;
@@ -205,11 +205,11 @@ static void went_in(uint16_t index) {
     model_binding *binding = &model.bindings[index];
     clock_tick tick = expected_tick(binding);
     require(memcmp(&tick, kit_tick_at((uint8_t)index, binding->seen), sizeof tick) == 0);
-    require(model.mode == DRVCLOCK_DENSE || (tick.asked_s > binding->last && tick.asked_s <= tick.at_s));
+    require(model.mode == DRVCLOCK_DENSE || ((tick.asked_s > binding->last || !binding->ticked) && tick.asked_s <= tick.at_s));
     binding->seen++;
     binding->sum += 1u + (uint64_t)tick.missed;
     binding->last = model.now;
-    binding->due = binding->due <= model.now ? 0 : binding->due;
+    binding->due = binding->due <= model.now || !binding->ticked ? 0 : binding->due;
     binding->held = false;
     binding->ticked = true;
     enter(SYSTEM_OF[index], (model_entry){.act = ENTRY_TICK, .after = 0, .binding = index});
@@ -322,8 +322,7 @@ static void turn(void) {
 static void check_sums(void) {
     for (uint16_t index = 0; index < KIT_BINDINGS; index++) {
         const model_binding *binding = &model.bindings[index];
-        uint64_t covered = model.mode == DRVCLOCK_DENSE ? 1u : 0u;
-        if (binding->ticked) require(binding->sum == (uint64_t)binding->last + covered);
+        if (binding->ticked) require(binding->sum == (uint64_t)binding->last + 1u);
     }
 }
 
