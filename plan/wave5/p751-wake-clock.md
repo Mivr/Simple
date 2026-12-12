@@ -549,6 +549,16 @@ cases, but those are not re-baselined yet. Calls made inside a `ticks` step also
 because a wake posted `from 0` is counted from the second it reaches the clock driver, and the loop delivers it after
 the turn's wait. That is reported to sb1 and the lead before any entries are re-measured.
 
+### icash_crash add_first and update_first (sint2, on 8873c6fb)
+
+The add's and the update's sweeps start 12 write points before their serving, not 15, as the d1 check's sweep does
+(the same point of the write's life, agreed with sb1 under CU2). Measured on 8873c6fb from -24 to +8: at -13 and
+earlier the crash comes before the change call is durable, the call step gets no answer (`http 0`), nothing is served
+and the add's Mojito is absent (the update's 4.80 comes from the scripted listing, `items_updated.json`, not from a
+push); from -12 to 0 the change is served once and kept, nothing waiting; the update is served twice at +1 to +3 (its
+most). Dense mode wrote every binding's tick for each second between the commit and the sending, so the commit lay
+more than 15 back. `DURABLE_FIRST` -12 on the two rows; the read and the login keep -15.
+
 ### viva_crash (sb1, on 11ef9a50)
 
 Two causes, measured against the same sweep under the dense clock:

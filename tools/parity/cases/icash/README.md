@@ -92,3 +92,12 @@ point: the crash happened once, no request was sent twice byte for byte (a reque
 watched operation went out at least once and at most as its class allows (the add once, a read or an update twice,
 the login three times), no call is open at the end, nothing is waiting for the POS, and the product holds its final
 value. The old side cannot crash inside an exchange, so this half has no old reference.
+
+The sweeps of the add and the update start 12 write points before their serving, not 15 (P751, the asked clock), as
+the d1 check's sweep does. Their points must come after the change call is committed, since every point's premise is a
+change the venue already holds. Under the asked clock the log between that commit and the sending holds only the steps
+the wake rule asks for; dense mode also wrote every other binding's tick for each second in between, so the commit lay
+more than 15 points back. Measured on the trial (8873c6fb): at 13 points back and earlier the crash comes before the
+call's change is durable, the call step gets no answer (`http 0`), nothing is sent and the add's item is absent (the
+update's price comes from the scripted listing); from 12 back to the serving the change is sent once and kept. That is
+the lost call `club_crash_call_test` covers, not a crash in flight of the push, so those points are left out.

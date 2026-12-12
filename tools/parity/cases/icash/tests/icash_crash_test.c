@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "tools/parity/cases/icash/iccase_new.h"
 
-enum { FIRST = -15, POINTS = 6 };
+enum { FIRST = -15, DURABLE_FIRST = -12, POINTS = 6 };
 
 typedef struct crash_row {
     const char *early;
@@ -12,16 +12,17 @@ typedef struct crash_row {
     const char *operation;
     const char *kept;
     uint32_t most;
+    int64_t first;
 } crash_row;
 
 static const crash_row read_row = {"crash_read", NULL, "get-sale-items",
-                                   "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS", 2};
+                                   "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS", 2, FIRST};
 static const crash_row login_row = {"crash_read", NULL, "login", "1003 | Negroni | 9.00 EUR | Cocktails | on sale | on the POS",
-                                    3};
+                                    3, FIRST};
 static const crash_row add_row = {"crash_add_early", "crash_add_late", "add-sale-item",
-                                  "2001 | Mojito | 10.00 EUR | Cocktails | on sale | on the POS", 1};
+                                  "2001 | Mojito | 10.00 EUR | Cocktails | on sale | on the POS", 1, DURABLE_FIRST};
 static const crash_row update_row = {"crash_update", NULL, "update-sale-item",
-                                     "1001 | Lager | 4.80 EUR | Beer | on sale | on the POS", 2};
+                                     "1001 | Lager | 4.80 EUR | Beer | on sale | on the POS", 2, DURABLE_FIRST};
 
 static iccase_new_work work;
 
@@ -49,31 +50,32 @@ static void check_point(ctest_t *test, const crash_row *row, uint64_t served, ui
     CHECK(test, has(row->kept));
 }
 
-static void sweep(ctest_t *test, const crash_row *row, int64_t first) {
+static void sweep(ctest_t *test, const crash_row *row, int64_t nth) {
     uint64_t served = served_at(row);
-    CHECK(test, served > (uint64_t)-FIRST);
-    if (served <= (uint64_t)-FIRST) return;
+    int64_t first = row->first + nth * POINTS;
+    CHECK(test, served > (uint64_t)-row->first);
+    if (served <= (uint64_t)-row->first) return;
     for (int64_t offset = first; offset < first + POINTS; offset++) {
         check_point(test, row, served, (uint64_t)((int64_t)served + offset));
     }
 }
 
-static void t_read_first(ctest_t *test) { sweep(test, &read_row, FIRST); }
-static void t_read_second(ctest_t *test) { sweep(test, &read_row, FIRST + POINTS); }
-static void t_read_third(ctest_t *test) { sweep(test, &read_row, FIRST + 2 * POINTS); }
-static void t_read_last(ctest_t *test) { sweep(test, &read_row, FIRST + 3 * POINTS); }
-static void t_login_first(ctest_t *test) { sweep(test, &login_row, FIRST); }
-static void t_login_second(ctest_t *test) { sweep(test, &login_row, FIRST + POINTS); }
-static void t_login_third(ctest_t *test) { sweep(test, &login_row, FIRST + 2 * POINTS); }
-static void t_login_last(ctest_t *test) { sweep(test, &login_row, FIRST + 3 * POINTS); }
-static void t_add_first(ctest_t *test) { sweep(test, &add_row, FIRST); }
-static void t_add_second(ctest_t *test) { sweep(test, &add_row, FIRST + POINTS); }
-static void t_add_third(ctest_t *test) { sweep(test, &add_row, FIRST + 2 * POINTS); }
-static void t_add_last(ctest_t *test) { sweep(test, &add_row, FIRST + 3 * POINTS); }
-static void t_update_first(ctest_t *test) { sweep(test, &update_row, FIRST); }
-static void t_update_second(ctest_t *test) { sweep(test, &update_row, FIRST + POINTS); }
-static void t_update_third(ctest_t *test) { sweep(test, &update_row, FIRST + 2 * POINTS); }
-static void t_update_last(ctest_t *test) { sweep(test, &update_row, FIRST + 3 * POINTS); }
+static void t_read_first(ctest_t *test) { sweep(test, &read_row, 0); }
+static void t_read_second(ctest_t *test) { sweep(test, &read_row, 1); }
+static void t_read_third(ctest_t *test) { sweep(test, &read_row, 2); }
+static void t_read_last(ctest_t *test) { sweep(test, &read_row, 3); }
+static void t_login_first(ctest_t *test) { sweep(test, &login_row, 0); }
+static void t_login_second(ctest_t *test) { sweep(test, &login_row, 1); }
+static void t_login_third(ctest_t *test) { sweep(test, &login_row, 2); }
+static void t_login_last(ctest_t *test) { sweep(test, &login_row, 3); }
+static void t_add_first(ctest_t *test) { sweep(test, &add_row, 0); }
+static void t_add_second(ctest_t *test) { sweep(test, &add_row, 1); }
+static void t_add_third(ctest_t *test) { sweep(test, &add_row, 2); }
+static void t_add_last(ctest_t *test) { sweep(test, &add_row, 3); }
+static void t_update_first(ctest_t *test) { sweep(test, &update_row, 0); }
+static void t_update_second(ctest_t *test) { sweep(test, &update_row, 1); }
+static void t_update_third(ctest_t *test) { sweep(test, &update_row, 2); }
+static void t_update_last(ctest_t *test) { sweep(test, &update_row, 3); }
 
 CTEST_SUITE("icash_crash", {"read_first", t_read_first}, {"read_second", t_read_second}, {"read_third", t_read_third},
             {"read_last", t_read_last}, {"login_first", t_login_first}, {"login_second", t_login_second},
