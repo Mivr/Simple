@@ -46,6 +46,8 @@ c_test(name = "signin_fetch_react_test", srcs = ["tests/signin_fetch_react_test.
 
 c_test(name = "signin_fetch_wake_test", srcs = ["tests/signin_fetch_wake_test.c"], deps = [":bench"])
 
+c_test(name = "signin_fetch_ages_test", srcs = ["tests/signin_fetch_ages_test.c"], deps = [":bench"])
+
 c_test(name = "signin_fetch_answer_test", srcs = ["tests/signin_fetch_answer_test.c"], deps = [":bench"])
 
 c_test(name = "signin_fetch_keys_test", srcs = ["tests/signin_fetch_keys_test.c"], deps = [":bench"])

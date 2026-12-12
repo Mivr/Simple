@@ -85,8 +85,11 @@ The ages are the counted ones in the tick handler and the ages at the step's tim
 the probe (`fetch_need_at`; CT3). The tick handler posts the need from the tick's `at_s` and the start handler after the start; the others post under
 M9: 1 (or the need when the input's time is known) only when the need is below the held `wake_s` or none is held. A
 step that gives keys also asks for 1, so `signin.check` takes them at the next tick. Marks (`start_fresh`, `ok_fresh`,
-`failure_fresh`) are set when a start of reason 2, 3 or 4 or an end folds; the next tick clears them and does not age
-the marked age, so the wake from a step at an unknown time never comes a second early. Starts in a tick step
+`failure_fresh`) are set when a start of reason 2, 3 or 4 or an end folds; the next tick clears them and ages the
+marked age by its `missed` seconds only, without the tick's own second, so the wake from a step at an unknown time
+never comes a second early and a jump of the clock right after a fetch still counts (P767, ruling CW4: before, a
+marked age stayed as it was whatever `missed` was, so a 7-day jump just after a good fetch left `ok_age_s` at 0
+while `signin.check`'s `age_s` counted the 7 days). Starts in a tick step
 (`SCHEDULE`, `MANUAL`) carry no mark, so the back-off and the hourly gap keep their seconds.
 
 ## The request and the answer
@@ -160,6 +163,7 @@ three modules' needs (`posters` 3).
 | `signin_fetch_wait_test.c` | `a_wait_open_at_a_restart_is_settled`, `a_call_in_flight_at_a_restart_ends_on_its_unknown_done`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, T4's two, T3's `an_outcome_it_does_not_know_ends_the_fetch`, `a_refused_step_leaves_the_conversation_open`, a refused start step |
 | `signin_fetch_clock_test.c` | the three clock tests of 6.7, `a_tick_of_unknown_time_still_counts`, saturation |
 | `signin_fetch_stored_test.c` | ruling T1: stored extreme statuses, issuers, gos, answers and phases; a stored start over an open fetch drops the old go |
+| `signin_fetch_ages_test.c` | P767: after a jump of 7 days, 25 hours, 61 s or none, `signin.check`'s `age_s` is `ok_age_s` + 1 (the pace's ages lag one second, as `signin_pace_ages_at` does for `ok_s`), and both cross their marks together |
 | `signin_fetch_wake_test.c` | `an_answer_marks_its_ages_and_posts_1`, `fetch_now_posts_1`, `the_need_between_ticks_counts_from_the_answer_time` (CT3), `in_flight_posts_nothing`, `started_posts_need` |
 | `signin_fetch_answer_fuzz.c` | stored `signin.fetch_status`, `signin.issuer`, `outcall.go`, `clock.tick` and `signin.fetch_now` records with extreme values folded first; then ticks of any time and `missed`, issuers, tokens, answers (documents good, bad and damaged, any status, driver outcome and go), restarts, dones and gos with out-of-range fixed parts; every step must pass the engine's checks and the kit's wake judge (a raw fold, a delivery and a refused step fold a wake of 1 behind them, D5), and the pace, the fetch's one start and one end per step, every stored status fold (only an own start or end changes the pace, and both clear `go_seq`), the one result per awaited answer and every keys part are checked |
 

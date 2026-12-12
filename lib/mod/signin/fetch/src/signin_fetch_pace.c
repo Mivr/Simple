@@ -75,7 +75,7 @@ uint32_t signin_pace_age_after(uint32_t age_s, uint32_t missed) {
 }
 
 static uint32_t marked_after(uint32_t age_s, uint8_t fresh, uint32_t missed) {
-    return fresh != 0u ? age_s : signin_pace_age_after(age_s, missed);
+    return fresh != 0u ? clamped((uint64_t)age_s + missed) : signin_pace_age_after(age_s, missed);
 }
 
 signin_pace_ages signin_pace_ages_after(const signin_pace *pace, uint32_t missed) {
