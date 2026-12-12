@@ -11,6 +11,7 @@ typedef struct accepted_reader {
     core_buf_t *why;
     uint32_t number;
     uint32_t expecting;
+    uint32_t leads;
 } accepted_reader;
 
 static const char head_text[] = "an entry starts with case <id> step <n> or case <id> dump <selector>";
@@ -41,8 +42,29 @@ static bool selector_valid(core_str_t selector) {
 }
 
 static const char class_text[] = "the word after the selector is poll-edge or restart-cut, given only to exchange entries";
+static const char lead_text[] = "a lead entry reads lead CU<n> <cause>: a ruling and the written cause";
+
+static bool reference_valid(core_str_t reference) {
+    core_str_t mark = core_str_from_cstr("CU");
+    uint64_t number;
+    if (!core_str_starts_with(reference, mark)) return false;
+    return core_parse_u64((core_str_t){reference.ptr + mark.len, reference.len - mark.len}, &number) && number > 0;
+}
+
+static bool read_lead(accepted_reader *reader, casecmp_entry *entry, core_str_t rest) {
+    if (!next_word(&rest, &entry->reference) || !reference_valid(entry->reference) || rest.len == 0) {
+        return refuse(reader, lead_text);
+    }
+    reader->leads++;
+    if (reader->leads > CASECMP_LEAD_MOST) return refuse(reader, "there are more than 5 lead entries");
+    entry->kind = CASECMP_LEAD;
+    entry->cause = rest;
+    return true;
+}
 
 static bool read_class(accepted_reader *reader, casecmp_entry *entry, core_str_t named) {
+    core_str_t mark = core_str_from_cstr("lead ");
+    if (core_str_starts_with(named, mark)) return read_lead(reader, entry, (core_str_t){named.ptr + mark.len, named.len - mark.len});
     if (core_str_eq(named, core_str_from_cstr("poll-edge"))) {
         entry->kind = CASECMP_POLL_EDGE;
     } else if (core_str_eq(named, core_str_from_cstr("restart-cut"))) {
@@ -162,8 +184,12 @@ static bool reorder_allowed(const casecmp_entry *entry) {
 static const char lacks_text[] =
     "a side of none (a line one side lacks) is allowed only in a poll-edge or restart-cut entry, on one side, the other an exchange";
 
+static bool classed_exchange(const casecmp_entry *entry) {
+    return entry->kind == CASECMP_POLL_EDGE || entry->kind == CASECMP_RESTART_CUT;
+}
+
 static bool lacks(const casecmp_entry *entry, core_str_t side) {
-    return entry->kind != CASECMP_PLAIN && core_str_eq(side, core_str_from_cstr("none"));
+    return classed_exchange(entry) && core_str_eq(side, core_str_from_cstr("none"));
 }
 
 static bool exchange_side(const casecmp_entry *entry, core_str_t side) {
@@ -173,7 +199,7 @@ static bool exchange_side(const casecmp_entry *entry, core_str_t side) {
 static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
     bool old_lacks = lacks(entry, entry->old_line);
     bool new_lacks = lacks(entry, entry->new_line);
-    if (entry->kind == CASECMP_PLAIN) {
+    if (!classed_exchange(entry)) {
         return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
     }
     if ((old_lacks && new_lacks) || !exchange_side(entry, entry->old_line) || !exchange_side(entry, entry->new_line)) {
@@ -224,7 +250,7 @@ static bool read_lines(accepted_reader *reader, core_str_t bytes) {
 }
 
 case_rc casecmp_read(casecmp_accepted *accepted, core_str_t bytes, core_buf_t *why) {
-    accepted_reader reader = {accepted, why, 0, EXPECT_HEAD};
+    accepted_reader reader = {accepted, why, 0, EXPECT_HEAD, 0};
     if (accepted == NULL || why == NULL || (bytes.ptr == NULL && bytes.len > 0)) {
         return CASE_E_ARG;
     }

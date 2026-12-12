@@ -739,6 +739,33 @@ Still failing, kept failing with the reason named:
   14 s of it the restart's rest. No class fits.
 - sync now_all: `money.sales_counts` `taken_up_to` 3 s later (the pass that writes it runs later).
 
+## CU8: d1 harness measurement, the back-off chain, lead entries (sb1)
+
+1. d1 want_restart (window lengthened to an hour, scratch only): with the harness as it is, events, series and missing
+   are never read again. Seven more `changed` polls go out, all unanswered (status 0), because `changed` is the first
+   stream in `d1_next`'s order and stays due while it fails, so the later streams never get their turn. With the
+   `changed` poll answered (item 2's harness), the pull resumes after the back-off and reads events, series and
+   missing. So the interrupted pull does resume; no P769. One product note for the lead: a stream that keeps failing
+   holds back every stream after it in that order.
+2. d1 harness, measured and not kept (the patch is in scratch): answering an unscripted `query.select.changed` whose
+   request equals the last answered one with `bodies/changed_none.json` passes 0 of 10 cases. The extra poll before
+   the check is the first poll after the cold pull, so its cursor (the change less the overlap) never equals the last
+   answered cursor (empty), and it stays at status 0. Only later trailing polls are answered, which turns some old-side
+   `changed 0` lines into new-side `changed 200` lines. Final state: unchanged in nine cases. In want_restart it
+   differs (table K7, "changed on the website"): the restart's first cold poll falls in the restart's rest, before the
+   case queues its answers, and repeats the cold pull's empty cursor. It is answered "no change", so the queued website
+   row (K7) is taken by the poll after the staff push and folded over it. Leaving out the empty (cold) cursor gives
+   the same 46 differences as today and no final-state difference.
+3. icash login_retries: the chain is not shifted by exactly the boot lead. New minus old at each attempt is -58, -54,
+   -50, -46, -42, -38, -34, -30 s. The first attempt is 2 s after the boot (01:59:32 against 02:00:30). Each hop on the
+   new side then takes 4 s more than the back-off: the call reaches the wire 2 s after the attempt starts, the failure
+   is recorded 1 s after the exchange, and the next attempt starts 1 s after its retry time. The old side does all of
+   this inside the second. A finding; the boot-lead class is not extended.
+4. Lead entries (class `lead`, CU8, at most five in the trial): receipt_in_the_drift's notice (17 s: 14 s the
+   restart's rest, 3 s outcall pacing, one second more for each of groups, items and the normal list) and sync
+   now_all `taken_up_to` (3 s outcall pacing: the first pass's normal list goes out 3 s later). Two of five used.
+5. `phase3_replay` failing under load is P768's cost (state-check scans), not a regression; it passes alone.
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken

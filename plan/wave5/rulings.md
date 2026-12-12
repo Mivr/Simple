@@ -2100,3 +2100,9 @@ status-0 exchange at the restart, the same exchanges shifted one place after it,
 retried after the restart with the same method and path and the case's final state matches the golden. (4) The d1 and
 remaining iCash leftovers are gone through case by case: a class only where one fits exactly, else listed for the
 lead. The two iCash lists are two series (two clocks), so a poll series is one call.
+CU8 (1) d1 want_restart: does the interrupted restart pull resume after its back-off; if never, P769. (2) d1's extra
+unanswered poll is a harness artifact; measure a harness that answers a repeated `changed` poll with its no-change
+answer, no class that accepts the cascade; the lead rules on the numbers. (3) Extend boot lead to a timer series only if
+every value moves by exactly the lead; else list the deviations. (4) A remainder with one named cause per second may be
+a `lead` entry (CU8 reference and written cause), at most five in the trial. (5) phase3_replay under load is P768's
+cost.

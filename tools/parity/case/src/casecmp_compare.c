@@ -93,7 +93,7 @@ static bool step_line_valid(side_line side, uint32_t number) {
 
 static bool side_matches(const casecmp_entry *entry, core_str_t wanted, side_line side) {
     if (!side.present) {
-        return entry->kind != CASECMP_PLAIN && core_str_eq(wanted, core_str_from_cstr("none"));
+        return (entry->kind == CASECMP_POLL_EDGE || entry->kind == CASECMP_RESTART_CUT) && core_str_eq(wanted, core_str_from_cstr("none"));
     }
     return core_str_eq(wanted, side.text);
 }

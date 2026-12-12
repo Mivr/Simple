@@ -13,7 +13,9 @@ typedef enum { CASECMP_PASS = 0, CASECMP_FAIL = 1, CASECMP_E_ARG = 2 } casecmp_v
 
 typedef enum { CASECMP_AT_STEP = 1, CASECMP_AT_DUMP = 2 } casecmp_place;
 
-typedef enum { CASECMP_PLAIN = 0, CASECMP_POLL_EDGE = 1, CASECMP_RESTART_CUT = 2 } casecmp_class;
+typedef enum { CASECMP_PLAIN = 0, CASECMP_POLL_EDGE = 1, CASECMP_RESTART_CUT = 2, CASECMP_LEAD = 3 } casecmp_class;
+
+enum { CASECMP_LEAD_MOST = 5 };
 
 typedef struct casecmp_entry {
     uint32_t place;
@@ -26,6 +28,8 @@ typedef struct casecmp_entry {
     core_str_t selector;
     core_str_t old_line;
     core_str_t new_line;
+    core_str_t reference;
+    core_str_t cause;
 } casecmp_entry;
 
 typedef struct casecmp_accepted {

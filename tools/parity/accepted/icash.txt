@@ -175,3 +175,11 @@ new exchange icash operations-list.normal 200 POST /clientapi/v1/operations-list
 case icash-receipt-in-the-drift dump exchange
 old exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A04&sort=OperationID&order=ASC&offset=0&count=100
 new exchange icash operations-list.deleted 200 POST /clientapi/v1/operations-list api_key=paritycanaryicashkey4c8e1f&nonce=*&signature=*&ses=ParitySession01&OperationStatus=DELETED&OperationType=Sell%2CReturnClient&OperationCreateDateFrom=2025-12-31%2002%3A01%3A21&sort=OperationID&order=ASC&offset=0&count=100
+
+# CU8 (P751): lead-reviewed entries, at most five in the trial (tools/parity/accepted/tests/accepted_test.c).
+# The staffing notice is raised one second after the second pass's normal list on both sides; that list is answered
+# 17 s later on the new side: 14 s the restart's rest (every step after the crash runs 14 s later) and 3 s the outcall
+# pacing (each of the three calls up to the list takes one second more: groups 76, items 78, list 80 against 61, 62, 63).
+case icash-receipt-in-the-drift dump notify.record lead CU8 restart rest 14 s and outcall pacing 3 s (one more second for each of groups, items and the normal list)
+old notify.record id=1 kind=1539 state=1 raised=1767225664 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""
+new notify.record id=1 kind=1539 state=1 raised=1767225681 done=0 amount=0 night=20446 done_by=0 subject=de4f0000000000000000000000000000 title="Staffing 2025-12-24" note=""

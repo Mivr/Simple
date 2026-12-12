@@ -180,7 +180,33 @@ static void t_a_restart_cut_entry_may_pair_moved_writes(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_accept(cut_swapped), CASE_OK);
 }
 
+static const char lead_entry[] = "case c1 dump people lead CU8 the outcall sends each call at its next tick\nold people 2 Bob\nnew people 2 Bobby\n";
+
+static void t_a_lead_entry_names_a_ruling_and_a_cause(ctest_t *test) {
+    CHECK_EQ_I64(test, compare_with(lead_entry, (casekit_sides){transcript, transcript, dump, changed_dump}), CASECMP_PASS);
+    CHECK_EQ_U64(test, casekit_counts().accepted, 1);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead later cause\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU cause\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8 cause\nold none\nnew people 2 Bobby\n"), CASE_OK);
+    CHECK_EQ_I64(test, compare_with("case c1 dump people lead CU8 cause\nold none\nnew people 2 Bobby\n",
+                                    (casekit_sides){transcript, transcript, "people 1 Ann\n", "people 1 Ann\npeople 2 Bobby\n"}),
+                 CASECMP_FAIL);
+}
+
+static void t_more_than_five_lead_entries_are_refused(ctest_t *test) {
+    static char text[1024];
+    text[0] = 0;
+    for (int count = 0; count < 6; count++) strcat(text, lead_entry);
+    CHECK_EQ_I64(test, casekit_accept(text), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(), "accepted line 16: there are more than 5 lead entries");
+    text[strlen(lead_entry) * 5] = 0;
+    CHECK_EQ_I64(test, casekit_accept(text), CASE_OK);
+}
+
 CTEST_SUITE("casecmp",
+            {"a_lead_entry_names_a_ruling_and_a_cause", t_a_lead_entry_names_a_ruling_and_a_cause},
+            {"more_than_five_lead_entries_are_refused", t_more_than_five_lead_entries_are_refused},
             {"a_line_one_side_lacks_is_accepted_only_by_a_classed_entry", t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry},
             {"a_class_is_read_only_where_it_fits", t_a_class_is_read_only_where_it_fits},
             {"a_restart_cut_entry_may_pair_moved_writes", t_a_restart_cut_entry_may_pair_moved_writes},
