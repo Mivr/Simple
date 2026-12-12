@@ -253,6 +253,15 @@ void hostsim_wall_set(hostsim *sim, int64_t utc_seconds) {
     if (sim != NULL) simclock_wall_set(&sim->clock, utc_seconds, 0);
 }
 
+int64_t hostsim_wall_ms(const hostsim *sim) {
+    if (sim == NULL) return 0;
+    return sim->clock.wall_sec * DRVCLOCK_SECOND_MS + (int64_t)sim->clock.wall_ms;
+}
+
+bool hostsim_asked(const hostsim *sim) {
+    return sim != NULL && sim->config.root != NULL && sim->config.root->clock_mode == DRVCLOCK_ASKED;
+}
+
 static bool asked_next(hostsim *sim) {
     const drvclock *clock_driver = &sim->memory.clock;
     uint64_t now = hostsim_now_of(sim);

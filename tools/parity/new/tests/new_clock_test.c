@@ -28,6 +28,14 @@ static const char clock_case[] =
     "at 1740000000\n"
     "call token:caller01 people.list {}\n";
 
+static const char restart_case[] =
+    "case restart\n"
+    "at 1750000000\n"
+    "call token:caller01 people.list {}\n"
+    "crash\n"
+    "call token:caller01 people.list {}\n"
+    "ticks 3\n";
+
 static newkit_record records[RECORDS];
 
 static size_t ticks_missing(uint16_t system, uint16_t kind, uint32_t missed) {
@@ -35,6 +43,15 @@ static size_t ticks_missing(uint16_t system, uint16_t kind, uint32_t missed) {
     size_t found = 0;
     for (size_t index = 0; index < count; index++) {
         found += records[index].missed == missed ? 1u : 0u;
+    }
+    return found;
+}
+
+static size_t ticks_carrying_at(uint16_t system, uint16_t kind, int64_t time_us) {
+    size_t count = newkit_records(system, kind, records, RECORDS);
+    size_t found = 0;
+    for (size_t index = 0; index < count; index++) {
+        found += records[index].missed > 0u && records[index].time_us == time_us ? 1u : 0u;
     }
     return found;
 }
@@ -47,6 +64,14 @@ static size_t ticks_carrying(uint16_t system, uint16_t kind, uint32_t least) {
         found += records[index].missed >= least && records[index].time_us >= after_stall ? 1u : 0u;
     }
     return found;
+}
+
+static bool ticks_in_order(uint16_t system, uint16_t kind) {
+    size_t count = newkit_records(system, kind, records, RECORDS);
+    for (size_t index = 1; index < count; index++) {
+        if (records[index].time_us < records[index - 1u].time_us) return false;
+    }
+    return count > 1u;
 }
 
 static void t_runs_to_quiescence_between_steps(ctest_t *test) {
@@ -67,8 +92,10 @@ static void t_runs_to_quiescence_between_steps(ctest_t *test) {
 static void t_ticks_carry_missed_seconds_as_the_case_moves_the_clock(ctest_t *test) {
     CHECK_EQ_I64(test, newkit_run(clock_case), PARITY_NEW_OK);
     CHECK_EQ_U64(test, ticks_carrying(NEWKIT_FRONT, MCP_CLOCK_TICK, STALL), 1);
-    CHECK_EQ_U64(test, ticks_missing(NEWKIT_FRONT, MCP_CLOCK_TICK, 0), newkit_records(NEWKIT_FRONT, MCP_CLOCK_TICK, records, RECORDS) - 1u);
-    CHECK_EQ_U64(test, ticks_carrying(NEWKIT_VENUE, PEOPLE_CLOCK_TICK, STALL), 1);
+    CHECK_EQ_U64(test, ticks_carrying_at(NEWKIT_FRONT, MCP_CLOCK_TICK, (int64_t)(CASE_TIME + 1) * MICROS), 1);
+    CHECK_EQ_U64(test, ticks_missing(NEWKIT_FRONT, MCP_CLOCK_TICK, 0), newkit_records(NEWKIT_FRONT, MCP_CLOCK_TICK, records, RECORDS) - 2u);
+    CHECK_EQ_U64(test, ticks_carrying_at(NEWKIT_VENUE, PEOPLE_CLOCK_TICK, (int64_t)CASE_TIME * MICROS), 1);
+    CHECK_EQ_U64(test, ticks_carrying(NEWKIT_VENUE, PEOPLE_CLOCK_TICK, 1), 0);
     CHECK_EQ_U64(test, newkit_runner()->counts.stalls, 1);
     CHECK_EQ_U64(test, newkit_records(NEWKIT_FRONT, MCP_HTTP_RECEIVED, records, RECORDS), 3);
     CHECK_EQ_I64(test, records[0].time_us, (int64_t)CASE_TIME * MICROS);
@@ -76,7 +103,16 @@ static void t_ticks_carry_missed_seconds_as_the_case_moves_the_clock(ctest_t *te
     CHECK_EQ_I64(test, records[2].time_us, (int64_t)1740000000 * MICROS);
 }
 
+static void t_a_tick_after_a_restart_is_never_earlier_than_the_ticks_before(ctest_t *test) {
+    CHECK_EQ_I64(test, newkit_run(restart_case), PARITY_NEW_OK);
+    CHECK_EQ_U64(test, newkit_runner()->counts.starts, 2);
+    CHECK(test, ticks_in_order(NEWKIT_FRONT, MCP_CLOCK_TICK));
+    CHECK(test, ticks_in_order(NEWKIT_VENUE, PEOPLE_CLOCK_TICK));
+}
+
 CTEST_SUITE("new_clock",
+            {"a_tick_after_a_restart_is_never_earlier_than_the_ticks_before",
+             t_a_tick_after_a_restart_is_never_earlier_than_the_ticks_before},
             {"runs_to_quiescence_between_steps", t_runs_to_quiescence_between_steps},
             {"ticks_carry_missed_seconds_as_the_case_moves_the_clock",
              t_ticks_carry_missed_seconds_as_the_case_moves_the_clock})

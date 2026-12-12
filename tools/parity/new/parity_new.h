@@ -29,7 +29,8 @@ enum {
     PARITY_NEW_FILE_ROOM = 16777216,
     PARITY_NEW_BLOB_STORE_BYTES = 100728832,
     PARITY_NEW_KIT_DATA = 134217728,
-    PARITY_NEW_CREDENTIAL_BYTES = 8192
+    PARITY_NEW_CREDENTIAL_BYTES = 8192,
+    PARITY_NEW_SETTLES_BYTES = 262144
 };
 
 typedef enum {
@@ -107,6 +108,11 @@ typedef struct parity_new_crash {
     uint64_t prints[PARITY_NEW_CRASH_PRINTS];
 } parity_new_crash;
 
+typedef struct parity_new_settle {
+    int64_t case_s;
+    int64_t landed_s;
+} parity_new_settle;
+
 typedef struct parity_new_runner {
     hostsim sim;
     ports_kfs_t files;
@@ -123,6 +129,8 @@ typedef struct parity_new_runner {
     uint32_t step_number;
     uint32_t queued_until;
     uint32_t crash_follows;
+    uint32_t settle_count;
+    parity_new_settle settle[CASE_STEPS];
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
     hostsim_place blobs;
@@ -152,5 +160,6 @@ core_str_t parity_new_file_name(void);
 bool parity_new_drop_listed(parity_new_runner *runner, ports_kfs_t old_files, core_str_t old_name);
 core_str_t parity_new_seed_name(void);
 size_t parity_new_disk_bytes(void);
+const char *parity_new_settles_text(const parity_new_runner *runner, core_str_t case_id, char *room, size_t size);
 
 #endif

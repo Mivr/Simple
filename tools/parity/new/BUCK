@@ -13,6 +13,7 @@ c_library(
         "src/new_request.c",
         "src/new_run.c",
         "src/new_seed.c",
+        "src/new_settles.c",
     ],
     headers = [
         "parity_new.h",

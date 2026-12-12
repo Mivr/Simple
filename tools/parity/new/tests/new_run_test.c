@@ -59,7 +59,9 @@ static void t_a_case_runs_on_the_new_app(ctest_t *test) {
     CHECK_EQ_U64(test, newkit_records(NEWKIT_FRONT, MCP_HTTP_RECEIVED, records, RECORDS), 4);
     CHECK_EQ_I64(test, records[0].time_us, (int64_t)CASE_TIME * MICROS);
     CHECK_EQ_I64(test, records[1].time_us, (int64_t)(CASE_TIME + 3 + 3600) * MICROS);
-    CHECK_EQ_I64(test, records[2].time_us, (int64_t)(CASE_TIME + 3 + 3600) * MICROS);
+    CHECK_EQ_U64(test, newkit_runner()->settle_count, 6);
+    CHECK(test, newkit_runner()->settle[4].landed_s >= CASE_TIME + 3 + 3600);
+    CHECK_EQ_I64(test, records[2].time_us, newkit_runner()->settle[4].landed_s * MICROS);
     CHECK_EQ_I64(test, records[3].time_us, (int64_t)(CASE_TIME - 1000000) * MICROS);
     CHECK_EQ_U64(test, newkit_runner()->counts.starts, 1);
     CHECK_EQ_U64(test, newkit_runner()->counts.requests, 4);

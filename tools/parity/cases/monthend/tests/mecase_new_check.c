@@ -14,6 +14,7 @@ static mecase_new_work work;
 static casecmp_accepted accepted;
 static char report_room[REPORT_BYTES];
 static char why_room[WHY_BYTES];
+static char settles_room[PARITY_NEW_SETTLES_BYTES];
 static char dump_room[MECASE_DUMP_BYTES];
 
 static casecmp_verdict compare(core_str_t case_id, const mecase_block *golden, const mecase_block *fresh) {
@@ -30,6 +31,7 @@ static casecmp_verdict compare(core_str_t case_id, const mecase_block *golden, c
         return CASECMP_E_ARG;
     }
     verdict = casecmp_run(&input, &accepted, &counts, &report);
+    if (verdict != CASECMP_PASS) fprintf(stderr, "%s", parity_new_settles_text(&work.runner, case_id, settles_room, sizeof settles_room));
     if (verdict != CASECMP_PASS) {
         fprintf(stderr, "%.*s\n", (int)core_buf_len(&report), core_buf_cstr(&report));
     }

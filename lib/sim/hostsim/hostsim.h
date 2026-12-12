@@ -214,6 +214,8 @@ bool hostsim_running(const hostsim *sim);
 void hostsim_advance(hostsim *sim, uint64_t millis);
 uint64_t hostsim_now(const hostsim *sim);
 void hostsim_wall_set(hostsim *sim, int64_t utc_seconds);
+int64_t hostsim_wall_ms(const hostsim *sim);
+bool hostsim_asked(const hostsim *sim);
 
 uint32_t hostsim_client_at(hostsim *sim, uint64_t at_ms, const void *bytes, uint32_t len);
 bool hostsim_client_more(hostsim *sim, uint32_t client, uint64_t at_ms, core_str_t bytes);

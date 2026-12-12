@@ -5,7 +5,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_complete.h"
 #include "tools/parity/new/src/new_internal.h"
 
-enum { NEW_DECLARING_TICKS = 30 };
+enum { NEW_DECLARING_TICKS = 30, NEW_START_LEAD_S = 60 };
 
 static const char file_name[] = "events.raw";
 
@@ -20,6 +20,7 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     runner->file = NULL;
     runner->case_now = 0;
     runner->keys_rule = 0;
+    runner->settle_count = 0;
     runner->answer_count = 0;
     new_outside_clear(runner);
     new_crash_clear(runner);
@@ -86,6 +87,17 @@ static parity_new_rc boot(parity_new_runner *runner) {
     return rest_until_declared(runner);
 }
 
+static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
+    int64_t target = now * PARITY_NEW_SECOND_MS;
+    parity_new_rc result;
+    hostsim_wall_set(&runner->sim, now - NEW_START_LEAD_S);
+    result = boot(runner);
+    if (result != PARITY_NEW_OK) return result;
+    if (hostsim_wall_ms(&runner->sim) > target) return PARITY_NEW_E_SETTLE;
+    hostsim_advance(&runner->sim, (uint64_t)(target - hostsim_wall_ms(&runner->sim)));
+    return PARITY_NEW_OK;
+}
+
 size_t parity_new_disk_bytes(void) {
     uint64_t mark = hostsim_push_mark(&clubd_root_config);
     if (mark == 0 || mark > PARITY_NEW_KIT_DATA - PARITY_NEW_FILE_ROOM) return 0;
@@ -113,7 +125,8 @@ parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, i
     runner->answer_count = 0;
     new_crash_arm_now(runner);
     result = new_serve_keys(runner);
-    return result == PARITY_NEW_OK ? boot(runner) : result;
+    if (result != PARITY_NEW_OK) return result;
+    return hostsim_asked(&runner->sim) ? boot_ahead(runner, now) : boot(runner);
 }
 
 parity_new_rc new_restart(parity_new_runner *runner) {
@@ -126,13 +139,40 @@ parity_new_rc new_stop(parity_new_runner *runner) {
     return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
 }
 
-void new_move_clock(parity_new_runner *runner, int64_t now) {
+static void move_dense(parity_new_runner *runner, int64_t now) {
     if (now > runner->case_now) {
         hostsim_advance(&runner->sim, (uint64_t)(now - runner->case_now) * PARITY_NEW_SECOND_MS);
         runner->counts.stalls++;
     }
     hostsim_wall_set(&runner->sim, now);
     runner->case_now = now;
+}
+
+static void record_settle(parity_new_runner *runner, int64_t now) {
+    if (runner->settle_count >= CASE_STEPS) return;
+    runner->settle[runner->settle_count] = (parity_new_settle){now, hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS};
+    runner->settle_count++;
+}
+
+static void move_asked(parity_new_runner *runner, int64_t now) {
+    int64_t wall = hostsim_wall_ms(&runner->sim);
+    int64_t target = now * PARITY_NEW_SECOND_MS;
+    if (now > runner->case_now) runner->counts.stalls++;
+    if (now < runner->case_now) {
+        hostsim_wall_set(&runner->sim, now);
+    } else if (target > wall) {
+        hostsim_advance(&runner->sim, (uint64_t)(target - wall));
+    }
+    runner->case_now = now;
+    record_settle(runner, now);
+}
+
+void new_move_clock(parity_new_runner *runner, int64_t now) {
+    if (hostsim_asked(&runner->sim)) {
+        move_asked(runner, now);
+    } else {
+        move_dense(runner, now);
+    }
 }
 
 static int run_rest(parity_new_runner *runner, uint64_t until, parity_new_rc *result) {

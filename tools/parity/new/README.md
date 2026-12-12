@@ -53,6 +53,15 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   passes while the process does not run), so the next tick carries the skipped seconds in `missed` as the loop
   computes them; a step earlier than the case clock only sets the wall clock back. `ticks n` runs the host `n` seconds
   (`hostsim_run_for`), one tick a second, and moves the case clock `n` seconds.
+- **Clock under the asked clock (P751, ruling CU4).** The modules never see time run backwards. A fresh start boots 60
+  seconds before the first step (`NEW_START_LEAD_S`); its rest must end before the step, or the case stops with
+  `E_SETTLE`; then the clock moves forward to the step. From then on the runner never sets the wall clock back itself:
+  a step later than the wall moves both clocks forward to it, a step at or before the wall (a rest, a restart or a
+  catch-up after a stall ran past it) runs at the wall, where that rest ended. Only an explicit backward `at` sets the
+  wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
+  `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
+  neighbours once); every kit harness prints that line before a failing comparison's report, for
+  `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
 - **Rest.** After every step, the start and every restart the host runs to rest (`hostsim_quiesce`): every queued
   input, routed record and driver request is handled, and the host stayed calm for 2 seconds of simulated time. The
   seconds spent coming to rest are counted by ticks like any others, as the loop counts them; the wall clock is set

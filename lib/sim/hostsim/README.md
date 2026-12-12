@@ -31,6 +31,8 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_crash` | the process dies: no exit path; its open connections are dropped, clients waiting at the listener are refused, the lock is free |
 | `hostsim_advance(sim, ms)` | a stall: time passes while the process does not run (the next tick carries `missed`) |
 | `hostsim_wall_set` | the wall clock jumps; the monotonic clock does not |
+| `hostsim_wall_ms` | the wall clock in milliseconds since 1970 |
+| `hostsim_asked` | the root runs the asked clock (`DRVCLOCK_ASKED`) |
 
 ## Time
 
