@@ -626,3 +626,4 @@ reports before their differing lines).
 | feedback | 1455 |
 | invoices | 492 |
 | money | 17 |
+| monthend | 27 |
