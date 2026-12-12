@@ -2091,3 +2091,12 @@ calm landing stays because every chase variant measured lower). (4) Poll phase: 
 accepted only as the same calls in the same order, each shifted by one constant offset; a reorder across services only
 between two GET reads (CU1); one extra or missing poll only at the series' edge, explained by that offset. Anything
 else stays a leftover for the lead.
+CU7 (1) A sign-in check that arrives while a keys fetch is in flight waits for that fetch, bounded by the fetch's own
+timeout, and is refused only if the fetch fails or times out: a product finding, P767 (post-cutover, with P766; plan
+in `plan/wave5/p767-signin-waits-for-fetch.md`). Until then `new_access` (1) and feedback get and list stay failing,
+marked P767, not re-pinned. (2) casecmp accepts a line one side lacks only through an entry that names an explained
+class of `tools/parity/settle` (`poll-edge`, `restart-cut`); no generic missing-line acceptance. (3) Restart cut: a
+status-0 exchange at the restart, the same exchanges shifted one place after it, explained only when the cut call is
+retried after the restart with the same method and path and the case's final state matches the golden. (4) The d1 and
+remaining iCash leftovers are gone through case by case: a class only where one fits exactly, else listed for the
+lead. The two iCash lists are two series (two clocks), so a poll series is one call.

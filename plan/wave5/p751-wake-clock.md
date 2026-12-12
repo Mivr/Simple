@@ -701,6 +701,44 @@ Leftovers after CU6 (for the lead):
 - casecmp never accepts a line one side lacks, so an edge poll can be classified but never accepted: the tool prints
   it as `poll edge, a line one side lacks`.
 
+## CU7: classed entries, call series, restart cut; P767; the leftovers case by case (sb1)
+
+Trial 842/849 (one more, `phase3_replay`, failed under load and passes alone, 5 of 5). Tool changes:
+
+- casecmp: an `exchange` dump entry may name a class after its selector, `poll-edge` or `restart-cut`; only a classed
+  entry may write `none` for a side (never both). No generic missing-line acceptance.
+- `tools/parity/settle`: a poll series is one call, not one service. The two iCash lists take their window starts from
+  two clocks (the normal list from the sales cursor less `ICASH_OVERLAP_S`, the deleted list from its own start less
+  `ICASH_DELETED_WINDOW_S`), so icash-limited's two offsets are two series, not a finding. Blocks are judged at the
+  end of a case; an edge poll is a `poll-edge` entry; the restart cut is a class (one status-0 exchange in the new
+  side, in a case with a restart, retried later with the same call, method and path, the rest a poll fit, and no other
+  leftover in the case: the final state then matches the golden). The runner writes `restart:<second>` words.
+- Entries: icash 11 (limited 2, restart_want 7 with the login cut, receipt_in_the_drift 2), viva 6 (restart_want, the
+  wallets cut), sync 8 (now_all 6, now_pos 2). sint2's per-service sync entries (9db7a068) are superseded and not
+  taken; its held re-baseline and P765 notes are.
+
+Still failing, kept failing with the reason named:
+
+- P767 (`plan/wave5/p767-signin-waits-for-fetch.md`): `new_access` `scripted_answers_reach_the_key_fetch` (1),
+  feedback `get` and `list`. Not re-pinned.
+- d1_new (10 cases), one pattern: the new side sends one more unanswered `query.select.changed` poll (status 0, no
+  answer queued for it) than the old side at that place: before the staff change's check in the six push cases and
+  in website_change, after the last answer in pull_cold and website_missing. The request carries only the cursor, no
+  time, so no offset is measured and `poll-edge` does not fit exactly. In the push cases every line after it moves
+  one place; their final states match. pull_cold step 6 also shows the website's last success and last failure in
+  the other order (02:00 and 02:01 against 02:01 and 02:00): the unanswered poll is the last one on the new side.
+- d1 want_restart, a behaviour change: the new side polls `changed` twice unanswered before the restart (each a
+  failure and a back-off) and does not send the staff change's check in the 30 s before the restart; the old side
+  sends it in the call's step. The 429 then comes after the restart, interrupts the restart's pull (events, series
+  and missing are never read again; their answers stay queued), and two fewer trailing polls follow. The change is
+  still written once.
+- icash login_retries steps 2, 4, 6, 8: the failure back-off chain (60, 120, 240, 480, 900 s) starts at the boot,
+  60 s earlier on the new side (CU4), so every failure is about a minute earlier and at step 2 the 02:14 attempt falls
+  before the status call (old 02:07, new 02:14). The boot-lead class covers values written in the boot rest only.
+- icash receipt_in_the_drift: the exchanges are explained (16 and 17 s); the staffing notice is raised 17 s later,
+  14 s of it the restart's rest. No class fits.
+- sync now_all: `money.sales_counts` `taken_up_to` 3 s later (the pass that writes it runs later).
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken
