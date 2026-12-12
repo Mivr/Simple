@@ -136,25 +136,25 @@ static void t_every_selector_read_is_declared_with_its_size(ctest_t *test) {
     for (uint16_t index = 0; index < money_system.subsystem_count; index++) check_reads(test, &money_system.subsystems[index]);
 }
 
-static void check_tick(ctest_t *test, uint16_t kind, uint16_t handlers) {
+static void check_tick(ctest_t *test, uint16_t kind, uint16_t handlers, uint16_t folds) {
     const evplan_kind *row;
     CHECK(test, build_strict());
     row = evplan_kind_of(&bench.plan, MONEY_BENCH_MONEY, kind);
     CHECK(test, row != NULL);
     if (row == NULL) return;
     CHECK_EQ_U64(test, row->handler_count, handlers);
-    CHECK_EQ_U64(test, row->fold_count, 1);
+    CHECK_EQ_U64(test, row->fold_count, folds);
 }
 
 static void t_the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone(ctest_t *test) {
-    check_tick(test, MONEY_CLOCK_TICK, 1);
-    check_tick(test, POS_CLOCK_TICK, 1);
+    check_tick(test, MONEY_CLOCK_TICK, 1, 1);
+    check_tick(test, POS_CLOCK_TICK, 1, 1);
 }
 
 static void t_the_ticks_of_bank_invoices_and_books_reach_one_watch_each(ctest_t *test) {
-    check_tick(test, BANK_CLOCK_TICK, 2);
-    check_tick(test, INVOICES_CLOCK_TICK, 2);
-    check_tick(test, BOOKS_CLOCK_TICK, 2);
+    check_tick(test, BANK_CLOCK_TICK, 2, 2);
+    check_tick(test, INVOICES_CLOCK_TICK, 2, 1);
+    check_tick(test, BOOKS_CLOCK_TICK, 2, 1);
 }
 
 static void t_a_refused_step_reaches_the_three_raising_modules(ctest_t *test) {

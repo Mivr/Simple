@@ -49,7 +49,7 @@ static void keep_before(void) {
 }
 
 static bool unchanged(void) {
-    return memcmp(&before, payreq_bench_raises(), sizeof before) == 0;
+    return bench_book_same(&before);
 }
 
 static void t_raises_at_most_one_per_tick(ctest_t *test) {

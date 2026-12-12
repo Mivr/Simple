@@ -14,13 +14,14 @@ c_library(
         "//systems/money/invoices/catalog:catalog",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
-        "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/catalog:catalog",
         "//systems/money/shared/money_bank:money_bank",
+        "//systems/money/shared/money_sales_shared:money_sales_shared",
     ],
     visibility = ["PUBLIC"],
 )
@@ -33,8 +34,9 @@ c_library(
         "tests/payreq_bench_out.c",
         "tests/payreq_bench_world.c",
         "tests/payreq_direct.c",
+        "tests/payreq_sales.c",
     ],
-    headers = ["tests/payreq_bench.h", "tests/payreq_direct.h"],
+    headers = ["tests/payreq_bench.h", "tests/payreq_direct.h", "tests/payreq_sales.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
@@ -61,6 +63,8 @@ c_library(
 
 c_test(name = "payreq_module_test", srcs = ["tests/payreq_module_test.c"], deps = [":bench"])
 
+
+c_test(name = "payreq_wake_test", srcs = ["tests/payreq_wake_test.c"], deps = [":bench"])
 
 c_test(name = "payreq_request_test", srcs = ["tests/payreq_request_test.c"], deps = [":bench"])
 

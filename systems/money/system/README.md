@@ -43,7 +43,7 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | | `changes`, `pos_ask`, `view_products`, `view_categories` | 0 | 0, 266,240, 2,048, 2,048 | `pos.menu` |
 | bank | `cardpay` | 0 | 0 | `money.bank` |
 | | `wallet` | 316,320 (`bank.wallet`) | 0 | `bank.wallet` |
-| | `payreq` | 54,504 (`bank.payreq_raises` 5,344, `bank.payreq_reasons` 49,160) | 0 | the raises, `money.bank`, `money.invoices`, `money.ledger_shared`, `money.sales_shared` |
+| | `payreq` | 54,512 (`bank.payreq_raises` 5,352, `bank.payreq_reasons` 49,160) | 0 | the raises, `money.bank`, `money.invoices`, `money.ledger_shared`, `money.sales_shared` |
 | | `bank_ask` | 0 | 266,240 | `money.bank`, `money.invoices`, `money.ledger_shared`, `bank.wallet` |
 | | `view_card`, `view_requests` | 0 | 23,072, 400 | `money.bank`, `bank.wallet`, plus `money.sales_shared` (card), `money.invoices`, `money.venue`, `bank.payreq_reasons` (requests) |
 | invoices | `invoices` | 0 | 0 | `money.invoices`, `money.ledger_shared`, `money.bank` |
@@ -99,18 +99,19 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_2` | 3,857,016 (the largest) |
-| `rt.started` | 1,314,616 |
+| routed `call.request_2` | 3,857,240 (the largest) |
+| `rt.started` | 1,314,672 |
 | `clock.tick` of `money`, `pos` | 262,976 each |
-| `clock.tick` of `bank`, `invoices`, `books` | 263,088 each |
-| routed `rt.step_refused` | 312 |
+| `clock.tick` of `bank` | 263,144 |
+| `clock.tick` of `invoices`, `books` | 263,088 each |
+| routed `rt.step_refused` | 368 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
-| routed `money.sales_put_taken_up_to` | 28,352 |
-| routed `money.sales_put_receipt` | 1,208 |
+| routed `money.sales_put_taken_up_to` | 28,464 |
+| routed `money.sales_put_receipt` | 1,376 |
 | routed `bank.wallet_put_beneficiary` | 1,168 |
-| every other routed kind | 72 to 344 (pinned one by one in `money_bounds_test`) |
+| every other routed kind | 72 to 392 (pinned one by one in `money_bounds_test`) |
 
-The largest bound plus 80 (a refusal) is 3,857,096; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
+The largest bound plus 80 (a refusal) is 3,857,320; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
 4.8's prediction of 8,388,608 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with
 room, so no doubling). The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
 
@@ -126,7 +127,7 @@ kind routed into it, so that strict wiring finds every route fed and read; the s
 | Test file | Proves |
 |---|---|
 | `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 11,483,680, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_budget_test` | the state sizes pinned, their sum 11,483,688, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
 | `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the three raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |

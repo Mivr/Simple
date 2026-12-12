@@ -7,10 +7,10 @@
 #include "tools/bench/phase3/small_raw.h"
 
 enum {
-    SMALL_RECORDS = 1676,
-    SMALL_FOLDED = 1675,
+    SMALL_RECORDS = 1700,
+    SMALL_FOLDED = 1699,
     PREFIX_BYTES = 260000,
-    PREFIX_RECORDS = 475,
+    PREFIX_RECORDS = 477,
     LINE_BYTES = 256,
     DAMAGE_AT = 20000,
     COPY_BYTES = 524288
@@ -42,13 +42,13 @@ static void t_a_verifying_replay_of_a_club_file_is_same(ctest_t *test) {
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.bytes, phase3_small_raw_len);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 410576 records 1676 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 411920 records 1700 result 0\n")));
     verified = room.records;
     CHECK(test, PREFIX_BYTES < phase3_small_raw_len);
     CHECK(test, phase3_replay_run(&room, small_prefix(), PHASE3_VERIFY, 1));
     CHECK_EQ_U64(test, room.result, EVREPLAY_SAME);
     CHECK_EQ_U64(test, room.records, PREFIX_RECORDS);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 260000 records 475 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 260000 records 477 result 0\n")));
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_FOLD_ONLY, 1));
     CHECK_EQ_U64(test, room.records, verified);
 }
@@ -80,7 +80,7 @@ static void t_a_refold_opens_the_same_file_every_round(ctest_t *test) {
 static void t_zero_rounds_only_load_the_file(ctest_t *test) {
     CHECK(test, phase3_replay_run(&room, small_file(), PHASE3_VERIFY, 0));
     CHECK_EQ_U64(test, room.records, 0);
-    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 410576 records 0 result 0\n")));
+    CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 0 bytes 411920 records 0 result 0\n")));
 }
 
 static void t_a_damaged_file_is_refused(ctest_t *test) {

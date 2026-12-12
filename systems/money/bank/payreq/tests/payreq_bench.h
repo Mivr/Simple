@@ -34,6 +34,11 @@ extern const char payreq_bench_reason[];
 
 bool payreq_bench_open(void);
 evtest_kit *payreq_bench_kit(void);
+bool bench_book_same(const payreq_raises *kept);
+evtest_rc payreq_bench_kit_step(const evtest_event *event);
+evtest_rc payreq_bench_start(int64_t time_us);
+uint16_t payreq_bench_sales_kind(uint16_t bind);
+clockwake_need payreq_bench_need(int64_t time_us);
 void payreq_bench_refusing(bool value);
 const payreq_raises *payreq_bench_raises(void);
 const payreq_reasons *bench_reasons(void);

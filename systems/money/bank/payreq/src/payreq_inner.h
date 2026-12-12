@@ -47,7 +47,33 @@ bool payreq_free_pair(const payreq_raises *raises, uint16_t kind, uint32_t subje
 bool payreq_pending_room(const payreq_raises *raises);
 const payreq_pending *payreq_pending_by_seq(const payreq_raises *raises, uint64_t seq);
 
-bool payreq_raise_payment(ev_out *out, uint32_t request, int64_t amount_cents);
-bool payreq_raise_gap(ev_out *out, int32_t night, int64_t gap_cents);
+typedef enum { PAYREQ_SCENE_NONE = 0, PAYREQ_SCENE_UNKNOWN, PAYREQ_SCENE_OPEN } payreq_scene_state;
+
+typedef struct payreq_scene {
+    const payreq_raises *raises;
+    const money_bank_bank *bank;
+    const money_sales_shared_sales *sales;
+    int64_t now_s;
+} payreq_scene;
+
+typedef struct payreq_title {
+    char text[PAYREQ_TITLE_MAX];
+    uint32_t len;
+} payreq_title;
+
+typedef struct payreq_plan {
+    notify_raise raise;
+    payreq_title title;
+} payreq_plan;
+
+payreq_world payreq_world_of(const ev_view *view);
+payreq_scene_state payreq_scene_of(const payreq_world *world, int64_t time_us, payreq_scene *scene);
+bool payreq_next_raise(const payreq_scene *scene, payreq_plan *plan);
+void payreq_plan_payment(payreq_plan *plan, uint32_t request, int64_t amount_cents);
+bool payreq_plan_gap(payreq_plan *plan, int32_t night, int64_t gap_cents);
+void payreq_raise(ev_out *out, const payreq_plan *plan);
+payreq_raises *payreq_book_after(ev_out *out, const payreq_raises *raises);
+void payreq_post_step(const ev_view *view, const ev_head *head, const payreq_raises *after, ev_out *out);
+void payreq_post_lifted(const ev_view *view, ev_out *out);
 
 #endif
