@@ -21,7 +21,7 @@ static void keep_before(void) {
 
 static bool quiet_at_us(int64_t time_us) {
     return labourwatch_bench_tick_us(time_us) == EVTEST_OK && labourwatch_bench_total() == 0 &&
-           memcmp(&before, bench_raises(), sizeof before) == 0;
+           bench_book_same(&before);
 }
 
 static void t_a_step_older_than_the_last_is_handled(ctest_t *test) {

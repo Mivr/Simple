@@ -9,16 +9,34 @@ selectors (T613a); this module only chooses and remembers.
 | Part | Content |
 |---|---|
 | module name | `staff.labourwatch`; descriptor `labourwatch_module` (`src/labourwatch_glue.c`) |
-| handles | `staff.clock_tick` (`STAFF_CLOCK_TICK`); the routed `rt.step_refused` (kind 0) |
-| emits | `notify.raise` (slot 0, at most one per tick); `staff.raise_refused` (at most one per refusal) |
-| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `venue.foreign`, T616a) |
-| selector | `staff.labourwatch_raises` (`labourwatch_raises`, 42,000 bytes): folds own `notify.raise`, `notify.opened`, `notify.rejected`, own `staff.raise_refused` |
+| handles | `staff.clock_tick` (`STAFF_CLOCK_TICK`); the routed `rt.step_refused` (kind 0); `rt.started`; `notify.opened` and `notify.rejected` (slots 1, 2); the kinds that change what the watch reads (see "The wake") |
+| emits | `notify.raise` (slot 0, at most one per tick); `staff.raise_refused` (at most one per refusal); `staff.clock_wake` (at most one per step) |
+| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `venue.foreign`, T616a); 3 `calendar.event_set`, 4 `calendar.event_removed`, 5 `calendar.event_series_set` (bound by Venue to the `calendar` subsystem's kinds) |
+| selector | `staff.labourwatch_raises` (`labourwatch_raises`, 42,008 bytes): folds own `notify.raise`, `notify.opened`, `notify.rejected`, own `staff.raise_refused`; `rt.started`, `staff.clock_tick` and own `staff.clock_wake` for `wake_s` |
 | reads | `staff.labourwatch_raises`, `staff.contracts` (T613a), `staff.roster` (`shifts`), the system-scope `venue.calendar` and `venue.money` (T614a) |
-| state | `labourwatch_state`, one selector; no scratch |
+| state | `labourwatch_state`, one selector; a scratch of one `labourwatch_raises` (the book after the step's own records, for the wake) |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the selector
 functions of `contracts` and `venue.money`. It holds no deadline (D39): it compares the tick's time with data (the local day,
-nights, months), as the old watch did.
+nights, months), as the old watch did, and it posts its own wakes (P742, below).
+
+## The wake (P742, `perf-ticks.md` K)
+
+`labourwatch_need(world, time)` is the need of rules M2 to M9: none when a read is missing, the pending table is full, or the
+time is outside the watched range; 60 seconds when the time is unknown; 1 when the watch would raise now
+(`labourwatch_next_raise`, the same choice the tick makes); else the data time to the next local midnight or the next night
+start (noon), at most 3,600 seconds. The probe is `labourwatch_clock_probe` on `staff.labourwatch_raises`, `wake_s`.
+
+- A tick raises what is owed and posts the need of the book after that raise (the scratch copy with the raise folded).
+- `rt.started` posts the need.
+- `notify.opened`, `notify.rejected` and the refusal answer change the book: each posts the need of the book after its own
+  fold (the scratch copy), only when it is below the pending wake (M9). A rejected raise is owed again and posts 1.
+- Every other kind that changes a read the need takes (ruling BM1) is bound to a handler whose only emit is a wake of 1, and
+  nothing when the pending wake is already 1: `staff.contract_set`, `role_set`, `approved`, `planned_set` (the contracts book);
+  `staff.position_set`, `defaults_set`, `row_set`, `row_dropped`, `event_frozen` (the roster); `calendar.event_set`,
+  `event_removed`, `event_series_set` (the calendar events the roster reads); `money.sales_night_figures` and
+  `books.fiscal_device_set` (the nights and devices of `venue.money`). Refusal counts, notes, names, brands and series rows
+  change nothing the watch reads and are not bound.
 
 ## The watch
 
@@ -82,13 +100,14 @@ saturating counts.
 
 | File | Covers |
 |---|---|
-| `tests/labourwatch_bench.c`, `_world.c`, `_out.c` | the kit: `shifts` and `contracts` with their folds only (their tick and request handlers removed), the module, a refuser on `notify.raise`, stand-ins for `venue.calendar` and `venue.money` (preset) |
+| `tests/labourwatch_bench.c`, `_world.c`, `_out.c` | the kit: `shifts` and `contracts` with their folds only (their tick and request handlers removed), the module, a refuser on `notify.raise`, stand-ins for `venue.calendar` and `venue.money` (preset); the kit's need hook judges every step against `labourwatch_need`, with the BM1 kinds as cross kinds |
 | `tests/labourwatch_direct.c` | the real module in a plan of Venue's five subsystem catalogs with `shifts`, `contracts`, the three shared modules and `venue.foreign`; handlers called with the plan's view and a sink that checks every record against its catalog entry and emit row |
 | `tests/labourwatch_module_test.c` | wiring, slots, reads, emit rows, state layout |
 | `tests/labourwatch_watch_test.c` | the old cases |
 | `tests/labourwatch_raise_test.c` | shape C: one per tick, pending, rejected, the routed refusal (answered, forwards nothing, the book's `seq`, a second one, one never forwarded, another system), the refused step |
 | `tests/labourwatch_reply_test.c` | T4 on `notify.opened` and `notify.rejected`, a full pending table |
 | `tests/labourwatch_time_test.c` | data times (D11), the seconds and day ranges, a day of ticks, a converted seed |
+| `tests/labourwatch_wake_test.c` | the need (next rule at most 3,600, noon, midnight, unknown time 60, a raise owed 1), the tick, `rt.started`, opened and rejected answers, a calendar and a contract change (BM1), the probe |
 | `tests/labourwatch_stored_test.c` | T1, saturation, `refold_gives_the_same_state` |
 | `tests/labourwatch_direct_test.c` | the fuzz world raised in the old order, the module against the model |
 | `tests/labourwatch_fuzz.c` with `labourwatch_model*.c`, `labourwatch_fuzz_input.c`, `labourwatch_fuzz_world.c` | a fixed world (two short rests, three final nights, one not final, an approved month, a night in January 2000); a preset full raised or pending table at times, then up to 12 stored folds with extreme kinds, subjects and `seq`s, then a tick at an extreme or watched time, a routed refusal or one more fold, through the direct path against a plain C model; one input in 16 folds through a kit of the module's folds, `stored` on and off. The model re-implements the book and the choice; it takes the findings, the staffing and the verdicts from `contracts`' public selectors, never from this module |

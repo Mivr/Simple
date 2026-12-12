@@ -22,7 +22,7 @@ static void keep_before(void) {
 }
 
 static bool unchanged(void) {
-    return memcmp(&before, bench_raises(), sizeof before) == 0;
+    return bench_book_same(&before);
 }
 
 static void t_a_first_reply_for_an_open_request_is_answered(ctest_t *test) {

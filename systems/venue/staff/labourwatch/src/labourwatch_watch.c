@@ -10,25 +10,34 @@ typedef struct labourwatch_pick {
     contracts_finding best;
 } labourwatch_pick;
 
-static bool now_of(const ev_head *head, int64_t *now_s) {
+static labourwatch_scene_state now_of(int64_t time_us, int64_t *now_s) {
     *now_s = 0;
-    if (!ev_time_known(head) || head->time_us < LABOURWATCH_MICROSECONDS) return false;
-    *now_s = head->time_us / LABOURWATCH_MICROSECONDS;
-    return *now_s <= (int64_t)UINT32_MAX;
+    if (time_us == INT64_MIN) return LABOURWATCH_SCENE_UNKNOWN;
+    if (time_us < LABOURWATCH_MICROSECONDS) return LABOURWATCH_SCENE_NONE;
+    *now_s = time_us / LABOURWATCH_MICROSECONDS;
+    return *now_s <= (int64_t)UINT32_MAX ? LABOURWATCH_SCENE_OPEN : LABOURWATCH_SCENE_NONE;
 }
 
-bool labourwatch_open_scene(const ev_view *view, const ev_head *head, labourwatch_scene *scene) {
-    int64_t now_s = 0;
+labourwatch_scene_state labourwatch_scene_of(const labourwatch_world *world, int64_t time_us,
+                                             labourwatch_scene *scene) {
+    labourwatch_scene_state state;
     memset(scene, 0, sizeof *scene);
-    scene->raises = labourwatch_read_raises(view);
-    scene->money = labourwatch_read_money(view);
-    scene->reader = (shifts_reader){.roster = labourwatch_read_roster(view), .calendar = labourwatch_read_calendar(view)};
-    scene->world = (contracts_world){.book = labourwatch_read_contracts(view), .reader = &scene->reader};
-    if (scene->raises == NULL || scene->money == NULL || !contracts_world_ok(&scene->world)) return false;
-    if (!labourwatch_pending_room(scene->raises) || !now_of(head, &now_s)) return false;
-    scene->today = eutime_local_day(now_s, LABOURWATCH_UTC_OFFSET_S);
-    scene->tonight = eutime_night(now_s, LABOURWATCH_UTC_OFFSET_S);
-    return contracts_day_ok(scene->tonight - LABOURWATCH_NIGHTS) && contracts_day_ok(scene->today);
+    scene->raises = world->raises;
+    scene->money = world->money;
+    scene->reader = (shifts_reader){.roster = world->roster, .calendar = world->calendar};
+    scene->world = (contracts_world){.book = world->contracts, .reader = &scene->reader};
+    if (scene->raises == NULL || scene->money == NULL || !contracts_world_ok(&scene->world)) {
+        return LABOURWATCH_SCENE_NONE;
+    }
+    if (!labourwatch_pending_room(scene->raises)) return LABOURWATCH_SCENE_NONE;
+    state = now_of(time_us, &scene->now_s);
+    if (state != LABOURWATCH_SCENE_OPEN) return state;
+    scene->today = eutime_local_day(scene->now_s, LABOURWATCH_UTC_OFFSET_S);
+    scene->tonight = eutime_night(scene->now_s, LABOURWATCH_UTC_OFFSET_S);
+    if (!contracts_day_ok(scene->tonight - LABOURWATCH_NIGHTS) || !contracts_day_ok(scene->today)) {
+        return LABOURWATCH_SCENE_NONE;
+    }
+    return LABOURWATCH_SCENE_OPEN;
 }
 
 static void consider(void *context, const contracts_finding *finding) {
@@ -41,41 +50,39 @@ static void consider(void *context, const contracts_finding *finding) {
     pick->found = true;
 }
 
-static bool watch_findings(const labourwatch_scene *scene, ev_out *out) {
+static bool plan_finding(const labourwatch_scene *scene, labourwatch_plan *plan) {
     static const char lead[] = "Labour rule ";
     labourwatch_pick pick = {.scene = scene, .found = false};
     contracts_walk walk = {.world = &scene->world,
                            .range = {scene->tonight - LABOURWATCH_NIGHTS, scene->tonight - 1},
                            .blocking_only = true, .visit = consider, .context = &pick};
-    labourwatch_pair pair = {.kind = NOTIFY_KIND_LABOUR_FINDING};
-    labourwatch_title title = {{0}, 0};
     contracts_walk_all(&walk);
     if (!pick.found) return false;
-    labourwatch_title_add(&title, lead, sizeof lead - 1u);
-    labourwatch_title_number(&title, pick.best.rule);
-    labourwatch_title_add(&title, " ", 1);
-    labourwatch_title_day(&title, pick.best.night);
-    labourwatch_finding_subject(&pick.best, pair.subject);
-    labourwatch_raise(out, &pair, pick.best.night, &title);
+    plan->pair.kind = NOTIFY_KIND_LABOUR_FINDING;
+    labourwatch_finding_subject(&pick.best, plan->pair.subject);
+    plan->night = pick.best.night;
+    labourwatch_title_add(&plan->title, lead, sizeof lead - 1u);
+    labourwatch_title_number(&plan->title, pick.best.rule);
+    labourwatch_title_add(&plan->title, " ", 1);
+    labourwatch_title_day(&plan->title, pick.best.night);
     return true;
 }
 
-static bool watch_schedule(const labourwatch_scene *scene, ev_out *out) {
+static bool plan_schedule(const labourwatch_scene *scene, labourwatch_plan *plan) {
     static const char lead[] = "Schedule ";
     static const char rest[] = " not approved";
     int32_t this_month = eutime_month_first(scene->today);
     int32_t next_month;
-    labourwatch_pair pair = {.kind = NOTIFY_KIND_SCHEDULE_UNAPPROVED};
-    labourwatch_title title = {{0}, 0};
     if (this_month == 0 || scene->today - this_month + 1 < LABOURWATCH_SCHEDULE_WARN_DAY) return false;
     next_month = eutime_month_next(this_month);
     if (!contracts_month_ok(next_month) || contracts_approval_of(scene->world.book, next_month) != NULL) return false;
-    labourwatch_day_subject(next_month, pair.subject);
-    if (!labourwatch_pair_free(scene->raises, &pair)) return false;
-    labourwatch_title_add(&title, lead, sizeof lead - 1u);
-    labourwatch_title_month(&title, next_month);
-    labourwatch_title_add(&title, rest, sizeof rest - 1u);
-    labourwatch_raise(out, &pair, next_month, &title);
+    plan->pair.kind = NOTIFY_KIND_SCHEDULE_UNAPPROVED;
+    labourwatch_day_subject(next_month, plan->pair.subject);
+    if (!labourwatch_pair_free(scene->raises, &plan->pair)) return false;
+    plan->night = next_month;
+    labourwatch_title_add(&plan->title, lead, sizeof lead - 1u);
+    labourwatch_title_month(&plan->title, next_month);
+    labourwatch_title_add(&plan->title, rest, sizeof rest - 1u);
     return true;
 }
 
@@ -92,24 +99,23 @@ static bool night_fails(const labourwatch_scene *scene, int32_t night) {
     return false;
 }
 
-static void watch_coverage(const labourwatch_scene *scene, ev_out *out) {
+static bool plan_coverage(const labourwatch_scene *scene, labourwatch_plan *plan) {
     static const char lead[] = "Staffing ";
-    labourwatch_pair pair = {.kind = NOTIFY_KIND_COVERAGE};
+    plan->pair.kind = NOTIFY_KIND_COVERAGE;
     for (int32_t night = scene->tonight - LABOURWATCH_NIGHTS; night < scene->tonight; night++) {
-        labourwatch_title title = {{0}, 0};
-        labourwatch_day_subject(night, pair.subject);
-        if (!labourwatch_pair_free(scene->raises, &pair) || !night_fails(scene, night)) continue;
-        labourwatch_title_add(&title, lead, sizeof lead - 1u);
-        labourwatch_title_day(&title, night);
-        labourwatch_raise(out, &pair, night, &title);
-        return;
+        labourwatch_day_subject(night, plan->pair.subject);
+        if (!labourwatch_pair_free(scene->raises, &plan->pair) || !night_fails(scene, night)) continue;
+        plan->night = night;
+        labourwatch_title_add(&plan->title, lead, sizeof lead - 1u);
+        labourwatch_title_day(&plan->title, night);
+        return true;
     }
+    return false;
 }
 
-void labourwatch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    labourwatch_scene scene;
-    (void)event;
-    if (!labourwatch_open_scene(view, head, &scene)) return;
-    if (watch_findings(&scene, out) || watch_schedule(&scene, out)) return;
-    watch_coverage(&scene, out);
+bool labourwatch_next_raise(const labourwatch_scene *scene, labourwatch_plan *plan) {
+    memset(plan, 0, sizeof *plan);
+    if (plan_finding(scene, plan) || plan_schedule(scene, plan)) return true;
+    memset(plan, 0, sizeof *plan);
+    return plan_coverage(scene, plan);
 }

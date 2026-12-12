@@ -37,21 +37,21 @@ offered first at the next turn, took the place of another, so two subsystems tic
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_1` | 2,330,440 (the largest) |
-| `rt.started` | 1,335,208 |
+| routed `call.request_1` | 2,332,792 (the largest) |
+| `rt.started` | 1,335,264 |
 | `clock.tick` of `calendar` | 262,968 |
 | `clock.tick` of `people` | 283,504 |
 | `clock.tick` of `reservations` | 263,208 |
-| `clock.tick` of `staff` | 263,336 |
+| `clock.tick` of `staff` | 263,504 |
 | `clock.tick` of `feedback` | 262,968 |
-| routed `money.sales_night_figures` | 456 |
-| routed `books.fiscal_device_set` | 136 |
-| routed `notify.opened` | 128 |
-| routed `notify.rejected` | 88 |
+| routed `money.sales_night_figures` | 512 |
+| routed `books.fiscal_device_set` | 192 |
+| routed `notify.opened` | 184 |
+| routed `notify.rejected` | 144 |
 | routed `endpoints.verdict` | 112 |
-| routed `rt.step_refused` | 168 (96 without the handler of `staff.labourwatch`, which emits `staff.raise_refused`) |
+| routed `rt.step_refused` | 224 (96 without the handler of `staff.labourwatch`, which emits `staff.raise_refused`) |
 
-The largest bound plus 80 (a refusal) is 2,330,016; `step_bytes` is the next power of two above it, 4,194,304 (AU2), which is
+The largest bound plus 80 (a refusal) is 2,332,872; `step_bytes` is the next power of two above it, 4,194,304 (AU2), which is
 4.8's figure. The inputs of Outside (the ten mirror inputs of `calendar`, `reservations.put`, `apply` and `fail`) are not in the
 measurement: Venue's foreign catalog does not list them and no route exists until Outside is ported. `venue_plan_test` pins every
 figure.

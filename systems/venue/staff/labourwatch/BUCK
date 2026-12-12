@@ -8,11 +8,13 @@ c_library(
         "//lib/fmt/eutime:eutime",
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
+        "//systems/venue/foreign:foreign",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/staff/shifts:shifts",
     ],
     exported_deps = [
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/front/notify/catalog:catalog",
         "//systems/venue/staff/catalog:catalog",
@@ -51,6 +53,7 @@ c_library(
         "//systems/venue/shared/venue_money:venue_money",
         "//systems/venue/staff/catalog:catalog",
         "//systems/venue/staff/contracts:contracts",
+        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )
@@ -64,6 +67,8 @@ c_test(name = "labourwatch_raise_test", srcs = ["tests/labourwatch_raise_test.c"
 c_test(name = "labourwatch_reply_test", srcs = ["tests/labourwatch_reply_test.c"], deps = [":bench"])
 
 c_test(name = "labourwatch_time_test", srcs = ["tests/labourwatch_time_test.c"], deps = [":bench"])
+
+c_test(name = "labourwatch_wake_test", srcs = ["tests/labourwatch_wake_test.c"], deps = [":bench"])
 
 c_test(name = "labourwatch_stored_test", srcs = ["tests/labourwatch_stored_test.c"], deps = [":bench"])
 

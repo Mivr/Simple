@@ -87,3 +87,20 @@ void labourwatch_raises_on_raise_refused(labourwatch_raises *state, const ev_hea
     (void)head;
     if (pair_in(state, event->kind, event->subject, &pair)) release(state, &pair);
 }
+
+void labourwatch_raises_on_started(labourwatch_raises *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void labourwatch_raises_on_clock_tick(labourwatch_raises *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void labourwatch_raises_on_clock_wake(labourwatch_raises *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}
