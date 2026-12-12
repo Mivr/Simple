@@ -105,6 +105,13 @@ syncs for the bare application (9.2). I will measure it and the connector idle d
    sets loop ticks since P723 (the root builds the loop in `rootserve_drivers.c` without them). Until removal,
    `club_syncs_test` and `served_syncs_test` (`the_loop_ticks_nothing_itself_only_the_clock_slot_does`) fail if the root,
    `hostsim`, the club or the demo ever set them.
+6. Dense quiescence ignores clock dues (lead, 2026-12-12, option (a)). The wakes of 1 that modules post after
+   count-based steps (M9) kept hostsim's dense quiescence busy one second more per step, so the viva, icash and sync
+   parity timelines, the club sync and crash counts and `small.raw` moved, and P741 had already moved the held
+   notifications case. In dense mode `hostsim` now takes the clock as calm unless it holds a tick; a due counts only on
+   the asked clock. `hostsim_quiet_test` runs the pending-wake tests on the asked clock with `hostsim_settle` and keeps a
+   dense test that proves wakes and refusals leave a dense quiescence unchanged. This rule goes with the dense-removal
+   task, together with P724.
 
 Nothing merges into wave5 before the cutover.
 

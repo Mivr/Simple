@@ -189,9 +189,7 @@ static bool clock_asked(const drvclock *clock_driver, uint64_t now) {
 static bool driver_idle(const hostsim *sim, uint8_t index) {
     const root_memory *memory = &sim->memory;
     const drv *driver = &memory->loop.drivers[index];
-    if (index == ROOT_SLOT_CLOCK && memory->clock.config.mode == DRVCLOCK_DENSE) {
-        return !clock_asked(&memory->clock, hostsim_now_of(sim));
-    }
+    if (index == ROOT_SLOT_CLOCK && memory->clock.config.mode == DRVCLOCK_DENSE) return !memory->clock.inlet.holding;
     return driver->idle_ms(driver->self) != 0 && !driver->busy(driver->self);
 }
 

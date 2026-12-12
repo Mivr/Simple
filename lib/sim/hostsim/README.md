@@ -50,12 +50,14 @@ later time is not waited for.
 
 The clock driver (`lib/drv/clock`, slot 0 since P723) is due at every whole second in dense mode, so its `idle_ms` is
 0 at each second; the loop's own ticks, which it replaces, were never a driver and never counted. In dense mode
-quiescence therefore does not read the clock's `idle_ms`: the clock keeps the host from being calm only while one of
-its bindings has a due second (`drvclock_due`, set by a `clock.wake` or a refusal to the clock) at or before the next
-second of the clock. A wake due further ahead does not count until then. Any other mode reads `idle_ms` as for every
-driver. `hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and
-three club quiescences equal those measured before the clock driver (P723 step 1), and that a wake due every second
-keeps the host from being quiet (`HOSTSIM_NOT_QUIET`). The club runs on a disk sized from its configuration (the push
+quiescence therefore does not read the clock's `idle_ms` and ignores its dues: the clock keeps the host from being calm
+only while it holds a tick. A `clock.wake` or a refusal to the clock sets a due (`drvclock_due`), but dues count only on
+the asked clock (P751 ruling: modules post wakes of 1 after count-based steps, and counting them in dense mode moved the
+parity timelines; this rule goes with the removal of dense mode). Any other mode reads `idle_ms` as for every driver.
+`hostsim_quiet_test` proves the quiescence points (code, simulated time, turns) of four fixture, three J1 and three club
+quiescences equal those measured before the clock driver (P723 step 1), that wakes and refusals leave a dense quiescence
+unchanged, and, on the asked clock with `hostsim_settle`, that a wake due every second keeps the host from being quiet
+(`HOSTSIM_NOT_QUIET`), a wake an hour away does not, and a refusal to the clock delays the quiet. The club runs on a disk sized from its configuration (the push
 mark plus 16 MiB, `apps/club/app/tests/club_disk.h`); on the 48 MiB default it is below the push mark, the start holds
 its input and never comes to rest. Since the club holds Money and Outside (T650c) its first quiescence is at 10,000 ms
 after 15 turns, not 7,000 after 5: Outside's start sessions (iCash twice, D1, Viva) run their outcalls until 4 s after
