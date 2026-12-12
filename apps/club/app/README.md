@@ -54,7 +54,7 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 
 ## The plan
 
-`evplan_need`: 507 kinds, 969 references, 124 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
+`evplan_need`: 507 kinds, 971 references, 124 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
 strict plan: Venue 2,333,016, Money 3,882,496, Outside 697,016, Front 2,048,840, each below its budget with a refusal and above half
 of it (Venue and Money 4,194,304, Outside 1,048,576, Front 2,097,152; rulings AU2, AY1).
 

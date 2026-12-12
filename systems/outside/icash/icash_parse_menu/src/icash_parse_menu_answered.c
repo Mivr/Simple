@@ -86,8 +86,8 @@ static menu_run *run_for(ev_out *out, const icash_parse_menu_go *sent) {
     return run;
 }
 
-void icash_parse_menu_on_outcall_answered(const ev_view *view, const ev_head *head, const outcall_answered *event,
-                                          ev_out *out) {
+void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event,
+                                      ev_out *out) {
     const icash_parse_menu_menu *menu = icash_parse_menu_read_menu(view);
     const icash_parse_menu_go *sent = menu != NULL ? icash_parse_menu_go_of(menu, event->go_seq) : NULL;
     menu_run *run = sent != NULL ? run_for(out, sent) : NULL;

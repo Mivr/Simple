@@ -8,6 +8,7 @@
 #include "lib/base/core/str.h"
 #include "lib/fmt/jpull/jpull.h"
 #include "systems/outside/icash/icash_parse_menu/src/icash_parse_menu_glue.h"
+#include "systems/outside/icash/icash_text/icash_text.h"
 
 enum {
     MENU_KIND_PUT_GROUP = 0,
@@ -159,13 +160,14 @@ struct menu_run {
     bool failed;
 };
 
-_Static_assert(sizeof(menu_run) <= sizeof(icash_parse_menu_scratch), "the run fits the declared scratch");
+typedef struct menu_room {
+    menu_run run;
+    icash_parse_menu_menu after;
+    ev_head head;
+} menu_room;
 
-bool icash_parse_menu_digits(core_str_t text, uint32_t *value);
-bool icash_parse_menu_cents(core_str_t text, int64_t *cents);
-size_t icash_parse_menu_cut(core_str_t text, size_t cap);
-bool icash_parse_menu_copy_cut(core_str_t text, char *target, size_t cap, bool *cut);
-bool icash_parse_menu_next_part(core_str_t *rest, core_str_t *part);
+_Static_assert(sizeof(menu_room) <= sizeof(icash_parse_menu_scratch), "the run and a copy of the menu fit the scratch");
+
 bool icash_parse_menu_text_is(core_str_t text, const char *literal);
 int32_t icash_parse_menu_clamp(int64_t value);
 uint8_t icash_parse_menu_message_class(core_str_t text);
@@ -213,5 +215,13 @@ bool icash_parse_menu_is_mine(uint16_t operation);
 bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, const menu_verdict *verdict, uint32_t call);
 bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,
                                const menu_run *run);
+bool icash_parse_menu_walk_in_ranges(const icash_parse_menu_walk *walk);
+bool icash_parse_menu_put_result(ev_out *out, const outcall_result *event);
+bool icash_parse_menu_put_next(ev_out *out, const icash_parse_next *event);
+
+void icash_parse_menu_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+bool icash_parse_menu_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void icash_parse_menu_slice_decide(const ev_view *view, const ev_head *head, const icash_parse_slice *event, ev_out *out);
+void icash_parse_menu_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 
 #endif

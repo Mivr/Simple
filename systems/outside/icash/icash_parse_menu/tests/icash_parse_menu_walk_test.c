@@ -138,6 +138,8 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK_EQ_U64(test, menu_bench_tick(), EVTEST_OK);
     CHECK_EQ_U64(test, menu_bench_menu()->walk.rows, 64);
     before = *menu_bench_menu();
+    CHECK_EQ_U64(test, before.wake_s, 1);
+    before.wake_s = 0;
     menu_bench_refusing(true);
     CHECK_EQ_U64(test, menu_bench_tick(), EVTEST_REFUSED);
     CHECK(test, memcmp(menu_bench_menu(), &before, sizeof before) == 0);

@@ -4,23 +4,23 @@
 
 enum { HTTP_OK = 200 };
 
-static bool walk_in_ranges(const icash_parse_menu_walk *walk) {
+bool icash_parse_menu_walk_in_ranges(const icash_parse_menu_walk *walk) {
     return walk->offset <= ICASH_WALK_BYTES_MAX && walk->rows <= ICASH_WALK_BYTES_MAX && walk->phase <= ICASH_WALK_PHASE_MAX;
 }
 
-void icash_parse_menu_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+bool icash_parse_menu_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const icash_parse_menu_menu *menu = icash_parse_menu_read_menu(view);
     icash_parse_slice slice;
     (void)head;
     (void)event;
-    if (menu == NULL || menu->walk.open == 0 || !walk_in_ranges(&menu->walk)) return;
+    if (menu == NULL || menu->walk.open == 0 || !icash_parse_menu_walk_in_ranges(&menu->walk)) return false;
     memset(&slice, 0, sizeof slice);
     slice.go_seq = menu->walk.go_seq;
     memcpy(slice.hash, menu->walk.hash, sizeof slice.hash);
     slice.offset = menu->walk.offset;
     slice.rows = menu->walk.rows;
     slice.phase = menu->walk.phase;
-    (void)icash_parse_menu_emit_parse_slice(out, &slice);
+    return icash_parse_menu_emit_parse_slice(out, &slice);
 }
 
 static bool slice_of_walk(const icash_parse_menu_walk *walk, const icash_parse_slice *event) {
@@ -47,8 +47,8 @@ static menu_run *run_for(ev_out *out, const icash_parse_menu_walk *walk) {
     return run;
 }
 
-void icash_parse_menu_on_parse_slice(const ev_view *view, const ev_head *head, const icash_parse_slice *event,
-                                     ev_out *out) {
+void icash_parse_menu_slice_decide(const ev_view *view, const ev_head *head, const icash_parse_slice *event,
+                                   ev_out *out) {
     const icash_parse_menu_menu *menu = icash_parse_menu_read_menu(view);
     menu_run *run = menu != NULL && slice_of_walk(&menu->walk, event) ? run_for(out, &menu->walk) : NULL;
     uint32_t bytes = 0;

@@ -11,11 +11,13 @@ c_library(
     ],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/pos/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/icash/catalog:catalog",
+        "//systems/outside/icash/icash_text:icash_text",
     ],
     visibility = ["PUBLIC"],
 )
@@ -109,6 +111,12 @@ c_test(
 c_test(
     name = "icash_parse_menu_stored_test",
     srcs = ["tests/icash_parse_menu_stored_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "icash_parse_menu_wake_test",
+    srcs = ["tests/icash_parse_menu_wake_test.c"],
     deps = [":bench"],
 )
 

@@ -57,7 +57,7 @@ bool icash_parse_menu_value_u32(const menu_reader *reader, jpull_kind_t kind, bo
         *value = 0;
         return true;
     }
-    if (!scalar_text(reader, kind, &text) || !icash_parse_menu_digits(text, &parsed)) return false;
+    if (!scalar_text(reader, kind, &text) || !icash_text_digits(text, &parsed)) return false;
     if (!zero_ok && parsed == 0) return false;
     *value = parsed;
     return true;
@@ -65,7 +65,7 @@ bool icash_parse_menu_value_u32(const menu_reader *reader, jpull_kind_t kind, bo
 
 bool icash_parse_menu_value_cents(const menu_reader *reader, jpull_kind_t kind, int64_t *cents) {
     core_str_t text;
-    return scalar_text(reader, kind, &text) && icash_parse_menu_cents(text, cents);
+    return scalar_text(reader, kind, &text) && icash_text_cents(text, cents);
 }
 
 bool icash_parse_menu_value_string(const menu_reader *reader, jpull_kind_t kind, core_str_t *text) {

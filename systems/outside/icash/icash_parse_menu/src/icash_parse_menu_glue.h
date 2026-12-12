@@ -43,5 +43,7 @@ void icash_parse_menu_menu_on_put_category_name(icash_parse_menu_menu *state, co
 void icash_parse_menu_menu_on_put_category(icash_parse_menu_menu *state, const ev_head *head, const pos_put_category *event);
 void icash_parse_menu_menu_on_categories_complete(icash_parse_menu_menu *state, const ev_head *head, const pos_categories_complete *event);
 void icash_parse_menu_menu_on_rt_started(icash_parse_menu_menu *state, const ev_head *head, const ev_started *event);
+void icash_parse_menu_menu_on_tick(icash_parse_menu_menu *state, const ev_head *head, const clock_tick *event);
+void icash_parse_menu_menu_on_wake(icash_parse_menu_menu *state, const ev_head *head, const clock_wake *event);
 
 #endif

@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 
@@ -20,7 +21,7 @@ enum {
     ICASH_PARSE_MENU_PLAIN_STATUS = 0,
     ICASH_PARSE_MENU_PLAIN_MESSAGE = 1,
     ICASH_PARSE_MENU_PLAIN_RULES = 2,
-    ICASH_PARSE_MENU_SCRATCH_BYTES = 7168
+    ICASH_PARSE_MENU_SCRATCH_BYTES = 8192
 };
 
 enum {
@@ -73,10 +74,12 @@ typedef struct icash_parse_menu_walk {
 typedef struct icash_parse_menu_menu {
     icash_parse_menu_go gos[ICASH_PARSE_MENU_GOS];
     uint32_t go_next;
-    uint32_t reserved;
+    uint32_t wake_s;
     icash_parse_menu_walk walk;
     icash_parse_menu_range current;
     icash_parse_menu_range last;
+    uint32_t tick_at_s;
+    uint32_t tick_reserved;
 } icash_parse_menu_menu;
 
 typedef struct icash_parse_menu_state {
@@ -91,8 +94,12 @@ _Static_assert(sizeof(icash_parse_menu_go) == 72, "a go of the table is 72 bytes
 _Static_assert(sizeof(icash_parse_menu_range) == 80, "a range of puts is 80 bytes");
 _Static_assert(sizeof(icash_parse_menu_walk) == 168, "the walk is 168 bytes");
 _Static_assert(offsetof(icash_parse_menu_menu, walk) == 296, "the walk follows the table of gos");
-_Static_assert(sizeof(icash_parse_menu_menu) == 624, "the selector icash.menu is 624 bytes");
+_Static_assert(sizeof(icash_parse_menu_menu) == 632, "the selector icash.menu is 632 bytes");
 
+clockwake_need icash_parse_menu_need(const icash_parse_menu_menu *menu, int64_t time_us);
+clockwake_need icash_parse_menu_need_view(const ev_view *view, int64_t time_us);
+
+extern const clockwake_probe icash_parse_menu_clock_probe;
 extern const ev_module icash_parse_menu_module;
 
 #endif

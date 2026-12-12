@@ -45,7 +45,7 @@ static bool flag_value(const menu_reader *reader, jpull_kind_t kind, uint8_t *fl
 static bool inv_value(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
     core_str_t text;
     if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
-    return icash_parse_menu_copy_cut(text, row->inv, POS_INV_BYTES, &row->inv_cut);
+    return icash_text_copy_cut(text, row->inv, POS_INV_BYTES, &row->inv_cut);
 }
 
 static core_str_t lead_trimmed(core_str_t text) {
@@ -66,8 +66,8 @@ static bool group_list(core_str_t text, menu_item_row *row) {
     core_str_t rest = text, part;
     uint32_t group;
     if (trim_spaces(text).len == 0) return true;
-    while (icash_parse_menu_next_part(&rest, &part)) {
-        if (!icash_parse_menu_digits(trim_spaces(part), &group) || group == 0) return false;
+    while (icash_text_next_part(&rest, &part)) {
+        if (!icash_text_digits(trim_spaces(part), &group) || group == 0) return false;
         if (group > ICASH_PARSE_MENU_GROUP_ID_MAX) return false;
         if (row->ids < POS_ITEM_GROUPS) row->groups[row->ids] = group;
         if (row->ids < UINT32_MAX) row->ids++;
@@ -87,7 +87,7 @@ static bool group_ids(const menu_reader *reader, jpull_kind_t kind, menu_item_ro
 }
 
 static void take_part(core_str_t part, menu_item_names *names, uint32_t slot) {
-    if (!icash_parse_menu_copy_cut(part, names->part[slot], POS_NAME_BYTES, &names->part_cut[slot])) {
+    if (!icash_text_copy_cut(part, names->part[slot], POS_NAME_BYTES, &names->part_cut[slot])) {
         names->part[slot][0] = 0;
     }
 }
@@ -95,9 +95,9 @@ static void take_part(core_str_t part, menu_item_names *names, uint32_t slot) {
 static void group_names(const menu_reader *reader, jpull_kind_t kind, menu_item_names *names) {
     core_str_t text, rest, part;
     if (!icash_parse_menu_value_string(reader, kind, &text)) return;
-    if (!icash_parse_menu_copy_cut(text, names->whole, POS_NAME_BYTES, &names->whole_cut)) names->whole[0] = 0;
+    if (!icash_text_copy_cut(text, names->whole, POS_NAME_BYTES, &names->whole_cut)) names->whole[0] = 0;
     rest = text;
-    while (icash_parse_menu_next_part(&rest, &part)) {
+    while (icash_text_next_part(&rest, &part)) {
         uint32_t slot = names->parts;
         if (slot < POS_ITEM_GROUPS) take_part(lead_trimmed(part), names, slot);
         if (names->parts < UINT32_MAX) names->parts++;
@@ -107,7 +107,7 @@ static void group_names(const menu_reader *reader, jpull_kind_t kind, menu_item_
 static bool item_name(const menu_reader *reader, jpull_kind_t kind, menu_item_row *row) {
     core_str_t text;
     if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
-    row->name_ok = icash_parse_menu_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
+    row->name_ok = icash_text_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
     return true;
 }
 

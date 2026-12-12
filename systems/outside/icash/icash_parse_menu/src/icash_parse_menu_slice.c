@@ -37,7 +37,7 @@ bool icash_parse_menu_emit_verdict(ev_out *out, const outcall_result *base, cons
     }
     result.outcome = verdict->outcome;
     memcpy(result.done_arg, &verdict->done, sizeof result.done_arg);
-    return icash_parse_menu_emit_result(out, &result);
+    return icash_parse_menu_put_result(out, &result);
 }
 
 static bool emit_next(ev_out *out, const icash_parse_menu_walk *walk, const menu_run *run) {
@@ -51,7 +51,7 @@ static bool emit_next(ev_out *out, const icash_parse_menu_walk *walk, const menu
     memcpy(next.hash, walk->hash, sizeof next.hash);
     memcpy(next.arg, walk->arg, sizeof next.arg);
     memcpy(next.done, &run->done, sizeof next.done);
-    return icash_parse_menu_emit_parse_next(out, &next);
+    return icash_parse_menu_put_next(out, &next);
 }
 
 static bool emit_data(ev_out *out, const outcall_result *base, const menu_run *run) {
@@ -61,7 +61,7 @@ static bool emit_data(ev_out *out, const outcall_result *base, const menu_run *r
     result.commands = run->commands;
     result.outcome = OUTCALL_OUTCOME_OK;
     memcpy(result.done_arg, &done, sizeof result.done_arg);
-    return icash_parse_menu_emit_result(out, &result);
+    return icash_parse_menu_put_result(out, &result);
 }
 
 bool icash_parse_menu_conclude(ev_out *out, const icash_parse_menu_walk *walk, const outcall_result *base,

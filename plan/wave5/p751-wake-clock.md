@@ -419,3 +419,36 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
 - Pins on top of P739: `CLUB_PLAN_REFS` 964 to 969, Venue bound (routed request) 2,332,792 to 2,333,016 (club wiring,
   phase3 plan, READMEs), venue reservations tick 263,328 and `rt.started` 1,335,656. The venue README's bound table
   was stale and now shows the measured values. `small.raw` is byte-identical: the small case has no incomplete change.
+
+### icash_parse_menu readings (P749, sint2, on P740)
+
+- `d1_parse`'s form. `icash.menu` grows from 624 to 632 bytes: the reserved word after `go_next` becomes `wake_s`, and
+  `tick_at_s` is appended with a reserved word. It stays outside the walk, because the folds of `icash.parse_next` and
+  the walk's `outcall.result` clear the walk, and the slice handler posts from the tick's second after its own
+  `parse_next` has been folded into the room's copy. New folds: `clock.tick` (sets `wake_s` to 0 and keeps `at_s`) and
+  `clock.wake`. `rt.started` clears the walk, so the need after a start is none and no `rt.started` handler is added:
+  `a_restart_ends_the_walk_and_posts_nothing` stands for `started_posts_1_while_walking`.
+- Need: 1 while the walk is open and in its ranges (the tick handler's own `walk_in_ranges` gate, now
+  `icash_parse_menu_walk_in_ranges`), else none. The scratch grows from 7,168 to 8,192 bytes: the room is the run
+  (7,000) followed by a copy of the menu, so the existing `ev_scratch` casts to the run stay valid. The answer and slice
+  handlers fold each emitted `parse_next` and `outcall.result` on the copy (`icash_parse_menu_put_next`, `_put_result`).
+  The puts and `pull_again` touch only the ranges, so the refusal handler and the tick handler post from the view. The
+  tick posts only when it emitted no slice, and the slice handler posts the tick's wake from `tick_at_s`.
+- Bench: the kit judges every step against a need written in the bench (not the module's function), with one poster in
+  the plain bench and two (the least with `outcall_need`) in the queued one. `a_refused_step_leaves_the_conversation_open`
+  now expects `wake_s` 0 after the refused tick: the kit stores and folds a refused step's input. Wake test: 10 cases.
+- Fuzz: the host keeps the wake apart from the outputs and zeroes the scratch once per handler call, as the runtime
+  does (it zeroed it on every `ev_scratch` call, which would wipe the room's copy). The model folds `clock.tick` and
+  `clock.wake` on its own and computes its own need. A tick step is the tick, its fold and the slice cascade. After
+  every handled step the target checks the step's wake against the model's need (a tick or slice step owes `{1, at_s}`
+  while walking; another step owes `{1, 0}` only below a pending ask) and then `0 < wake_s <= need`. 300 s clean (see
+  the commit).
+- The wakes took the package from 1,935 to 2,046 code lines, so (ruling 2(b), as `d1_text`) the pure readers moved to
+  the helper `systems/outside/icash/icash_text` (ruling BU1): cents, digits, comma parts, cuts and cut copies, with their
+  named tests and two new ones (digits, parts and copies). The digit reader became a lookup, the micro part a 64-bit
+  value and the digits overflow check exact, so the moved code carries no char arithmetic or narrowing cast. The message
+  classes, the reason and the clamp stay. `icash_parse_menu` is 1,953 code lines, `icash_text` 113.
+- Pins on top of P740: `CLUB_PLAN_REFS` 969 to 971 (the menu's two clock folds). Outside bounds: iCash tick 677,056 to
+  677,224, iCash answered 128,848 to 128,904, routed refusal 1,288 to 1,344; the d1 tick, 697,016, is still the largest,
+  so the system bound, the Front bound (2,048,840) and `DEMO_SERVED_PLAN_REFS` (127) are unchanged. `small.raw` is
+  byte-identical (424,464 bytes, 1,924 records, prefix 517: no menu walk in the small case).

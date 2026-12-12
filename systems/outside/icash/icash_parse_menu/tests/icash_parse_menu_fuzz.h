@@ -26,9 +26,11 @@ void menu_fuzz_set_body(const unsigned char *hash, const unsigned char *body, ui
 bool menu_fuzz_host_deliver(const icash_parse_menu_menu *menu, uint16_t kind, const fuzz_record *record, bool stored);
 uint32_t menu_fuzz_outputs(void);
 const fuzz_output *menu_fuzz_output_at(uint32_t index);
+const fuzz_output *menu_fuzz_wake(void);
 uint32_t fuzz_blob_reads(void);
 
 void menu_model_fold(icash_parse_menu_menu *state, uint16_t kind, const unsigned char *payload, uint64_t seq);
+uint32_t menu_model_need(const icash_parse_menu_menu *state);
 bool model_claimed(const icash_parse_menu_menu *state, uint64_t go_seq, uint16_t *operation);
 bool menu_model_answer_holds(const icash_parse_menu_menu *state, const outcall_answered *answered);
 bool menu_model_tick_holds(const icash_parse_menu_menu *state);

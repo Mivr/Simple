@@ -80,7 +80,6 @@ void icash_parse_menu_menu_on_parse_next(icash_parse_menu_menu *state, const ev_
     name_range(&state->current, event->operation, event->arg);
 }
 
-
 static void close_range(icash_parse_menu_menu *state) {
     if (state->current.used == 0) return;
     state->last = state->current;
@@ -121,4 +120,15 @@ void icash_parse_menu_menu_on_rt_started(icash_parse_menu_menu *state, const ev_
     memset(&state->walk, 0, sizeof state->walk);
     memset(state->gos, 0, sizeof state->gos);
     state->go_next = 0;
+}
+
+void icash_parse_menu_menu_on_tick(icash_parse_menu_menu *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    state->wake_s = 0;
+    state->tick_at_s = event->at_s;
+}
+
+void icash_parse_menu_menu_on_wake(icash_parse_menu_menu *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }

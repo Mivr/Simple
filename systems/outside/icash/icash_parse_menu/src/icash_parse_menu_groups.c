@@ -47,7 +47,7 @@ static bool signed_i32(core_str_t text, int32_t *value) {
         digits.ptr++;
         digits.len--;
     }
-    if (!icash_parse_menu_digits(digits, &magnitude)) return false;
+    if (!icash_text_digits(digits, &magnitude)) return false;
     if (magnitude > (negative ? negative_limit : (uint32_t)INT32_MAX)) return false;
     *value = negative ? (int32_t)(-(int64_t)magnitude) : (int32_t)magnitude;
     return true;
@@ -68,14 +68,14 @@ static bool id_value(const menu_reader *reader, jpull_kind_t kind, bool zero_ok,
 static bool name_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
     core_str_t text;
     if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
-    return icash_parse_menu_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
+    return icash_text_copy_cut(text, row->name, POS_NAME_BYTES, &row->name_cut);
 }
 
 static bool stand_name_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
     core_str_t text;
     if (kind == JP_NULL) return true;
     if (!icash_parse_menu_value_string(reader, kind, &text)) return false;
-    return icash_parse_menu_copy_cut(text, row->stand_name, POS_STAND_BYTES, &row->stand_cut);
+    return icash_text_copy_cut(text, row->stand_name, POS_STAND_BYTES, &row->stand_cut);
 }
 
 static bool group_id_value(const menu_reader *reader, jpull_kind_t kind, menu_group_row *row) {
