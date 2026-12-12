@@ -56,8 +56,10 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
 - **Clock under the asked clock (P751, ruling CU4).** The modules never see time run backwards. A fresh start boots 60
   seconds before the first step (`NEW_START_LEAD_S`); its rest must end before the step, or the case stops with
   `E_SETTLE`; then the clock moves forward to the step. From then on the runner never sets the wall clock back itself:
-  a step later than the wall moves both clocks forward to it, a step at or before the wall (a rest, a restart or a
-  catch-up after a stall ran past it) runs at the wall, where that rest ended. Only an explicit backward `at` sets the
+  a step later than the wall moves both clocks forward to it, a step at or before the wall (after a restart's rest)
+  runs at the wall, where that rest ended. Under CU5 only `ticks`, a forward `at` and a start's or restart's rest move
+  the wall: a forward `at` stalls the host to the step and settles calm there; a start's rest chases the wakes the start
+  asks (`hostsim_settle`). Only an explicit backward `at` sets the
   wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
   `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
   neighbours once); every kit harness prints that line before a failing comparison's report, for
@@ -92,10 +94,11 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   of the exchange log. Answer lines of an outside service that directly follow a step that calls the server, at the
   same case time (no `at` line between), are queued before that call runs (ruling CU2): they are the outside system's
   state, ready when the call's push asks, so a push that leaves inside the call's own settle finds its answer. Answers
-  after `ticks` or `crash` steps, or after an `at` line, are queued when their own step runs. A call step that a `crash` step
-  directly follows (same case time) settles with `hostsim_settle_calm`: it ends when the host is calm, before the clock
-  reaches a wake the call left, so the crash lands after the call's change is durable and before its push leaves (CU2;
-  in dense mode both settles are the quiescence). The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
+  after `ticks` or `crash` steps, or after an `at` line, are queued when their own step runs. Every step but a start's rest settles with `hostsim_settle_calm`
+  (ruling CU5): it ends when the host is calm, before the clock reaches a wake the step left, so a call costs no
+  simulated second and a `crash` step after a call lands after the call's change is durable and before its push
+  leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
+  `hostsim_settle` until its answer. In dense mode every settle is the quiescence. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it.
 

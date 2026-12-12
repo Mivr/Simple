@@ -2072,3 +2072,11 @@ per kit group and a count of entries per kit in the P751 notes; (4) the runner, 
 first and every kit area is re-baselined in its own commit (`new_clock_test`
 `a_tick_after_a_restart_is_never_earlier_than_the_ticks_before`: no tick earlier than one already seen, across the start,
 every rest and a restart).
+CU5 A call step costs no simulated second (the parity runner under the asked clock). Every step but `ticks`, a forward
+`at` and a start's or restart's rest settles calm (`hostsim_settle_calm`): it never moves the wall to a due second, since
+a real host answers in milliseconds and does not wait for the next periodic wake. `ticks n` runs its seconds; a forward
+`at` stalls the host to its time and settles calm there; a start's and a restart's rest chases the wakes they ask
+(that time is real). A call still unanswered when the host is calm settles on until its answer. Everything else of CU4
+stays (boot at T-60, forward only, the never-earlier test, dense untouched). Measured on the trial: none of CU4's 3,103
+generated entries is needed any more, so their nine area commits are reverted; the harness plumbing and
+`tools/parity/settle` stay.

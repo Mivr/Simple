@@ -125,6 +125,9 @@ parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool
         return PARITY_NEW_E_SETTLE;
     }
     result = new_settle(runner);
+    if (result == PARITY_NEW_OK && hostsim_asked(&runner->sim) && !hostsim_settled(&runner->sim, client)) {
+        result = new_settle_chasing(runner);
+    }
     return result == PARITY_NEW_OK ? answer_of(runner, client, ask->kind == NEW_ASK_CALL, is_error) : result;
 }
 

@@ -27,7 +27,8 @@ parity_new_rc new_start(parity_new_runner *runner, int64_t now);
 parity_new_rc new_start_on(parity_new_runner *runner, const root_config *root, int64_t now);
 parity_new_rc new_restart(parity_new_runner *runner);
 parity_new_rc new_stop(parity_new_runner *runner);
-void new_move_clock(parity_new_runner *runner, int64_t now);
+parity_new_rc new_move_clock(parity_new_runner *runner, int64_t now);
+parity_new_rc new_settle_chasing(parity_new_runner *runner);
 parity_new_rc new_settle(parity_new_runner *runner);
 parity_new_rc new_ticks(parity_new_runner *runner, uint32_t ticks);
 

@@ -128,7 +128,6 @@ typedef struct parity_new_runner {
     core_buf_t *exchanges;
     uint32_t step_number;
     uint32_t queued_until;
-    uint32_t crash_follows;
     uint32_t settle_count;
     parity_new_settle settle[CASE_STEPS];
     parity_new_rc failure;
