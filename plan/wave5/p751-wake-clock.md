@@ -507,3 +507,17 @@ line in `drvloop.c`. Every moved line is a time; no exchange, dump line or write
   input's (the 120-people restart, two more at 64 steps).
 - `club_crash_start`: 80 crash points in a fresh start and 60 in a restart (84 and 64), the two fewer syncs.
 - `perf_drive` four first calls: 1,000 ms and 24 fsyncs (2,000 and 26): the waited-for tick is stepped in its second.
+
+## Switch trial re-baselines (P751)
+
+### d1_crash check_first (sint2, on 7ac33cdd)
+
+The check row's sweep starts 12 write points before the check's serving, not 15. Each point assumes the update call
+is already committed (the venue holds K9 before the check asks). Under the asked clock the steps between that commit
+and the check's sending are only the ones the wake rule asks for: the request's own steps, `d1_sync`'s 1-second
+`clock.wake` when the outbound change lands (M9), Outside's one answering tick, and the check's `outcall.go`. Dense
+mode also wrote each other binding's tick for every second in between, so the commit lay more than 15 points back.
+Measured at 7ac33cdd, served at the check's first sending: points -12 to 0 serve the check once and keep K9. Points -13
+to -15 die before the call's request is durable: the client's call gets no answer (`http 0`), nothing is sent and the
+venue keeps K7. That is the lost call of `club_crash_call_test`, not a crash during the check, so those points are
+left out. The read, update and booking rows keep -15.

@@ -49,6 +49,16 @@ session, so the https driver's `again` flag is the only guard against sending a 
 mutant that ignores `again` fails `d1_crash_test` (the update and booking sweeps). A read is not counted, because the
 same read after a restart has the same bytes.
 
+The check's sweep starts 12 write points before its serving, not 15 (P751, the asked clock). Its points must come
+after the update call is committed, since the premise of every point is a change the venue already holds. Under the
+asked clock, the log between that commit and the check's sending holds only the steps the wake rule asks for: the
+request's own steps, the 1-second `clock.wake` that `d1_sync` posts when the outbound change lands (M9, BM1), the one
+`clock.tick` of Outside's binding that answers it, and the check's `outcall.go` and answer. Dense mode also wrote every
+other binding's tick for each second in between, so the commit lay more than 15 points back. Now it lies 12 back: a
+crash at 13 to 15 points before the check dies before the call's request is durable, the client gets no answer and the
+venue never sees the change. That is the lost-call case `club_crash_call_test` covers, not a crash in flight of the
+check, so those points are left out rather than expected to keep the change.
+
 ## The idle day (`idle_day_records_and_bytes`)
 
 `d1case_idle [exchanges file]` runs `idle_day` (a website of 90 events in two pages, 10 series and 300 reservations in
