@@ -232,7 +232,7 @@ static int64_t wait_on(hostsim *sim, const hostsim_watchset *set, uint32_t timeo
     if (ready == 0) {
         uint64_t next = next_due(sim, set, began);
         uint64_t step = next != UINT64_MAX && next - began <= timeout_ms ? next - began : timeout_ms;
-        if (sim->settling && next == UINT64_MAX) step = 0;
+        if (sim->settling && next == UINT64_MAX && hostsim_calm(sim)) step = 0;
         simclock_advance(&sim->clock, step);
         ready = ready_count(sim, set);
     }

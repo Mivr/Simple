@@ -66,8 +66,10 @@ the start, and the two later points move by the same 3 s and 10 turns.
 A root whose `root_config.clock_mode` is `DRVCLOCK_ASKED` (P725) has its clock tick only the seconds a module asked
 for. `hostsim_settle` is the quiescence of that mode: it turns until the host is calm, and while a binding of the clock
 has a second due at or before the next whole second it moves the simulated clock to that second and turns again, so
-work owed a second at a time runs one second per link and no further. It never waits the 2,000 ms window, and a
-client wait with nothing scripted does not move time while it runs. A wake two seconds or more away ends it. In dense
+work owed a second at a time runs one second per link and no further. It never waits the 2,000 ms window, and while
+the host is calm a client wait with nothing scripted does not move time; while it is not calm (a driver that is not
+idle, a held issuer input) the wait moves time as a real host would, so a held tick goes in at its next second
+(ruling CT2). A wake two seconds or more away ends it. In dense
 mode it is `hostsim_quiesce`. `hostsim_second` is the clock's whole second now. `hostsim_clock_gap` takes one
 `clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and, in asked mode only, reports the first
 instance whose need is not covered: a need of `seconds` is covered when its binding (same system, the scope of its
@@ -138,8 +140,8 @@ replay `SAME`), `hostsim_space_test` (low space holds requests; they are served 
 `hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
 start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
 `hostsim_asked_test` (on `tests/wake.c` with `tests/asked.c`, a desk module that asks for its own ticks: the simulated
-clock drives the asked clock; a settle runs three owed seconds in three seconds and stops; a wake two seconds away and
-a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in dense mode; a client
+clock drives the asked clock; a settle runs three owed seconds in two seconds after the first tick (which takes the
+first, ruling CT1) and stops; a settle stops short of a wake two seconds away; a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in dense mode; a client
 reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
 `hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
 `hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,

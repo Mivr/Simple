@@ -16,5 +16,6 @@ bool hostsim_place_dead(hostsim *sim, uint8_t place);
 void hostsim_revive(hostsim *sim);
 bool hostsim_client_due(const hostsim *sim, uint32_t index);
 uint64_t hostsim_now_of(const hostsim *sim);
+bool hostsim_calm(const hostsim *sim);
 
 #endif
