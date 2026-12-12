@@ -68,13 +68,14 @@ All are zero when `evreplay_run` starts, whatever the handle held before.
    mark's last `seq` of each system must equal the last one walked, `SEQUENCE`).
 6. An EVENT or RECEIVED record inside the imported range, or any with `fold_only`, is folded with `evstep_fold`
    and counted in `imported` when in the range.
-7. Otherwise it must start a step: an EVENT with `cause` 0 or a RECEIVED (`ORPHAN` otherwise). `evstep_run` runs
-   it as a stored input at the record's place in its group, with `check_states`. A RECEIVED whose route this build
-   removed (the OPEN in force had it) is not an input any more (`EVSTEP_NOT_INPUT`): it is folded together with
-   the EVENT records with a `cause` that follow it directly in the same system and group, the outputs the old
-   build's step wrote; each goes through `evlink_apply` (so outputs routed onward are still delivered and checked),
-   none is re-run, the step counts in `steps` and every record of it in `unrouted`. Any other `EVSTEP_NOT_INPUT`
-   (an EVENT with `cause` 0) is `ORPHAN`.
+7. Otherwise it must start a step: an EVENT with `cause` 0 or a RECEIVED (`ORPHAN` otherwise). `evstep_run` runs it as a
+   stored input at the record's place in its group, with `check_states` and the handle's `watching` (states checked once
+   per step, P768; every fold and refold outside `evstep_run` clears `watching.known`). A RECEIVED whose route this
+   build removed (the OPEN in force had it) is not an input any more (`EVSTEP_NOT_INPUT`): it is folded together with
+   the EVENT records with a `cause` that follow it directly in the same system and group, the outputs the old build's
+   step wrote; each goes through `evlink_apply` (so outputs routed onward are still delivered and checked), none is
+   re-run, the step counts in `steps` and every record of it in `unrouted`. Any other `EVSTEP_NOT_INPUT` (an EVENT with
+   `cause` 0) is `ORPHAN`.
 8. At the end: a step still open is `DIFFERENT` at the offset where its next record should have been; a begun
    import without an ended mark is `IMPORT` (not with `fold_only`); then routed records not yet delivered are
    counted into `pending`.

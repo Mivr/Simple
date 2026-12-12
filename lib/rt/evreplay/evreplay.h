@@ -83,6 +83,7 @@ typedef struct evreplay {
     bool unrouted_step;
     uint8_t unrouted_reserved[7];
     evstep_page pages[EVREPLAY_PAGES];
+    evstep_watching watching;
     evplan plan;
     evwire_report planned_wiring;
     uint32_t planned;

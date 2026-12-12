@@ -4,8 +4,9 @@
 
 #include "lib/rt/evreplay/src/evreplay_internal.h"
 
-static void fold_record(const evreplay *replay, uint16_t system, const rawfile_record *record) {
+static void fold_record(evreplay *replay, uint16_t system, const rawfile_record *record) {
     ev_head head = record->head;
+    replay->watching.known = false;
     evstep_fold(&replay->plan, system, &head, record->payload);
 }
 
@@ -39,6 +40,7 @@ evreplay_rc evreplay_refold(evreplay *replay, uint16_t system, uint64_t end) {
     rawfile_cursor cursor;
     rawfile_record record;
     evreplay_rc result = EVREPLAY_SAME;
+    replay->watching.known = false;
     evplan_clear_states(&replay->plan, system);
     if (!rawfile_cursor_init(&cursor, evreplay_spare(replay), replay->config.window_bytes, EVREPLAY_FIRST_RECORD)) {
         return EVREPLAY_ARG;
