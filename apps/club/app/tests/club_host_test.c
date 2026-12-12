@@ -145,11 +145,20 @@ static void t_the_https_binding_names_fronts_answer(ctest_t *test) {
     CHECK_EQ_U64(test, binding->reply, MCP_OUTCALL_ANSWERED);
 }
 
+static bool ticks(const ev_application *application, const root_binding *binding) {
+    const ev_system *system = application->systems[binding->system];
+    if (binding->driver != ROOT_DRIVER_CLOCK) return false;
+    for (uint16_t index = 0; index < system->input_count; index++) {
+        if (system->inputs[index].kind == binding->kind) return system->inputs[index].entry == &clock_tick_entry;
+    }
+    return false;
+}
+
 static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     uint16_t clocks = 0;
     CHECK(test, club_bound(CLUB_FRONT, MCP_CLOCK_TICK));
     for (uint16_t index = 0; index < CLUB_BINDINGS; index++) {
-        if (club_bindings[index].driver == ROOT_DRIVER_CLOCK) clocks++;
+        if (ticks(&club_application, &club_bindings[index])) clocks++;
     }
     for (uint16_t system = 0; system < club_application.system_count; system++) {
         CHECK_EQ_U64(test, inputs_of(system, &clock_tick_entry, false), 0);
@@ -161,18 +170,19 @@ static void t_every_tick_input_has_a_clock_binding(ctest_t *test) {
     CHECK_EQ_U64(test, inputs_of(CLUB_FRONT, &clock_tick_entry, true), 1);
 }
 
-static uint16_t clock_bindings_of(const root_binding *bindings, uint16_t count, uint16_t system) {
+static uint16_t clock_bindings_of(const ev_application *application, const root_binding *bindings, uint16_t count,
+                                  uint16_t system) {
     uint16_t clocks = 0;
     for (uint16_t index = 0; index < count; index++) {
-        if (bindings[index].driver == ROOT_DRIVER_CLOCK && bindings[index].system == system) clocks++;
+        if (ticks(application, &bindings[index]) && bindings[index].system == system) clocks++;
     }
     return clocks;
 }
 
-static uint16_t clock_bindings_in(const root_binding *bindings, uint16_t count) {
+static uint16_t clock_bindings_in(const ev_application *application, const root_binding *bindings, uint16_t count) {
     uint16_t clocks = 0;
     for (uint16_t index = 0; index < count; index++) {
-        if (bindings[index].driver == ROOT_DRIVER_CLOCK) clocks++;
+        if (ticks(application, &bindings[index])) clocks++;
     }
     return clocks;
 }
@@ -180,12 +190,12 @@ static uint16_t clock_bindings_in(const root_binding *bindings, uint16_t count) 
 static void check_inboxes(ctest_t *test, const ev_application *application, const root_binding *bindings, uint16_t count) {
     uint16_t counted = 0;
     for (uint16_t system = 0; system < application->system_count; system++) {
-        uint16_t clocks = clock_bindings_of(bindings, count, system);
+        uint16_t clocks = clock_bindings_of(application, bindings, count, system);
         CHECK(test, application->systems[system]->inbox_inputs >= clocks);
         counted += clocks;
     }
     CHECK(test, counted > 0);
-    CHECK_EQ_U64(test, counted, clock_bindings_in(bindings, count));
+    CHECK_EQ_U64(test, counted, clock_bindings_in(application, bindings, count));
 }
 
 static void t_every_system_inbox_holds_its_clock_ticks(ctest_t *test) {

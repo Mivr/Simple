@@ -84,14 +84,14 @@ static void t_the_sync_tick_is_handled_by_declare_rows_alone(ctest_t *test) {
     CHECK_EQ_U64(test, kind->fold_count, 1);
 }
 
-static void t_the_three_outlets_are_emitted_and_not_routed(ctest_t *test) {
+static void t_the_three_requests_are_emitted_and_no_outlet_is_routed(ctest_t *test) {
     CHECK(test, build_strict());
     for (uint16_t index = 0; index < outside_system.outlet_count; index++) {
         const evplan_kind *kind = evplan_kind_of(&bench.plan, OUTSIDE_BENCH_OUTSIDE, outside_system.outlets[index].kind);
         CHECK(test, kind != NULL);
         if (kind == NULL) continue;
         CHECK(test, (kind->flags & EVPLAN_OUTLET) != 0);
-        CHECK(test, (kind->flags & EVPLAN_EMITTED) != 0);
+        CHECK(test, index >= 3 || (kind->flags & EVPLAN_EMITTED) != 0);
         CHECK_EQ_U64(test, kind->target_count, 0);
     }
 }
@@ -104,4 +104,4 @@ CTEST_SUITE("outside_plan",
             {"the_run_wanted_bind_reaches_viva_sync", t_the_run_wanted_bind_reaches_viva_sync},
             {"the_run_wanted_is_folded_by_the_three_sync_modules_only", t_the_run_wanted_is_folded_by_the_three_sync_modules_only},
             {"the_sync_tick_is_handled_by_declare_rows_alone", t_the_sync_tick_is_handled_by_declare_rows_alone},
-            {"the_three_outlets_are_emitted_and_not_routed", t_the_three_outlets_are_emitted_and_not_routed})
+            {"the_three_requests_are_emitted_and_no_outlet_is_routed", t_the_three_requests_are_emitted_and_no_outlet_is_routed})

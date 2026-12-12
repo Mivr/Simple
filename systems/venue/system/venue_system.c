@@ -155,6 +155,12 @@ static const ev_kind_ref venue_inputs[] = {
     {FEEDBACK_CLOCK_TICK, &clock_tick_entry},
 };
 
+static const ev_kind_ref venue_outlets[] = {
+    {CALENDAR_CLOCK_WAKE, &clock_wake_entry}, {PEOPLE_CLOCK_WAKE, &clock_wake_entry},
+    {RESERVATIONS_CLOCK_WAKE, &clock_wake_entry}, {STAFF_CLOCK_WAKE, &clock_wake_entry},
+    {FEEDBACK_CLOCK_WAKE, &clock_wake_entry},
+};
+
 const ev_system venue_system = {
     .name = "venue",
     .subsystems = venue_subsystems,
@@ -164,6 +170,8 @@ const ev_system venue_system = {
     .shared_count = VENUE_SHARED_INSTANCES,
     .inputs = venue_inputs,
     .input_count = sizeof venue_inputs / sizeof venue_inputs[0],
+    .outlets = venue_outlets,
+    .outlet_count = sizeof venue_outlets / sizeof venue_outlets[0],
     .step_bytes = VENUE_STEP_BYTES,
     .inbox_bytes = VENUE_INBOX_BYTES,
     .inbox_inputs = VENUE_INBOX_INPUTS,

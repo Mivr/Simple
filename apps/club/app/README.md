@@ -60,11 +60,15 @@ of it (Venue and Money 4,194,304, Outside 1,048,576, Front 2,097,152; rulings AU
 
 ## The bindings and the template
 
-`club_bindings` (24): Front's `http.send`, `http.received`, `http.refused` and `rt.step_refused` to the socket, `io.line` to the
+`club_bindings` (43): Front's `http.send`, `http.received`, `http.refused` and `rt.step_refused` to the socket, `io.line` to the
 console, `outcall.request` with `outcall.answered` to HTTPS; Outside's three `outcall.request` with their subsystem's
-`outcall.answered` to HTTPS; and the fifteen `clock.tick` inputs (Front 1, Venue 5, Money 5, Outside 4) to the clock. Venue and Money
-have no outlet. `io.blob_stored` is an input of Front and of Outside's three connectors and is never bound. No `clock.wake` is bound
-(the clock driver, P723, is not merged).
+`outcall.answered` to HTTPS; the fifteen `clock.tick` inputs (Front 1, Venue 5, Money 5, Outside 4) to the clock; the fifteen
+`clock.wake` outlets of the same subsystems to the clock (P751, wiring of P730); and each system's `rt.step_refused` to the clock
+(D5: a refusal with a cause ticks that system's bindings at the next second; Front's also still goes to the socket). Venue's and
+Money's only outlets are their wakes. `io.blob_stored` is an input of Front and of Outside's three connectors and is never bound.
+Until the switch the clock runs dense, which takes wakes and refusals but adds no tick for them, and no module posts a wake yet.
+`club_clock_bindings_test` checks through `lib/drv/root/tests/clockbind.h` that every subsystem with a `clock.tick` input
+has its `clock.wake` outlet bound to the clock and every ticking system sends its refusals there, and that leaving one out is found.
 
 `club_host`: group 4,194,304 (the largest `step_bytes`), window 73,728, block 4,096, 64 steps a group (`CLUB_GROUP_STEPS` in
 `club_group.h`, `DRVLOOP_RUN_STEPS`: a group may take one loop run's steps; the value is a tuning, no promise rests on it, P753).

@@ -107,7 +107,7 @@ Nothing merges into wave5 before the cutover.
 
 Changes go through the lead. Everything below is the contract between the module branches and `task/P751`.
 
-**Library `//lib/mod/clock/wake:wake`.** sint writes it, as the first commit of `sint/P751-wake`. It is pure: it
+**Library `//lib/mod/clock/catalog:wake`, header `lib/mod/clock/catalog/clockwake.h`.** sint wrote it (READY 491ac0d9 on `sint/P751-wake`). It lives in the catalog package because evborders and `module_may_use` (`tools/evscopes.toml`) let a module depend on `lib/mod/*/catalog` but not on a generic package. `clockwake_data` converts to u32 without a cast; modules pass an `int64_t until_s`. It is pure: it
 allocates nothing and reads no clock.
 
 ```c

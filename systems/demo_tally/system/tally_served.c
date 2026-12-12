@@ -43,6 +43,7 @@ static const ev_subsystem tally_served_subsystems[] = {
 };
 
 static const ev_kind_ref tally_served_inputs[] = {{COUNTS_CLOCK_TICK, &clock_tick_entry}};
+static const ev_kind_ref tally_served_outlets[] = {{COUNTS_CLOCK_WAKE, &clock_wake_entry}};
 
 const ev_system tally_served_system = {
     .name = "tally",
@@ -51,6 +52,8 @@ const ev_system tally_served_system = {
     .foreign = &tally_foreign,
     .inputs = tally_served_inputs,
     .input_count = sizeof tally_served_inputs / sizeof tally_served_inputs[0],
+    .outlets = tally_served_outlets,
+    .outlet_count = sizeof tally_served_outlets / sizeof tally_served_outlets[0],
     .step_bytes = 524288,
     .inbox_bytes = 4096,
     .inbox_inputs = 2,

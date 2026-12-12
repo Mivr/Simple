@@ -74,6 +74,6 @@ _SERVED_DEPS = [
     "//systems/demo_tally/foreign:foreign",
 ]
 
-c_test(name = "tally_served_test", srcs = ["tests/tally_served_test.c"], deps = _SERVED_DEPS)
+c_test(name = "tally_served_test", srcs = ["tests/tally_served_test.c"], deps = _SERVED_DEPS + ["//lib/mod/clock/catalog:catalog"])
 
 c_test(name = "tally_served_plan_test", srcs = ["tests/tally_served_plan_test.c"], deps = _SERVED_DEPS)

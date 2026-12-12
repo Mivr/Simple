@@ -126,7 +126,7 @@ _NOTIFY = [
     "//systems/front/shared/front_people:front_people",
 ]
 
-c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + _NOTIFY + ["//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
+c_test(name = "front_instances_test", srcs = ["tests/front_instances_test.c"], deps = _DEPS + _NOTIFY + ["//lib/mod/clock/catalog:catalog", "//lib/mod/io/catalog:catalog", "//lib/mod/outcall:outcall", "//systems/front/notify/catalog:catalog"])
 
 c_test(name = "front_initial_test", srcs = ["tests/front_initial_test.c"], deps = _DEPS + ["//lib/mod/declare:declare"])
 

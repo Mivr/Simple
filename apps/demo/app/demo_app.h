@@ -21,7 +21,7 @@ enum {
     DEMO_SERVED_PLAN_INSTANCES = 18,
     DEMO_SERVED_ROUTES = 11,
     DEMO_SERVED_TABLES = 2,
-    DEMO_SERVED_BINDINGS = 9
+    DEMO_SERVED_BINDINGS = 13
 };
 
 typedef struct demo_served_list {

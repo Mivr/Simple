@@ -142,6 +142,12 @@ c_library(
 
 c_test(name = "club_wiring_test", srcs = ["tests/club_wiring_test.c"], deps = _DEPS)
 
+c_test(name = "club_clock_bindings_test", srcs = ["tests/club_clock_bindings_test.c"], deps = _DEPS + [
+    "//lib/drv/root:clockbind_kit",
+    "//systems/front/mcp/catalog:catalog",
+    "//systems/money/books/catalog:catalog",
+])
+
 c_test(name = "club_routes_test", srcs = ["tests/club_routes_test.c"], deps = _DEPS)
 
 c_test(name = "club_tables_test", srcs = ["tests/club_tables_test.c"], deps = _DEPS + [

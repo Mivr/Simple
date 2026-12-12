@@ -21,7 +21,7 @@ own tests. `tally_system.h` declares only `extern const ev_system tally_system;`
 | `counts` (`counts_catalog`) | `counts.counter` | `tally_counter_state` (`counter_state`, 520 bytes) | zero | `step_bytes` 1024 for the system |
 | `counts` | `roll.call` (library `roll`) | `tally_roll_state` (`roll_state`, 36 bytes) | `tally_roll_initial`, label `tally` (length 5) | same |
 
-The system has no shared instances, no foreign catalog, no inputs and no outlets, so `inbox_bytes` and `inbox_inputs`
+The system has no shared instances, no foreign catalog, no inputs other than its tick and no outlet other than its `clock.wake` (P751), so `inbox_bytes` and `inbox_inputs`
 are 0. Its events reach the other systems through the routes of the application. `roll.present` of `roll.call` is
 the slot the catalog lists as `COUNTS_ROLL_PRESENT`.
 
@@ -62,7 +62,7 @@ does not change. It has its own state objects, subsystem `counts` and the foreig
 | 5 | `counts.view` | no state |
 | 6 | `counts.members` | zero |
 
-Input `clock.tick` (`COUNTS_CLOCK_TICK`), no outlet, `step_bytes` 524,288, `inbox_bytes` 4,096, `inbox_inputs` 2.
+Input `clock.tick` (`COUNTS_CLOCK_TICK`), outlet `clock.wake` (`COUNTS_CLOCK_WAKE`, P751), `step_bytes` 524,288, `inbox_bytes` 4,096, `inbox_inputs` 2.
 The `initial` table is built from the address constants `counts_ask_rows` and `COUNTS_ASK_TOOLS` that `counts_ask`
 exports, since a static initializer cannot copy `counts_ask_table`.
 

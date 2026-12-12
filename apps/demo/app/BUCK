@@ -103,6 +103,7 @@ c_test(name = "demo_state_test", srcs = ["tests/demo_state_test.c"], deps = _DEP
 _SERVED_DEPS = [
     ":app",
     ":served_kit",
+    "//lib/drv/root:clockbind_kit",
     "//lib/mod/call/catalog:catalog",
     "//lib/mod/caller/catalog:catalog",
     "//lib/mod/declare/catalog:catalog",

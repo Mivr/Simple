@@ -206,6 +206,11 @@ static const ev_kind_ref money_inputs[MONEY_INPUT_COUNT] = {
     {BOOKS_CLOCK_TICK, &clock_tick_entry},
 };
 
+static const ev_kind_ref money_outlets[] = {
+    {MONEY_CLOCK_WAKE, &clock_wake_entry}, {POS_CLOCK_WAKE, &clock_wake_entry}, {BANK_CLOCK_WAKE, &clock_wake_entry},
+    {INVOICES_CLOCK_WAKE, &clock_wake_entry}, {BOOKS_CLOCK_WAKE, &clock_wake_entry},
+};
+
 const ev_system money_system = {
     .name = "money",
     .subsystems = money_subsystems,
@@ -215,6 +220,8 @@ const ev_system money_system = {
     .shared_count = MONEY_SHARED_INSTANCES,
     .inputs = money_inputs,
     .input_count = MONEY_INPUT_COUNT,
+    .outlets = money_outlets,
+    .outlet_count = sizeof money_outlets / sizeof money_outlets[0],
     .step_bytes = MONEY_STEP_BYTES,
     .inbox_bytes = MONEY_INBOX_BYTES,
     .inbox_inputs = MONEY_INBOX_INPUTS,
