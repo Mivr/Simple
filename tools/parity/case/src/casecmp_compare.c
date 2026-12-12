@@ -91,17 +91,27 @@ static bool step_line_valid(side_line side, uint32_t number) {
     return rest.len >= 2u && (rest.ptr[0] == '0' || rest.ptr[0] == '1') && rest.ptr[1] == ' ';
 }
 
+static bool side_matches(const casecmp_entry *entry, core_str_t wanted, side_line side) {
+    if (!side.present) {
+        return entry->kind != CASECMP_PLAIN && core_str_eq(wanted, core_str_from_cstr("none"));
+    }
+    return core_str_eq(wanted, side.text);
+}
+
+static bool selector_matches(const casecmp_entry *entry, side_line side) {
+    return !side.present || core_str_eq(entry->selector, first_word(side.text));
+}
+
 static bool entry_matches(const comparison *state, const casecmp_entry *entry, const line_pair *pair) {
     bool same_place = entry->place == (uint32_t)pair->place;
-    bool lines = core_str_eq(entry->old_line, pair->old_side.text) && core_str_eq(entry->new_line, pair->new_side.text);
+    bool lines = side_matches(entry, entry->old_line, pair->old_side) && side_matches(entry, entry->new_line, pair->new_side);
     if (entry->used != 0 || !same_place || !lines || !core_str_eq(entry->case_id, state->input->case_id)) {
         return false;
     }
     if (pair->place == CASECMP_AT_STEP) {
         return entry->step == pair->number;
     }
-    return core_str_eq(entry->selector, first_word(pair->old_side.text)) &&
-           core_str_eq(entry->selector, first_word(pair->new_side.text));
+    return selector_matches(entry, pair->old_side) && selector_matches(entry, pair->new_side);
 }
 
 static casecmp_entry *find_entry(const comparison *state, const line_pair *pair) {
@@ -117,7 +127,7 @@ static casecmp_entry *find_entry(const comparison *state, const line_pair *pair)
 
 static bool pair_well_formed(const line_pair *pair) {
     if (pair->place == CASECMP_AT_DUMP) {
-        return pair->old_side.present && pair->new_side.present;
+        return pair->old_side.present || pair->new_side.present;
     }
     return step_line_valid(pair->old_side, pair->number) && step_line_valid(pair->new_side, pair->number);
 }
@@ -145,7 +155,7 @@ static void judge(const comparison *state, const line_pair *pair) {
         put_difference(state, pair);
         return;
     }
-    if (core_str_eq(pair->old_side.text, pair->new_side.text)) {
+    if (pair->old_side.present && pair->new_side.present && core_str_eq(pair->old_side.text, pair->new_side.text)) {
         state->counts->equal++;
         return;
     }

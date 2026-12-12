@@ -3,6 +3,7 @@ load("@gate//rules:c.bzl", "c_binary", "c_library", "c_test")
 c_library(
     name = "settle",
     srcs = [
+        "src/settle_cut.c",
         "src/settle_explain.c",
         "src/settle_poll.c",
         "src/settle_program.c",

@@ -23,6 +23,7 @@ typedef struct program_state {
     core_buf_t *entries;
     core_buf_t *leftovers;
     uint32_t unexplained;
+    uint32_t case_left;
 } program_state;
 
 static core_str_t next_line(log_walk *walk) {
@@ -72,8 +73,17 @@ static bool read_boot(core_str_t word, settle_table *table) {
     return true;
 }
 
+static bool read_restart(core_str_t word, settle_table *table) {
+    core_str_t mark = core_str_from_cstr("restart:");
+    core_str_t second = {word.ptr + mark.len, word.len - mark.len};
+    if (table->restarts >= SETTLE_RESTARTS || !core_parse_u64(second, &table->restart[table->restarts])) return false;
+    table->restarts++;
+    return true;
+}
+
 static bool read_word(core_str_t word, settle_table *table) {
     if (core_str_starts_with(word, core_str_from_cstr("boot:"))) return read_boot(word, table);
+    if (core_str_starts_with(word, core_str_from_cstr("restart:"))) return read_restart(word, table);
     return read_step(word, table);
 }
 
@@ -83,6 +93,7 @@ bool settle_table_read(core_str_t line, settle_table *table) {
     if (table == NULL || !cut_word(&rest, &word) || !core_str_eq(word, core_str_from_cstr("settles"))) return false;
     table->count = 0;
     table->boots = 0;
+    table->restarts = 0;
     if (!cut_word(&rest, &table->case_id)) return false;
     while (cut_word(&rest, &word)) {
         if (!read_word(word, table)) return false;
@@ -98,30 +109,53 @@ static core_str_t between(core_str_t line, size_t from, size_t tail) {
     return (core_str_t){line.ptr + from, line.len - from - tail};
 }
 
+static bool read_dump(core_str_t line, place *where) {
+    core_str_t differs = core_str_from_cstr(": differs");
+    core_str_t dump = core_str_from_cstr("dump line ");
+    core_str_t open_mark = core_str_from_cstr(" (");
+    size_t open = core_str_find(line, open_mark);
+    where->number = between(line, dump.len, differs.len);
+    if (open != CORE_NPOS && ends_with(line, core_str_from_cstr("): differs"))) {
+        where->number = (core_str_t){line.ptr + dump.len, open - dump.len};
+        where->selector = between(line, open + open_mark.len, differs.len + 1u);
+    }
+    return core_parse_u64(where->number, &where->line);
+}
+
 static bool read_place(core_str_t line, place *where) {
     core_str_t differs = core_str_from_cstr(": differs");
     core_str_t step = core_str_from_cstr("step ");
     core_str_t dump = core_str_from_cstr("dump line ");
-    core_str_t open_mark = core_str_from_cstr(" (");
-    size_t open;
     if (!ends_with(line, differs)) return false;
     where->dump = !core_str_starts_with(line, step);
     if (!where->dump) {
         where->number = between(line, step.len, differs.len);
         return core_parse_u64(where->number, &where->line);
     }
-    open = core_str_find(line, open_mark);
-    if (!core_str_starts_with(line, dump) || open == CORE_NPOS || !ends_with(line, core_str_from_cstr("): differs"))) return false;
-    where->number = (core_str_t){line.ptr + dump.len, open - dump.len};
-    where->selector = between(line, open + open_mark.len, differs.len + 1u);
-    return core_parse_u64(where->number, &where->line);
+    return core_str_starts_with(line, dump) && read_dump(line, where);
 }
 
-static void put_head(core_buf_t *head, core_str_t case_id, const place *where) {
-    core_buf_put_str(head, core_str_from_cstr("case "));
-    core_buf_put_str(head, case_id);
-    core_buf_put_str(head, core_str_from_cstr(where->dump ? " dump " : " step "));
-    core_buf_put_str(head, where->dump ? where->selector : where->number);
+static core_str_t head_of(program_state *state, const place *where, const char *kind) {
+    core_buf_t head;
+    if (!core_buf_init(&head, state->table->head_room, sizeof state->table->head_room)) return (core_str_t){NULL, 0};
+    core_buf_put_str(&head, core_str_from_cstr("case "));
+    core_buf_put_str(&head, state->table->case_id);
+    core_buf_put_str(&head, core_str_from_cstr(where->dump ? " dump " : " step "));
+    core_buf_put_str(&head, where->dump ? where->selector : where->number);
+    if (kind != NULL) {
+        core_buf_put_char(&head, ' ');
+        core_buf_put_str(&head, core_str_from_cstr(kind));
+    }
+    return core_buf_overflow(&head) ? (core_str_t){NULL, 0} : core_buf_str(&head);
+}
+
+static place exchange_place(void) {
+    return (place){true, 0, {NULL, 0}, core_str_from_cstr("exchange")};
+}
+
+static core_str_t first_word(core_str_t line) {
+    const char *space = line.len == 0 ? NULL : memchr(line.ptr, ' ', line.len);
+    return space == NULL ? line : (core_str_t){line.ptr, (size_t)(space - line.ptr)};
 }
 
 static bool side_of(core_str_t line, const char *name, core_str_t *text, bool *present) {
@@ -155,29 +189,54 @@ static bool casecmp_takes(const settle_pair *pair) {
     return core_str_eq(old_item.call, new_item.call) || (old_item.read && new_item.read);
 }
 
-static void write_polled(program_state *state, core_str_t head, const settle_pair *pair) {
+static void write_polled(program_state *state, const settle_pair *pair) {
+    place where = exchange_place();
     if (!pair->has_old || !pair->has_new) {
-        leave(state, head, "poll edge, a line one side lacks", pair);
+        settle_write_entry(state->entries, head_of(state, &where, "poll-edge"), pair);
         return;
     }
     if (!casecmp_takes(pair)) {
-        leave(state, head, "poll, a moved call that is not a read", pair);
+        leave(state, head_of(state, &where, NULL), "poll, a moved call that is not a read", pair);
         return;
     }
-    settle_write_entry(state->entries, head, pair);
+    settle_write_entry(state->entries, head_of(state, &where, NULL), pair);
 }
 
-static void write_block(program_state *state, core_str_t head, uint32_t first, uint32_t count) {
+static void write_judged(program_state *state, uint32_t first, uint32_t count, const settle_pair *cut) {
     settle_poll *poll = &state->table->poll;
-    bool polled = settle_poll_judge(poll, first, count);
-    if (polled) settle_write_offsets(state->entries, state->table->case_id, poll);
+    place where = exchange_place();
+    settle_write_offsets(state->entries, state->table->case_id, poll);
+    if (cut != NULL) settle_write_cut(state->entries, state->table->case_id, cut);
     for (uint32_t index = first; index < first + count; index++) {
-        if (polled) {
-            write_polled(state, head, &poll->pair[index]);
+        if (cut != NULL) {
+            settle_write_entry(state->entries, head_of(state, &where, "restart-cut"), &poll->pair[index]);
         } else {
-            write_single(state, head, &poll->pair[index]);
+            write_polled(state, &poll->pair[index]);
         }
     }
+}
+
+static bool cut_fits(program_state *state, uint32_t first, uint32_t count, uint32_t *cut) {
+    settle_poll *poll = &state->table->poll;
+    if (state->table->restarts == 0 || state->case_left != 0 || !settle_cut_find(poll, first, count, cut)) return false;
+    poll->skip_pair = *cut;
+    return settle_poll_judge(poll, first, count);
+}
+
+static void write_block(program_state *state, uint32_t first, uint32_t count) {
+    settle_poll *poll = &state->table->poll;
+    place where = exchange_place();
+    uint32_t cut = 0;
+    poll->skip_pair = UINT32_MAX;
+    if (settle_poll_judge(poll, first, count)) {
+        write_judged(state, first, count, NULL);
+        return;
+    }
+    if (cut_fits(state, first, count, &cut)) {
+        write_judged(state, first, count, &poll->pair[cut]);
+        return;
+    }
+    for (uint32_t index = first; index < first + count; index++) write_single(state, head_of(state, &where, NULL), &poll->pair[index]);
 }
 
 static uint32_t block_length(const settle_poll *poll, uint32_t first) {
@@ -188,14 +247,10 @@ static uint32_t block_length(const settle_poll *poll, uint32_t first) {
 
 static void flush(program_state *state) {
     settle_poll *poll = &state->table->poll;
-    place where = {true, 0, {NULL, 0}, core_str_from_cstr("exchange")};
-    core_buf_t head;
     uint32_t first = 0;
-    if (poll->pairs == 0 || !core_buf_init(&head, state->table->head_room, sizeof state->table->head_room)) return;
-    put_head(&head, state->table->case_id, &where);
     while (first < poll->pairs) {
         uint32_t count = block_length(poll, first);
-        write_block(state, core_buf_str(&head), first, count);
+        write_block(state, first, count);
         first += count;
     }
     poll->pairs = 0;
@@ -209,39 +264,48 @@ static bool hold_pair(program_state *state, const place *where, const settle_pai
     return true;
 }
 
-static void judge_pair(program_state *state, const place *where, core_str_t head) {
+static bool read_sides(program_state *state, place *where, settle_pair *pair) {
+    pair->old_line = next_line(&state->walk);
+    pair->new_line = next_line(&state->walk);
+    if (!side_of(pair->old_line, "old", &pair->old_text, &pair->has_old)) return false;
+    if (!side_of(pair->new_line, "new", &pair->new_text, &pair->has_new)) return false;
+    if (where->dump && where->selector.len == 0) where->selector = first_word(pair->has_old ? pair->old_text : pair->new_text);
+    return true;
+}
+
+static bool explained(const settle_table *table, settle_pair *pair) {
+    if (table->case_id.len == 0 || !pair->has_old || !pair->has_new) return false;
+    return settle_explain(table, pair->old_text, pair->new_text, &pair->why);
+}
+
+static void judge_pair(program_state *state, place *where) {
     settle_pair pair = {.line = where->line};
-    bool formed;
     bool known = state->table->case_id.len > 0;
-    pair.old_line = next_line(&state->walk);
-    pair.new_line = next_line(&state->walk);
-    formed = side_of(pair.old_line, "old", &pair.old_text, &pair.has_old) && side_of(pair.new_line, "new", &pair.new_text, &pair.has_new);
-    pair.explained = formed && known && pair.has_old && pair.has_new &&
-                     settle_explain(state->table, pair.old_text, pair.new_text, &pair.why);
+    bool formed = read_sides(state, where, &pair);
+    pair.explained = formed && explained(state->table, &pair);
     if (formed && known && hold_pair(state, where, &pair)) return;
-    write_single(state, head, &pair);
+    state->case_left += pair.explained ? 0u : 1u;
+    write_single(state, head_of(state, where, NULL), &pair);
 }
 
 static void walk_line(program_state *state, core_str_t line) {
-    core_buf_t head;
     place where = {false, 0, {NULL, 0}, {NULL, 0}};
-    if (!read_place(line, &where)) {
-        flush(state);
-        if (core_str_starts_with(line, core_str_from_cstr("settles ")) && !settle_table_read(line, state->table)) {
-            state->table->case_id = (core_str_t){NULL, 0};
-        }
+    if (read_place(line, &where)) {
+        judge_pair(state, &where);
         return;
     }
-    if (!core_buf_init(&head, state->table->head_room, sizeof state->table->head_room)) return;
-    put_head(&head, state->table->case_id, &where);
-    if (!core_buf_overflow(&head)) judge_pair(state, &where, core_buf_str(&head));
+    if (!core_str_starts_with(line, core_str_from_cstr("settles "))) return;
+    flush(state);
+    state->case_left = 0;
+    if (!settle_table_read(line, state->table)) state->table->case_id = (core_str_t){NULL, 0};
 }
 
 settle_exit settle_program(core_str_t log, settle_table *table, core_buf_t *entries, core_buf_t *leftovers) {
-    program_state state = {{log, 0}, table, entries, leftovers, 0};
+    program_state state = {{log, 0}, table, entries, leftovers, 0, 0};
     if (table == NULL || entries == NULL || leftovers == NULL || (log.ptr == NULL && log.len > 0)) return SETTLE_EXIT_ERROR;
     table->count = 0;
     table->boots = 0;
+    table->restarts = 0;
     table->poll.pairs = 0;
     table->case_id = (core_str_t){NULL, 0};
     while (state.walk.index < log.len) walk_line(&state, next_line(&state.walk));

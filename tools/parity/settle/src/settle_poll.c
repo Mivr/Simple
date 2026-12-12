@@ -16,12 +16,12 @@ typedef struct plan {
 
 typedef struct series_walk {
     settle_poll *poll;
-    core_str_t service;
+    core_str_t call;
     int64_t offset_us;
     bool shifted;
 } series_walk;
 
-static bool word_at(core_str_t line, uint32_t index, core_str_t *word) {
+bool settle_word_at(core_str_t line, uint32_t index, core_str_t *word) {
     core_str_t rest = line;
     core_str_t tail = {NULL, 0};
     *word = (core_str_t){NULL, 0};
@@ -39,9 +39,9 @@ bool settle_exchange_of(core_str_t text, settle_exchange *item) {
     core_str_t head;
     core_str_t operation;
     core_str_t verb;
-    if (!word_at(text, 0, &head) || !core_str_eq(head, core_str_from_cstr("exchange"))) return false;
-    if (!word_at(text, SERVICE_WORD, &item->service) || !word_at(text, OPERATION_WORD, &operation)) return false;
-    if (!word_at(text, VERB_WORD, &verb)) return false;
+    if (!settle_word_at(text, 0, &head) || !core_str_eq(head, core_str_from_cstr("exchange"))) return false;
+    if (!settle_word_at(text, SERVICE_WORD, &item->service) || !settle_word_at(text, OPERATION_WORD, &operation)) return false;
+    if (!settle_word_at(text, VERB_WORD, &verb)) return false;
     item->call = (core_str_t){item->service.ptr, (size_t)(operation.ptr - item->service.ptr) + operation.len};
     item->text = text;
     item->read = core_str_eq(verb, core_str_from_cstr("GET"));
@@ -61,42 +61,42 @@ static bool collect(settle_poll *poll, uint32_t first, uint32_t count) {
     for (uint32_t index = first; index < first + count && index < SETTLE_PAIRS; index++) {
         const settle_pair *pair = &poll->pair[index];
         if (!collect_one(poll->old_item, &poll->olds, pair->has_old, pair->old_text)) return false;
-        if (!collect_one(poll->new_item, &poll->news, pair->has_new, pair->new_text)) return false;
+        if (!collect_one(poll->new_item, &poll->news, pair->has_new && index != poll->skip_pair, pair->new_text)) return false;
     }
     return true;
 }
 
-static bool add_service(settle_poll *poll, core_str_t service) {
-    for (uint32_t index = 0; index < poll->services; index++) {
-        if (core_str_eq(poll->offset[index].service, service)) return true;
+static bool add_series(settle_poll *poll, core_str_t call) {
+    for (uint32_t index = 0; index < poll->series; index++) {
+        if (core_str_eq(poll->offset[index].call, call)) return true;
     }
-    if (poll->services >= SETTLE_SERVICES) return false;
-    poll->offset[poll->services] = (settle_offset_of){service, 0};
-    poll->services++;
+    if (poll->series >= SETTLE_SERIES) return false;
+    poll->offset[poll->series] = (settle_offset_of){call, 0};
+    poll->series++;
     return true;
 }
 
-static bool gather_services(settle_poll *poll) {
-    poll->services = 0;
+static bool gather_series(settle_poll *poll) {
+    poll->series = 0;
     for (uint32_t index = 0; index < poll->olds; index++) {
-        if (!add_service(poll, poll->old_item[index].service)) return false;
+        if (!add_series(poll, poll->old_item[index].call)) return false;
     }
     for (uint32_t index = 0; index < poll->news; index++) {
-        if (!add_service(poll, poll->new_item[index].service)) return false;
+        if (!add_series(poll, poll->new_item[index].call)) return false;
     }
     return true;
 }
 
-static uint32_t count_of(const settle_exchange *items, uint32_t count, core_str_t service) {
+static uint32_t count_of(const settle_exchange *items, uint32_t count, core_str_t call) {
     uint32_t found = 0;
-    for (uint32_t index = 0; index < count; index++) found += core_str_eq(items[index].service, service) ? 1u : 0u;
+    for (uint32_t index = 0; index < count; index++) found += core_str_eq(items[index].call, call) ? 1u : 0u;
     return found;
 }
 
-static uint32_t nth_of(const settle_exchange *items, uint32_t count, core_str_t service, uint32_t rank) {
+static uint32_t nth_of(const settle_exchange *items, uint32_t count, core_str_t call, uint32_t rank) {
     uint32_t seen = 0;
     for (uint32_t index = 0; index < count; index++) {
-        if (!core_str_eq(items[index].service, service)) continue;
+        if (!core_str_eq(items[index].call, call)) continue;
         if (seen == rank) return index;
         seen++;
     }
@@ -133,8 +133,8 @@ static bool pair_fits(series_walk *walk, uint32_t old_index, uint32_t new_index)
     return true;
 }
 
-static bool polled_again(const settle_exchange *items, uint32_t count, core_str_t service, uint32_t rank) {
-    uint32_t extra = nth_of(items, count, service, rank);
+static bool polled_again(const settle_exchange *items, uint32_t count, core_str_t call, uint32_t rank) {
+    uint32_t extra = nth_of(items, count, call, rank);
     uint32_t same = 0;
     if (extra == no_match) return false;
     for (uint32_t index = 0; index < count; index++) same += core_str_eq(items[index].call, items[extra].call) ? 1u : 0u;
@@ -145,22 +145,22 @@ static bool edge_fits(const series_walk *walk, const plan *chosen) {
     const settle_poll *poll = walk->poll;
     if (chosen->sign == 0) return true;
     if (walk->offset_us == 0 || (walk->offset_us > 0) != (chosen->sign > 0)) return false;
-    if (chosen->extra_new) return polled_again(poll->new_item, poll->news, walk->service, chosen->extra_rank);
-    return polled_again(poll->old_item, poll->olds, walk->service, chosen->extra_rank);
+    if (chosen->extra_new) return polled_again(poll->new_item, poll->news, walk->call, chosen->extra_rank);
+    return polled_again(poll->old_item, poll->olds, walk->call, chosen->extra_rank);
 }
 
-static void clear_service(settle_poll *poll, core_str_t service) {
+static void clear_series(settle_poll *poll, core_str_t call) {
     for (uint32_t index = 0; index < poll->olds; index++) {
-        if (core_str_eq(poll->old_item[index].service, service)) poll->matched[index] = no_match;
+        if (core_str_eq(poll->old_item[index].call, call)) poll->matched[index] = no_match;
     }
 }
 
 static bool align(series_walk *walk, const plan *chosen) {
     settle_poll *poll = walk->poll;
-    clear_service(poll, walk->service);
+    clear_series(poll, walk->call);
     for (uint32_t rank = 0; rank < chosen->length; rank++) {
-        uint32_t old_index = nth_of(poll->old_item, poll->olds, walk->service, rank + chosen->skip_old);
-        uint32_t new_index = nth_of(poll->new_item, poll->news, walk->service, rank + chosen->skip_new);
+        uint32_t old_index = nth_of(poll->old_item, poll->olds, walk->call, rank + chosen->skip_old);
+        uint32_t new_index = nth_of(poll->new_item, poll->news, walk->call, rank + chosen->skip_new);
         if (!pair_fits(walk, old_index, new_index)) return false;
         poll->matched[old_index] = new_index;
     }
@@ -171,11 +171,11 @@ static uint64_t magnitude(int64_t value) {
     return value < 0 ? (uint64_t)(-(value + 1)) + 1u : (uint64_t)value;
 }
 
-static uint32_t best_plan(settle_poll *poll, core_str_t service, const plan *plans, uint32_t count) {
+static uint32_t best_plan(settle_poll *poll, core_str_t call, const plan *plans, uint32_t count) {
     uint32_t best = count;
     uint64_t least = UINT64_MAX;
     for (uint32_t index = 0; index < count; index++) {
-        series_walk walk = {poll, service, 0, false};
+        series_walk walk = {poll, call, 0, false};
         if (!align(&walk, &plans[index]) || magnitude(walk.offset_us) >= least) continue;
         least = magnitude(walk.offset_us);
         best = index;
@@ -185,12 +185,12 @@ static uint32_t best_plan(settle_poll *poll, core_str_t service, const plan *pla
 
 static bool judge_series(settle_poll *poll, settle_offset_of *series) {
     plan plans[PLANS];
-    uint32_t olds = count_of(poll->old_item, poll->olds, series->service);
-    uint32_t count = plans_of(olds, count_of(poll->new_item, poll->news, series->service), plans);
-    uint32_t best = best_plan(poll, series->service, plans, count);
-    series_walk walk = {poll, series->service, 0, false};
+    uint32_t olds = count_of(poll->old_item, poll->olds, series->call);
+    uint32_t count = plans_of(olds, count_of(poll->new_item, poll->news, series->call), plans);
+    uint32_t best = best_plan(poll, series->call, plans, count);
+    series_walk walk = {poll, series->call, 0, false};
     if (best >= count || !align(&walk, &plans[best])) {
-        clear_service(poll, series->service);
+        clear_series(poll, series->call);
         return false;
     }
     series->offset_us = walk.offset_us;
@@ -201,7 +201,7 @@ static bool crossed_fits(const settle_poll *poll, uint32_t first, uint32_t secon
     const settle_exchange *old_first = &poll->old_item[first];
     const settle_exchange *old_second = &poll->old_item[second];
     if (poll->matched[first] == no_match || poll->matched[second] == no_match) return true;
-    if (core_str_eq(old_first->service, old_second->service) || poll->matched[first] < poll->matched[second]) return true;
+    if (core_str_eq(old_first->call, old_second->call) || poll->matched[first] < poll->matched[second]) return true;
     return old_first->read && old_second->read && poll->new_item[poll->matched[first]].read &&
            poll->new_item[poll->matched[second]].read;
 }
@@ -216,9 +216,9 @@ static bool order_fits(const settle_poll *poll) {
 }
 
 bool settle_poll_judge(settle_poll *poll, uint32_t first, uint32_t count) {
-    if (poll == NULL || count == 0 || !collect(poll, first, count) || !gather_services(poll)) return false;
+    if (poll == NULL || count == 0 || !collect(poll, first, count) || !gather_series(poll)) return false;
     for (uint32_t index = 0; index < poll->olds; index++) poll->matched[index] = no_match;
-    for (uint32_t index = 0; index < poll->services; index++) {
+    for (uint32_t index = 0; index < poll->series; index++) {
         if (!judge_series(poll, &poll->offset[index])) return false;
     }
     return order_fits(poll);

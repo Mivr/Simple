@@ -31,7 +31,8 @@ enum {
     PARITY_NEW_KIT_DATA = 134217728,
     PARITY_NEW_CREDENTIAL_BYTES = 8192,
     PARITY_NEW_SETTLES_BYTES = 262144,
-    PARITY_NEW_BOOTS = 64
+    PARITY_NEW_BOOTS = 64,
+    PARITY_NEW_RESTARTS = 64
 };
 
 typedef enum {
@@ -139,6 +140,9 @@ typedef struct parity_new_runner {
     parity_new_settle settle[CASE_STEPS];
     uint32_t boot_count;
     parity_new_boot boot[PARITY_NEW_BOOTS];
+    uint32_t run_starts;
+    uint32_t restart_count;
+    int64_t restart[PARITY_NEW_RESTARTS];
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
     hostsim_place blobs;

@@ -40,12 +40,37 @@ static bool selector_valid(core_str_t selector) {
     return true;
 }
 
+static const char class_text[] = "the word after the selector is poll-edge or restart-cut, given only to exchange entries";
+
+static bool read_class(accepted_reader *reader, casecmp_entry *entry, core_str_t named) {
+    if (core_str_eq(named, core_str_from_cstr("poll-edge"))) {
+        entry->kind = CASECMP_POLL_EDGE;
+    } else if (core_str_eq(named, core_str_from_cstr("restart-cut"))) {
+        entry->kind = CASECMP_RESTART_CUT;
+    } else {
+        return refuse(reader, class_text);
+    }
+    return core_str_eq(entry->selector, core_str_from_cstr("exchange")) ? true : refuse(reader, class_text);
+}
+
+static bool read_selector(accepted_reader *reader, casecmp_entry *entry, core_str_t rest) {
+    core_str_t word;
+    core_str_t tail;
+    entry->selector = rest;
+    if (core_str_split_once(rest, core_str_from_cstr(" "), &word, &tail)) {
+        entry->selector = word;
+        if (!read_class(reader, entry, tail)) {
+            return false;
+        }
+    }
+    return selector_valid(entry->selector) ? true : refuse(reader, "the selector is empty or holds a space or a control byte");
+}
+
 static bool read_place(accepted_reader *reader, casecmp_entry *entry, core_str_t place, core_str_t rest) {
     uint64_t step;
     if (core_str_eq(place, core_str_from_cstr("dump"))) {
         entry->place = CASECMP_AT_DUMP;
-        entry->selector = rest;
-        return selector_valid(rest) ? true : refuse(reader, "the selector is empty or holds a space or a control byte");
+        return read_selector(reader, entry, rest);
     }
     if (!core_str_eq(place, core_str_from_cstr("step"))) {
         return refuse(reader, head_text);
@@ -134,6 +159,32 @@ static bool reorder_allowed(const casecmp_entry *entry) {
     return word_equal(old_line, 4, "GET") && word_equal(new_line, 4, "GET");
 }
 
+static const char lacks_text[] =
+    "a side of none (a line one side lacks) is allowed only in a poll-edge or restart-cut entry, on one side, the other an exchange";
+
+static bool lacks(const casecmp_entry *entry, core_str_t side) {
+    return entry->kind != CASECMP_PLAIN && core_str_eq(side, core_str_from_cstr("none"));
+}
+
+static bool exchange_side(const casecmp_entry *entry, core_str_t side) {
+    return lacks(entry, side) || word_equal(side, 0, "exchange");
+}
+
+static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    bool old_lacks = lacks(entry, entry->old_line);
+    bool new_lacks = lacks(entry, entry->new_line);
+    if (entry->kind == CASECMP_PLAIN) {
+        return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
+    }
+    if ((old_lacks && new_lacks) || !exchange_side(entry, entry->old_line) || !exchange_side(entry, entry->new_line)) {
+        return refuse(reader, lacks_text);
+    }
+    if (entry->kind == CASECMP_POLL_EDGE && !old_lacks && !new_lacks) {
+        return refuse(reader, "a poll-edge entry names a line one side lacks");
+    }
+    return true;
+}
+
 static bool read_line(accepted_reader *reader, core_str_t line) {
     casecmp_entry *entry = &reader->accepted->entry[reader->accepted->count];
     if (reader->expecting == EXPECT_HEAD) {
@@ -152,7 +203,7 @@ static bool read_line(accepted_reader *reader, core_str_t line) {
     if (!read_side(reader, line, "new ", &entry->new_line)) {
         return false;
     }
-    return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
+    return entry_allowed(reader, entry);
 }
 
 static bool read_lines(accepted_reader *reader, core_str_t bytes) {

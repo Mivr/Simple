@@ -30,6 +30,11 @@ static void put_boot(core_buf_t *out, const parity_new_boot *boot) {
     put_seconds(out, boot->rest_s);
 }
 
+static void put_restart(core_buf_t *out, int64_t second) {
+    core_buf_put_str(out, core_str_from_cstr(" restart:"));
+    put_seconds(out, second);
+}
+
 const char *parity_new_settles_text(const parity_new_runner *runner, core_str_t case_id, char *room, size_t size) {
     core_buf_t out;
     if (runner == NULL || room == NULL || !core_buf_init(&out, room, size)) return "";
@@ -37,6 +42,7 @@ const char *parity_new_settles_text(const parity_new_runner *runner, core_str_t 
     core_buf_put_str(&out, case_id);
     put_settles(&out, runner);
     for (uint32_t index = 0; index < runner->boot_count && index < PARITY_NEW_BOOTS; index++) put_boot(&out, &runner->boot[index]);
+    for (uint32_t index = 0; index < runner->restart_count && index < PARITY_NEW_RESTARTS; index++) put_restart(&out, runner->restart[index]);
     core_buf_put_char(&out, '\n');
     return core_buf_overflow(&out) ? "settles cut\n" : core_buf_cstr(&out);
 }

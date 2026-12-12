@@ -13,11 +13,15 @@ typedef enum { CASECMP_PASS = 0, CASECMP_FAIL = 1, CASECMP_E_ARG = 2 } casecmp_v
 
 typedef enum { CASECMP_AT_STEP = 1, CASECMP_AT_DUMP = 2 } casecmp_place;
 
+typedef enum { CASECMP_PLAIN = 0, CASECMP_POLL_EDGE = 1, CASECMP_RESTART_CUT = 2 } casecmp_class;
+
 typedef struct casecmp_entry {
     uint32_t place;
     uint32_t step;
     uint32_t line;
     uint32_t used;
+    uint32_t kind;
+    uint32_t reserved;
     core_str_t case_id;
     core_str_t selector;
     core_str_t old_line;

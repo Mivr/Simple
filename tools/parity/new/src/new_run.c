@@ -117,6 +117,8 @@ static void begin_run(parity_new_runner *runner, const case_file *file) {
     runner->queued_until = 0;
     runner->settle_count = 0;
     runner->boot_count = 0;
+    runner->restart_count = 0;
+    runner->run_starts = 0;
     runner->failure = PARITY_NEW_OK;
     parity_outside_queue_clear(&runner->outside_queue);
     case_values_clear(&runner->values);

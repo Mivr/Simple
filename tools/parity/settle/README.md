@@ -26,17 +26,21 @@ Two more classes (ruling CU6):
   second>:<rest end>` into the settles line. A stamp that moved back by exactly `case second - boot second` and that the
   new run wrote inside the start rest (from the boot second to the rest end) is explained, under `# boot <case> at <boot>
   rest to <rest end>`. A stamp outside the rest, or moved by any other amount, stays a leftover.
-- **Poll phase.** The `exchange` dump lines of a case are judged as blocks of adjacent differing lines. Each service in a
-  block is one series: the old and new series must be the same calls in the same order, each line equal apart from time
+- **Poll phase.** The `exchange` dump lines of a case are judged, when the case ends, as blocks of adjacent differing
+  lines. Each call (service and operation) in a block is one series (CU7: the two iCash lists, for example, take their
+  window starts from two clocks, the sales cursor and their own start): the old and new series must be the same calls in the same order, each line equal apart from time
   stamps (10, 13 or 16 digit stamps and `YYYY-MM-DD` `T`, space or `%20` `HH:MM:SS` with `:` or `%3A`, the same
-  separators on both sides) that moved by one offset for the whole series, or did not move. Calls of two services may
-  change order only when all of them are GET reads (CU1). One extra or missing poll is allowed at either end of a series
+  separators on both sides) that moved by one offset for the whole series, or did not move. Two calls may change order only when both are GET reads (CU1). One extra or missing poll is allowed at either end of a series
   when it repeats a call of the series and the offset explains it: a series running later gains one at its start or
   loses one at its end, a series running earlier the other way; of the alignments that fit, the one with the smallest
-  offset is taken. An explained block writes `# poll <case> <service> offset <microseconds> us` lines and one entry per
-  line. casecmp never accepts a line one side lacks or a moved call that is not a read, so those lines stay on standard
-  error as `poll edge, a line one side lacks` or `poll, a moved call that is not a read`. A block that does not fit is
-  judged line by line as above.
+  offset is taken. An explained block writes `# poll <case> <call> offset <microseconds> us` lines and one entry per
+  line; a line one side lacks becomes a `poll-edge` entry (casecmp, CU7). A moved call that is not a read stays on
+  standard error as `poll, a moved call that is not a read`. A block that does not fit is judged line by line as above.
+- **Restart cut** (CU7). A block whose new side has exactly one status-0 exchange (and no status-0 on the old side), in
+  a case whose settles line names a restart (`restart:<second>`) and that has no leftover outside its exchange lines, is
+  judged again without that exchange; it is explained when the rest fits the poll phase and the cut call is retried
+  later in the block with the same call, method and path and a status other than 0. Every line of the block is then a
+  `restart-cut` entry, under `# restart cut <case> <call> cut at the restart and retried with the same method and path`.
 
 | File | What it holds |
 |---|---|
@@ -44,7 +48,8 @@ Two more classes (ruling CU6):
 | `src/settle_explain.c` | the explained check: moved stamps and boot-lead stamps |
 | `src/settle_time.c` | digit runs, formatted times, the offset of two lines |
 | `src/settle_poll.c` | the poll-phase judge of one block |
+| `src/settle_cut.c` | the restart-cut finder: one status-0 exchange and its retry |
 | `src/settle_write.c` | the entry, leftover and offset writers |
 | `src/settle_program.c` | the settles line, the walk over a test log, the entry and leftover writers |
 | `src/settle_main.c` | `parity_settle` |
-| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll) |
+| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll, two calls of one service), restart cuts (retried alike, not retried, retried otherwise, another leftover in the case, no restart) |

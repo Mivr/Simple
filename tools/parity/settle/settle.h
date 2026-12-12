@@ -10,8 +10,9 @@
 enum {
     SETTLE_STEPS = 4096,
     SETTLE_BOOTS = 64,
+    SETTLE_RESTARTS = 64,
     SETTLE_PAIRS = 4096,
-    SETTLE_SERVICES = 16,
+    SETTLE_SERIES = 64,
     SETTLE_HEAD_BYTES = 256,
     SETTLE_LOG_BYTES = 67108864,
     SETTLE_OUT_BYTES = 33554432
@@ -57,28 +58,31 @@ typedef struct settle_exchange {
 } settle_exchange;
 
 typedef struct settle_offset_of {
-    core_str_t service;
+    core_str_t call;
     int64_t offset_us;
 } settle_offset_of;
 
 typedef struct settle_poll {
     uint32_t pairs;
+    uint32_t skip_pair;
     uint32_t olds;
     uint32_t news;
-    uint32_t services;
+    uint32_t series;
     settle_pair pair[SETTLE_PAIRS];
     settle_exchange old_item[SETTLE_PAIRS];
     settle_exchange new_item[SETTLE_PAIRS];
     uint32_t matched[SETTLE_PAIRS];
-    settle_offset_of offset[SETTLE_SERVICES];
+    settle_offset_of offset[SETTLE_SERIES];
 } settle_poll;
 
 typedef struct settle_table {
     uint32_t count;
     uint32_t boots;
+    uint32_t restarts;
     core_str_t case_id;
     settle_step step[SETTLE_STEPS];
     settle_boot boot[SETTLE_BOOTS];
+    uint64_t restart[SETTLE_RESTARTS];
     settle_poll poll;
     char head_room[SETTLE_HEAD_BYTES];
 } settle_table;
@@ -89,6 +93,7 @@ bool settle_table_read(core_str_t line, settle_table *table);
 bool settle_explain(const settle_table *table, core_str_t old_line, core_str_t new_line, settle_why *why);
 settle_shift settle_offset(core_str_t old_line, core_str_t new_line, int64_t *offset_us);
 bool settle_poll_judge(settle_poll *poll, uint32_t first, uint32_t count);
+bool settle_cut_find(const settle_poll *poll, uint32_t first, uint32_t count, uint32_t *cut);
 settle_exit settle_program(core_str_t log, settle_table *table, core_buf_t *entries, core_buf_t *leftovers);
 
 #endif

@@ -145,7 +145,45 @@ static void t_a_reorder_entry_is_accepted_only_between_two_reads(ctest_t *test) 
     CHECK_EQ_I64(test, casekit_accept(write_shifted), CASE_OK);
 }
 
+static const char polls_old[] = "exchange viva t 200 GET /t?to=1 \n";
+static const char polls_new[] = "exchange viva t 200 GET /t?to=1 \nexchange viva t 200 GET /t?to=2 \n";
+static const char plain_lacks[] = "case c1 dump exchange\nold none\nnew exchange viva t 200 GET /t?to=2 \n";
+static const char edge_lacks[] = "case c1 dump exchange poll-edge\nold none\nnew exchange viva t 200 GET /t?to=2 \n";
+static const char cut_lacks[] = "case c1 dump exchange restart-cut\nold none\nnew exchange viva t 200 GET /t?to=2 \n";
+
+static void t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry(ctest_t *test) {
+    casekit_sides sides = {transcript, transcript, polls_old, polls_new};
+    CHECK_EQ_I64(test, compare_with("", sides), CASECMP_FAIL);
+    CHECK_EQ_I64(test, compare_with(plain_lacks, sides), CASECMP_FAIL);
+    CHECK_EQ_U64(test, casekit_counts().accepted, 0);
+    CHECK_EQ_I64(test, compare_with(edge_lacks, sides), CASECMP_PASS);
+    CHECK_EQ_U64(test, casekit_counts().accepted, 1);
+    CHECK_EQ_I64(test, compare_with(cut_lacks, sides), CASECMP_PASS);
+    CHECK_EQ_I64(test, compare_with(edge_lacks, (casekit_sides){transcript, transcript, polls_new, polls_old}), CASECMP_FAIL);
+}
+
+static void t_a_class_is_read_only_where_it_fits(ctest_t *test) {
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people poll-edge\nold none\nnew people 2 Bob\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange later\nold none\nnew exchange viva t 200 GET /t \n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange poll-edge\nold none\nnew none\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange poll-edge\nold none\nnew people 2 Bob\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange poll-edge\nold exchange viva t 200 GET /t?to=1 \n"
+                                      "new exchange viva t 200 GET /t?to=2 \n"),
+                 CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(), "accepted line 3: a poll-edge entry names a line one side lacks");
+}
+
+static void t_a_restart_cut_entry_may_pair_moved_writes(ctest_t *test) {
+    static const char cut_swapped[] = "case c1 dump exchange restart-cut\nold exchange viva api.wallets 200 GET /api/wallets \n"
+                                      "new exchange viva search 200 POST /search {} \n";
+    CHECK_EQ_I64(test, casekit_accept(write_swapped), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept(cut_swapped), CASE_OK);
+}
+
 CTEST_SUITE("casecmp",
+            {"a_line_one_side_lacks_is_accepted_only_by_a_classed_entry", t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry},
+            {"a_class_is_read_only_where_it_fits", t_a_class_is_read_only_where_it_fits},
+            {"a_restart_cut_entry_may_pair_moved_writes", t_a_restart_cut_entry_may_pair_moved_writes},
             {"a_reorder_entry_is_accepted_only_between_two_reads", t_a_reorder_entry_is_accepted_only_between_two_reads},
             {"equal_transcripts_and_dumps_pass", t_equal_transcripts_and_dumps_pass},
             {"a_differing_dump_line_fails_the_case", t_a_differing_dump_line_fails_the_case},
