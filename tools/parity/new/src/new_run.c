@@ -37,6 +37,23 @@ static parity_new_rc ask_step(parity_new_runner *runner, const case_step *step, 
     return result == PARITY_NEW_OK ? new_ask_server(runner, &ask, is_error) : result;
 }
 
+static void queue_following(parity_new_runner *runner, uint32_t index) {
+    const case_file *file = runner->file;
+    uint32_t next = index + 1u > runner->queued_until ? index + 1u : runner->queued_until;
+    while (next < file->step_count && file->step[next].kind == CASE_ANSWER &&
+           file->step[next].time == file->step[index].time && new_outside_answer(runner, &file->step[next], next)) {
+        next++;
+        runner->queued_until = next;
+    }
+}
+
+static parity_new_rc answer_step(parity_new_runner *runner, const case_step *step, uint32_t index) {
+    if (index < runner->queued_until) {
+        return PARITY_NEW_OK;
+    }
+    return new_outside_answer(runner, step, index) ? runner->failure : new_queue_answer(runner, step);
+}
+
 static parity_new_rc quiet_step(parity_new_runner *runner, uint32_t index) {
     const case_step *step = &runner->file->step[index];
     parity_new_rc result;
@@ -46,7 +63,7 @@ static parity_new_rc quiet_step(parity_new_runner *runner, uint32_t index) {
     if (step->kind == CASE_CRASH) {
         return new_restart(runner);
     }
-    result = new_outside_answer(runner, step, index) ? runner->failure : new_queue_answer(runner, step);
+    result = answer_step(runner, step, index);
     return result == PARITY_NEW_OK ? new_settle(runner) : result;
 }
 
@@ -80,6 +97,7 @@ static parity_new_rc run_step(parity_new_runner *runner, uint32_t index, core_bu
         return PARITY_NEW_OK;
     }
     if (asks_the_server(step)) {
+        queue_following(runner, index);
         return ask_and_put(runner, index, transcript);
     }
     result = quiet_step(runner, index);
@@ -95,6 +113,7 @@ static bool runnable(const parity_new_runner *runner, const case_file *file, con
 static void begin_run(parity_new_runner *runner, const case_file *file) {
     runner->file = file;
     runner->step_number = 0;
+    runner->queued_until = 0;
     runner->failure = PARITY_NEW_OK;
     parity_outside_queue_clear(&runner->outside_queue);
     case_values_clear(&runner->values);

@@ -121,6 +121,7 @@ typedef struct parity_new_runner {
     parity_outside_queue outside_queue;
     core_buf_t *exchanges;
     uint32_t step_number;
+    uint32_t queued_until;
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
     hostsim_place blobs;
