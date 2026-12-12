@@ -35,19 +35,20 @@ built by hand from 5.6's rows and texts (`tests/kit_oracle.c`).
 The sum of the records a request caused (frame, head and payload as `rawfile` counts them; `clock.tick` records and
 group commits not counted), measured on the simulated host and pinned by `bytes_test`. Since P736 each request in
 these runs also stores two `clock.wake` records of 56 bytes (three for a new caller's first `counter add`); for a
-checked request `signin` posts 1 as its access-log window opens and 60 at the next tick.
+checked request `signin` posts 1 as its access-log window opens and 60 at the next tick. Since P737 two more come from
+`signin.fetch`, which posts its period wake at each tick step of the run.
 
 | Request | Records | Bytes |
 |---|---|---|
-| `tools/list` | 6 | 1,688 |
-| `initialize` | 6 | 1,032 |
-| a new caller's first `counter add` | 20 | 2,368 |
-| `counter add` | 14 | 1,808 |
-| `counter show` | 14 | 1,696 |
-| `counter add` with an argument error | 13 | 1,752 |
-| `POST /other` (404) | 6 | 576 |
-| `GET /mcp` (405) | 6 | 600 |
-| a request without a token | 5 | 1,512 |
+| `tools/list` | 8 | 1,800 |
+| `initialize` | 8 | 1,144 |
+| a new caller's first `counter add` | 22 | 2,480 |
+| `counter add` | 16 | 1,920 |
+| `counter show` | 16 | 1,808 |
+| `counter add` with an argument error | 15 | 1,864 |
+| `POST /other` (404) | 8 | 688 |
+| `GET /mcp` (405) | 8 | 712 |
+| a request without a token | 7 | 1,624 |
 
 ## Test applications (`tests/variant_*.c`)
 

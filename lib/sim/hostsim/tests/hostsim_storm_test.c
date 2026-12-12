@@ -7,7 +7,7 @@
 
 enum { HALF_SECOND_MS = 500, SECOND_MS = 1000, MINUTE = 60, BURST = HOSTSIM_CLIENTS };
 
-enum { SPACED_CALLS = 15, SPACED_EVERY = 30, SPACED_RUN = 480, SPACED_STARTS = 8 };
+enum { SPACED_CALLS = 15, SPACED_EVERY = 30, SPACED_RUN = 480, SPACED_STARTS = 6, SPACED_MARKED_GAP = 90 };
 
 static const char FORGED[] = "second_key_own_kid";
 
@@ -42,7 +42,8 @@ static void t_forged_keys_fetch_at_most_once_a_minute(ctest_t *test) {
     CHECK(test, storm_run(SPACED_RUN, &calls));
     CHECK_EQ_U64(test, answered_with("present 1 verdict 07 email "), SPACED_CALLS);
     CHECK_EQ_U64(test, storm_log.count, SPACED_STARTS);
-    for (uint32_t index = 1; index < SPACED_STARTS; index++) CHECK_EQ_U64(test, storm_gap(index), MINUTE);
+    CHECK_EQ_U64(test, storm_gap(1), MINUTE);
+    for (uint32_t index = 2; index < SPACED_STARTS; index++) CHECK_EQ_U64(test, storm_gap(index), SPACED_MARKED_GAP);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 1), SPACED_STARTS);
     CHECK_EQ_U64(test, fix_pace()->fetches, SPACED_STARTS);
     CHECK_EQ_U64(test, fix_pace()->reason, SIGNIN_UNKNOWN_KEY);

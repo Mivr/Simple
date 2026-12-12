@@ -5,8 +5,10 @@
 #include <stdint.h>
 
 #include "lib/fmt/keyset/keyset.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
+#include "lib/rt/evcontract/evcontract.h"
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
@@ -36,15 +38,24 @@ enum {
     SIGNIN_FETCH_BUILD_BYTES = 568
 };
 
+typedef struct signin_fetch_after {
+    signin_pace pace;
+    ev_head head;
+    uint8_t begun;
+    uint8_t gave_keys;
+    uint8_t reserved[6];
+} signin_fetch_after;
+
 typedef struct signin_fetch_scratch {
     _Alignas(16) unsigned char parse[SIGNIN_FETCH_SCRATCH_BYTES];
+    signin_fetch_after after;
 } signin_fetch_scratch;
 
 typedef struct fetch_state {
     signin_pace pace;
 } fetch_state;
 
-_Static_assert(sizeof(signin_fetch_scratch) == SIGNIN_FETCH_SCRATCH_BYTES, "the scratch is 8,192 bytes");
+_Static_assert(offsetof(signin_fetch_scratch, after) == SIGNIN_FETCH_SCRATCH_BYTES, "the copy for the wake follows the parse room");
 _Static_assert(sizeof(fetch_state) == SIGNIN_PACE_BYTES, "the state is the pace");
 _Static_assert(SIGNIN_FETCH_ARENA_AT == SIGNIN_FETCH_SESSION_AT + sizeof(keyset_session_t), "the arena follows");
 _Static_assert(SIGNIN_FETCH_ARENA_AT % 16 == 0, "the arena starts 16-aligned");
@@ -59,5 +70,9 @@ _Static_assert(OUTCALL_ARG_BYTES == KEYSET_ARG_BYTES, "the go's argument is the 
 _Static_assert(OUTCALL_DONE_ARG_BYTES == KEYSET_DONE_ARG_BYTES, "the done argument is the fetch result");
 
 extern const ev_module fetch_module;
+extern const clockwake_probe fetch_clock_probe;
+
+clockwake_need fetch_need(const signin_pace *pace);
+clockwake_need fetch_need_view(const ev_view *view, int64_t time_us);
 
 #endif

@@ -8,13 +8,12 @@
 #include "lib/rt/evtest/evtest.h"
 #include "lib/rt/rawfile/rawfile.h"
 
-enum { EVTEST_SYSTEM = 0, EVTEST_SCAN_WAKES = 4 };
+enum { EVTEST_SYSTEM = 0, EVTEST_POSTERS_MAX = 4 };
 
 typedef struct evtest_scan {
     uint32_t wakes;
     uint32_t visible;
     evtest_wake_record least;
-    evtest_wake_record seen[EVTEST_SCAN_WAKES];
 } evtest_scan;
 
 typedef struct evtest_shape {

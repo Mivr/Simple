@@ -24,6 +24,7 @@ static void opened(signin_pace *state, const signin_fetch_status *event) {
     state->in_flight = event->call;
     state->reason = event->reason;
     state->start_age_s = 0;
+    state->start_fresh = event->reason != SIGNIN_SCHEDULE && event->reason != SIGNIN_MANUAL ? 1u : 0u;
     state->asked = 0;
     state->go_seq = 0;
 }
@@ -34,6 +35,7 @@ static void count_up(uint32_t *counter) {
 
 static void succeeded(signin_pace *state, const signin_fetch_status *event) {
     state->ok_age_s = 0;
+    state->ok_fresh = 1;
     state->failures = 0;
     state->n_keys = event->keys;
     state->n_skipped = event->skipped;
@@ -41,6 +43,7 @@ static void succeeded(signin_pace *state, const signin_fetch_status *event) {
 
 static void failed(signin_pace *state, const signin_fetch_status *event) {
     state->failure_age_s = 0;
+    state->failure_fresh = 1;
     state->last_outcome = event->outcome;
     state->last_http_status = event->http_status;
     state->retry_after_s = event->retry_after_s;
@@ -70,6 +73,7 @@ void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go 
 void fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event) {
     (void)head;
     signin_pace_count(state, event->missed);
+    state->wake_s = 0;
 }
 
 void fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_started *event) {
@@ -77,4 +81,10 @@ void fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_sta
     (void)event;
     state->go_seq = 0;
     state->asked = 0;
+    state->wake_s = 0;
+}
+
+void fetch_pace_on_wake(signin_pace *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }

@@ -93,6 +93,11 @@ static outcall_go go_of(const uint8_t *operation) {
 
 static signin_pace held;
 
+static void due_wake(void) {
+    clock_wake wake = {.after_s = 1, .from_s = 0};
+    require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_WAKE, &wake, sizeof wake, true) == EVTEST_OK);
+}
+
 static void fold_status(const signin_fetch_status *status) {
     bool opens = status->phase == SIGNIN_STARTED;
     bool closes;
@@ -119,6 +124,7 @@ static void stored_op(const uint8_t *operation, uint8_t which) {
     case 3: require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_TICK, &tick, sizeof tick, true) == EVTEST_OK); break;
     default: require(signin_fetch_bench_fold(SIGNIN_FETCH_BENCH_NOW, &now, sizeof now, true) == EVTEST_OK); break;
     }
+    due_wake();
 }
 
 static void body_of(const uint8_t *operation) {
@@ -152,7 +158,7 @@ static void answer_op(const uint8_t *operation) {
     require(doc.bytes <= RECORD_BYTES - sizeof answered);
     memcpy(record + sizeof answered, doc.text, doc.bytes);
     awaited = pace->in_flight != 0u && pace->go_seq != 0u && go_seq == pace->go_seq;
-    require(evtest_kit_step(signin_fetch_bench_kit(), &event) == EVTEST_OK);
+    require(signin_fetch_bench_kit_step(&event) == EVTEST_OK);
     require(signin_fetch_bench_count(SIGNIN_FETCH_BENCH_RESULT) == (awaited ? 1u : 0u));
 }
 
@@ -168,6 +174,7 @@ static void done_op(const uint8_t *operation) {
     done.attempts = operation[7] % 3u;
     memcpy(done.done_arg, operation + 4, 4);
     require(signin_fetch_bench_deliver(SIGNIN_FETCH_BENCH_DONE, &done, sizeof done, true) == EVTEST_OK);
+    due_wake();
 }
 
 static void live_more(const uint8_t *operation) {
@@ -176,7 +183,10 @@ static void live_more(const uint8_t *operation) {
     case 5: answer_op(operation); break;
     case 6: require(signin_fetch_bench_start(1u + operation[1]) == EVTEST_OK); break;
     case 7: done_op(operation); break;
-    case 8: require(signin_fetch_bench_deliver(SIGNIN_FETCH_BENCH_GO, &sent, sizeof sent, true) == EVTEST_OK); break;
+    case 8:
+        require(signin_fetch_bench_deliver(SIGNIN_FETCH_BENCH_GO, &sent, sizeof sent, true) == EVTEST_OK);
+        due_wake();
+        break;
     default: stored_op(operation, operation[1]); break;
     }
 }

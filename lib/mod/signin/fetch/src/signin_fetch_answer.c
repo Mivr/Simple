@@ -47,9 +47,10 @@ static void give_keys(const signin_pace *pace, const unsigned char *scratch, ev_
     if (issuer_bytes > 0u) memcpy(place, pace->issuer, issuer_bytes);
     if (fixed.keys_bytes > 0u) memcpy(place + issuer_bytes, store->key, fixed.keys_bytes);
     ev_commit(out);
+    fetch_note_keys(out);
 }
 
-void fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+void fetch_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
     const signin_pace *pace = fetch_read_pace(view);
     uint32_t bytes = 0;
     unsigned char *scratch = ev_scratch(out, &bytes);
@@ -65,11 +66,11 @@ void fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_a
     if (result.outcome == OUTCALL_OUTCOME_OK) give_keys(pace, scratch, out);
 }
 
-void fetch_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
+void fetch_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     const signin_pace *pace = fetch_read_pace(view);
     signin_fetch_status ended;
     (void)head;
     if (pace == NULL || event->service != SIGNIN_FETCH_SERVICE || !signin_pace_awaits(pace, event->call)) return;
     ended = signin_fetch_ended_of(pace, event);
-    (void)fetch_emit_fetch_status(out, &ended);
+    (void)fetch_send_status(out, &ended);
 }

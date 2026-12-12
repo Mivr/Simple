@@ -43,6 +43,20 @@ static void fetch_thunk_done(const ev_view *view, const ev_head *head, const uns
     fetch_on_done(view, head, &event, out);
 }
 
+static void fetch_thunk_fetch_now(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                  ev_out *out) {
+    signin_fetch_now event;
+    memcpy(&event, payload, sizeof event);
+    fetch_on_fetch_now(view, head, &event, out);
+}
+
+static void fetch_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    fetch_on_started(view, head, &event, out);
+}
+
 static void fetch_pace_thunk_issuer(void *state, const ev_head *head, const unsigned char *payload) {
     signin_issuer event;
     memcpy(&event, payload, sizeof event);
@@ -81,37 +95,58 @@ static void fetch_pace_thunk_started(void *state, const ev_head *head, const uns
     fetch_pace_on_started(state, head, &event);
 }
 
+static void fetch_pace_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    fetch_pace_on_wake(state, head, &event);
+}
+
 static const ev_entry *const fetch_slots[] = {
     &clock_tick_entry,     &signin_issuer_entry,    &signin_keys_wanted_entry, &signin_fetch_now_entry,
     &signin_fetch_status_entry, &signin_keys_fetched_entry, &outcall_want_entry, &outcall_go_entry,
-    &outcall_request_entry, &outcall_answered_entry, &outcall_result_entry,    &outcall_done_entry};
+    &outcall_request_entry, &outcall_answered_entry, &outcall_result_entry,    &outcall_done_entry,
+    &clock_wake_entry};
 
 static const ev_emit fetch_tick_emits[] = {
     {.kind = FETCH_SLOT_STATUS, .most = 1, .entry = &signin_fetch_status_entry},
     {.kind = FETCH_SLOT_WANT, .most = 1, .entry = &outcall_want_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit fetch_issuer_emits[] = {
     {.kind = FETCH_SLOT_STATUS, .most = 1, .entry = &signin_fetch_status_entry},
     {.kind = FETCH_SLOT_WANT, .most = 1, .entry = &outcall_want_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit fetch_keys_wanted_emits[] = {
     {.kind = FETCH_SLOT_STATUS, .most = 1, .entry = &signin_fetch_status_entry},
     {.kind = FETCH_SLOT_WANT, .most = 1, .entry = &outcall_want_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit fetch_go_emits[] = {
     {.kind = FETCH_SLOT_REQUEST, .most = 1, .entry = &outcall_request_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit fetch_answered_emits[] = {
     {.kind = FETCH_SLOT_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = FETCH_SLOT_FETCHED, .most = 1, .entry = &signin_keys_fetched_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit fetch_done_emits[] = {
     {.kind = FETCH_SLOT_STATUS, .most = 1, .entry = &signin_fetch_status_entry},
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit fetch_now_emits[] = {
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit fetch_started_emits[] = {
+    {.kind = FETCH_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler fetch_handlers[] = {
@@ -133,6 +168,12 @@ static const ev_handler fetch_handlers[] = {
     {.kind = FETCH_SLOT_DONE, .least = sizeof(outcall_done), .entry = &outcall_done_entry,
      .handle = fetch_thunk_done, .emits = fetch_done_emits,
      .emit_count = sizeof fetch_done_emits / sizeof fetch_done_emits[0]},
+    {.kind = FETCH_SLOT_NOW, .least = sizeof(signin_fetch_now), .entry = &signin_fetch_now_entry,
+     .handle = fetch_thunk_fetch_now, .emits = fetch_now_emits,
+     .emit_count = sizeof fetch_now_emits / sizeof fetch_now_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = fetch_thunk_started, .emits = fetch_started_emits,
+     .emit_count = sizeof fetch_started_emits / sizeof fetch_started_emits[0]},
 };
 
 static const ev_fold fetch_pace_folds[] = {
@@ -148,6 +189,8 @@ static const ev_fold fetch_pace_folds[] = {
      .fold = fetch_pace_thunk_tick},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = fetch_pace_thunk_started},
+    {.kind = FETCH_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = fetch_pace_thunk_wake},
 };
 
 static const ev_selector fetch_selectors[] = {

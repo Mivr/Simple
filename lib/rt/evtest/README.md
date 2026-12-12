@@ -183,8 +183,10 @@ typedef struct {
 subsystems only to wake (ruling BM1): the record changes a read the bench does not fold, so the kit cannot see the
 need it lifts. `time_known` is `time_us != INT64_MIN` of the step's input. `posters` is the number of modules in the
 bench that post on the same `clock.wake` kind (0 and 1 both mean one). With more, `need` returns the least of their
-needs, a step may post up to `posters` wakes, the wake the table below asks for must be among them, an early one
-passes, and `TICK_IDLE` is not judged.
+needs and the kit judges only the least wake a step posts: it must come no later than the wake the table below asks
+for. A step may post any number of wakes, since one module can post from several handlers of the step's cascade and
+another poster may post 1 under M9 where the table asks for the need. On a tick step a wake from 0 counts as one from
+the tick's `at_s` (a handler in the cascade posts from now), and `TICK_IDLE` is not judged.
 Open fails with `EVTEST_ARG` for a NULL function, an unknown selector, a `wake_s` outside the state, equal or unknown
 kinds, `cross_count` above 0 with no list, or `posters` above 4. The config is copied into the bench (`evtest.need`), the kit grows by 8 bytes.
 
@@ -432,7 +434,7 @@ its bytes in place. Every later kit call that returns a result (`evtest_kit_fold
 | `tests/evtest_kit_fuzz.c` | fuzz: sequences of open, preset, fold, deliver, step, fold of outputs, refold, start (with `chain.wake`, which emits into the cascade or refuses at start) and fold of a whole delivery (the delivered event given back, or arbitrary bytes) over the chain modules, with and without a journal and a window, `stored` on and off, arbitrary payloads and times: every result is one the header declares, a spoiled kit stays spoiled and refuses, and otherwise state equals the twin's fold of the journal after every call |
 | `tests/need*.c`, `need.h` | the test module of the hook (catalog with the real `clock.tick` and `clock.wake`, state, folds, handlers, a `need.seen` kind listed as crossing, 19 broken modes and `TICK_HOLDS`) and its bench helpers |
 | `tests/evtest_need_hook_test.c` | the hook runs after a set, a tick and a start; each broken one is caught; M9 posting 1 only when the need fell; data-time and unknown-time wakes; a tick for 1 that changes state |
-| `tests/evtest_need_fault_test.c` | one test per fault of the table, for non-tick, tick and start steps; two posters: two wakes pass, an early wake passes, the owed wake is still judged |
+| `tests/evtest_need_fault_test.c` | one test per fault of the table, for non-tick, tick and start steps; two posters: two wakes pass, an early wake passes, the least wake is still judged |
 | `tests/evtest_need_refusal_test.c` | a refused step is not judged; the excuse of an unchanged module, its end at a change, a tick, a start; a second refusal |
 | `tests/evtest_need_cross_test.c` | a kind of `cross_kinds`: its wake of 1 passes, none behind a wake of 1, silent or 2 fails, unlisted it is unwanted, a count without a list does not open |
 | `tests/evtest_need_wakes_test.c` | outputs skip `clock.wake` before and after an output; wakes read apart; a kit without need unchanged |

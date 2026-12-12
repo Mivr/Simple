@@ -12,12 +12,12 @@ AF1. Its logic is a copy of today's `systems/club/access/keysync` (pacing) and t
 | Part | Content |
 |---|---|
 | module name | `signin.fetch`; descriptor `fetch_module` (`signin_fetch.h`) |
-| handlers | `clock.tick`, `signin.issuer`, `signin.keys_wanted`: emit `signin.fetch_status` and `outcall.want` (1 each); `outcall.go`: `outcall.request` (1); `outcall.answered`: `outcall.result` and `signin.keys_fetched` (1 each); `outcall.done`: `signin.fetch_status` (1) |
-| folds | `signin.pace` (`signin_pace`, 328 bytes) from `signin.issuer`, `signin.fetch_now`, `signin.fetch_status`, `outcall.go`, `clock.tick`, `rt.started` |
+| handlers | `clock.tick`, `signin.issuer`, `signin.keys_wanted`: emit `signin.fetch_status` and `outcall.want` (1 each); `outcall.go`: `outcall.request` (1); `outcall.answered`: `outcall.result` and `signin.keys_fetched` (1 each); `outcall.done`: `signin.fetch_status` (1); `signin.fetch_now`, `rt.started`: nothing but the wake; every handler may add one `clock.wake` |
+| folds | `signin.pace` (`signin_pace`, 328 bytes) from `signin.issuer`, `signin.fetch_now`, `signin.fetch_status`, `outcall.go`, `clock.tick`, `clock.wake`, `rt.started` |
 | reads | `signin.pace` |
-| slots | 0 `clock.tick`, 1 `signin.issuer`, 2 `signin.keys_wanted`, 3 `signin.fetch_now`, 4 `signin.fetch_status`, 5 `signin.keys_fetched`, 6 `outcall.want`, 7 `outcall.go`, 8 `outcall.request`, 9 `outcall.answered`, 10 `outcall.result`, 11 `outcall.done` |
+| slots | 0 `clock.tick`, 1 `signin.issuer`, 2 `signin.keys_wanted`, 3 `signin.fetch_now`, 4 `signin.fetch_status`, 5 `signin.keys_fetched`, 6 `outcall.want`, 7 `outcall.go`, 8 `outcall.request`, 9 `outcall.answered`, 10 `outcall.result`, 11 `outcall.done`, 12 `clock.wake` |
 | state | `fetch_state {signin_pace pace;}` |
-| scratch | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: the `keyset_session_t` at 0 (2,640), the parse arena at 2,640 (4,720), `https://` and the issuer at 7,360 (264), the request's host at 7,624 (568) |
+| scratch | `signin_fetch_scratch {_Alignas(16) unsigned char parse[8192];}`: the `keyset_session_t` at 0 (2,640), the parse arena at 2,640 (4,720), `https://` and the issuer at 7,360 (264), the request's host at 7,624 (568); then `signin_fetch_after` at 8,192 (368): the copy of the pace the step folds its own records into, its head, `begun` and `gave_keys` |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion. Besides the
 catalogs it uses `lib/fmt/keyset` (issuer host, request, document) and `lib/base/core` (arena and buffer).
@@ -61,6 +61,28 @@ the first, at most 900; `wait` is 0 without failures, else `max(backoff, min(ret
 
 No stamp is compared: a wall clock set back or forward neither blocks nor hurries a fetch, a tick of unknown time
 counts like any other, and the first tick after a long stall carries the missed seconds and makes every wait due.
+
+## The wake (P751, `plan/wave5/perf-ticks.md`)
+
+The pace's `wake_s` is the wake the module last asked for; the folds of `clock.tick` and `rt.started` set it to 0 and
+the fold of its own `clock.wake` takes the least nonzero `after_s`. Every handler copies the pace into the scratch,
+folds the step's input and each status it emits into that copy (`fetch_send_status`), and asks for the need of the
+copy (`src/signin_fetch_need.c`):
+
+| State of the copy | Need |
+|---|---|
+| a fetch in flight, or no issuer known | none |
+| `asked`, or an age set outside a tick step and not yet counted (a mark) | 1 |
+| no failures, never fetched | 1 |
+| no failures | 3,600 minus `ok_age_s`, at least 1 |
+| failures | `wait` minus `start_age_s`, at least 1 |
+
+The tick handler posts the need from the tick's `at_s` and the start handler after the start; the others post under
+M9: 1 (or the need when the input's time is known) only when the need is below the held `wake_s` or none is held. A
+step that gives keys also asks for 1, so `signin.check` takes them at the next tick. Marks (`start_fresh`, `ok_fresh`,
+`failure_fresh`) are set when a start of reason 2, 3 or 4 or an end folds; the next tick clears them and does not age
+the marked age, so the wake from a step at an unknown time never comes a second early. Starts in a tick step
+(`SCHEDULE`, `MANUAL`) carry no mark, so the back-off and the hourly gap keep their seconds.
 
 ## The request and the answer
 
@@ -111,6 +133,7 @@ emitted record is inside its catalog ranges whatever the state holds.
 | `src/signin_fetch_answer.c` | the answered and done handlers |
 | `src/signin_fetch_fold.c` | the folds of `signin.pace` |
 | `src/signin_fetch_pace.c` | the pacing (`signin_pace_*`), ages, issuer checks |
+| `src/signin_fetch_need.c`, `src/signin_fetch_wake.c` | the need of a pace; the copy, the status sends, the wake posts, the probe |
 | `src/signin_fetch_wire.c` | the request, the answer's reading, the driver outcomes, the ended record |
 | `src/signin_fetch_rules.h`, `src/fetch_glue.*` | shared declarations; the glue of `runtime.md` 5.2 |
 
@@ -118,7 +141,8 @@ emitted record is inside its catalog ranges whatever the state holds.
 
 The bench (`tests/signin_fetch_bench.*`, `runtime.md` 3.12b) is Front's `mcp` subsystem in small: `outcall.queue`,
 `signin.check`, `signin.fetch` and a test instance that refuses a step on `signin.fetch_status` when asked, over the
-`clock`, `io`, `http`, `signin` and `outcall` libraries, with a blob window and a ledger of every output.
+`clock`, `io`, `http`, `signin` and `outcall` libraries, with a blob window and a ledger of every output. The kit judges every step's `clock.wake` against the least of the
+three modules' needs (`posters` 3).
 `tests/signin_fetch_doc.*` builds key documents with invented moduli (no network, no real key).
 
 | File | What it proves |
@@ -131,7 +155,8 @@ The bench (`tests/signin_fetch_bench.*`, `runtime.md` 3.12b) is Front's `mcp` su
 | `signin_fetch_wait_test.c` | `a_wait_open_at_a_restart_is_settled`, `a_call_in_flight_at_a_restart_ends_on_its_unknown_done`, `a_wait_with_no_answer_ends_at_its_deadline`, `an_answer_after_the_wait_ended_changes_nothing`, T4's two, T3's `an_outcome_it_does_not_know_ends_the_fetch`, `a_refused_step_leaves_the_conversation_open`, a refused start step |
 | `signin_fetch_clock_test.c` | the three clock tests of 6.7, `a_tick_of_unknown_time_still_counts`, saturation |
 | `signin_fetch_stored_test.c` | ruling T1: stored extreme statuses, issuers, gos, answers and phases; a stored start over an open fetch drops the old go |
-| `signin_fetch_answer_fuzz.c` | stored `signin.fetch_status`, `signin.issuer`, `outcall.go`, `clock.tick` and `signin.fetch_now` records with extreme values folded first; then ticks of any time and `missed`, issuers, tokens, answers (documents good, bad and damaged, any status, driver outcome and go), restarts, dones and gos with out-of-range fixed parts; every step must pass the engine's checks, and the pace, the fetch's one start and one end per step, every stored status fold (only an own start or end changes the pace, and both clear `go_seq`), the one result per awaited answer and every keys part are checked |
+| `signin_fetch_wake_test.c` | `an_answer_marks_its_ages_and_posts_1`, `fetch_now_posts_1`, `in_flight_posts_nothing`, `started_posts_need` |
+| `signin_fetch_answer_fuzz.c` | stored `signin.fetch_status`, `signin.issuer`, `outcall.go`, `clock.tick` and `signin.fetch_now` records with extreme values folded first; then ticks of any time and `missed`, issuers, tokens, answers (documents good, bad and damaged, any status, driver outcome and go), restarts, dones and gos with out-of-range fixed parts; every step must pass the engine's checks and the kit's wake judge (a raw fold, a delivery and a refused step fold a wake of 1 behind them, D5), and the pace, the fetch's one start and one end per step, every stored status fold (only an own start or end changes the pace, and both clear `go_seq`), the one result per awaited answer and every keys part are checked |
 
 `keysync_pace_test.c`'s `make_wanted` and `status` cases have no counterpart: the command is gone and Outside's
 status copy reads the `signin.fetch_status` records (S4). `keysync_storm_test.c`'s hours of scripted answers run in

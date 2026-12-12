@@ -23,7 +23,8 @@ enum {
     FETCH_SLOT_REQUEST = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 8,
     FETCH_SLOT_ANSWERED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
     FETCH_SLOT_RESULT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
-    FETCH_SLOT_DONE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11
+    FETCH_SLOT_DONE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
+    FETCH_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12
 };
 
 const signin_pace *fetch_read_pace(const ev_view *view);
@@ -40,6 +41,18 @@ void fetch_on_keys_wanted(const ev_view *view, const ev_head *head, const signin
 void fetch_on_go(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
 void fetch_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
 void fetch_on_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
+void fetch_on_fetch_now(const ev_view *view, const ev_head *head, const signin_fetch_now *event, ev_out *out);
+void fetch_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+
+void fetch_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void fetch_issuer_decide(const ev_view *view, const ev_head *head, const signin_issuer *event, ev_out *out);
+void fetch_wanted_decide(const ev_view *view, const ev_head *head, const signin_keys_wanted *event, ev_out *out);
+void fetch_go_decide(const ev_view *view, const ev_head *head, const outcall_go *event, ev_out *out);
+void fetch_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out);
+void fetch_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out);
+signin_fetch_after *fetch_after_of(ev_out *out);
+bool fetch_send_status(ev_out *out, const signin_fetch_status *event);
+void fetch_note_keys(ev_out *out);
 
 void fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail);
 void fetch_pace_on_fetch_now(signin_pace *state, const ev_head *head, const signin_fetch_now *event);
@@ -47,5 +60,6 @@ void fetch_pace_on_fetch_status(signin_pace *state, const ev_head *head, const s
 void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go *event);
 void fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event);
 void fetch_pace_on_started(signin_pace *state, const ev_head *head, const ev_started *event);
+void fetch_pace_on_wake(signin_pace *state, const ev_head *head, const clock_wake *event);
 
 #endif

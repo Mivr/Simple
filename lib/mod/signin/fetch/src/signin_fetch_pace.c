@@ -45,16 +45,23 @@ uint32_t signin_pace_age_after(uint32_t age_s, uint32_t missed) {
     return aged >= UINT32_MAX ? UINT32_MAX : (uint32_t)aged;
 }
 
+static uint32_t marked_after(uint32_t age_s, uint8_t fresh, uint32_t missed) {
+    return fresh != 0u ? age_s : signin_pace_age_after(age_s, missed);
+}
+
 signin_pace_ages signin_pace_ages_after(const signin_pace *pace, uint32_t missed) {
-    signin_pace_ages ages = {.start_age_s = signin_pace_age_after(pace->start_age_s, missed),
-                             .ok_age_s = signin_pace_age_after(pace->ok_age_s, missed)};
+    signin_pace_ages ages = {.start_age_s = marked_after(pace->start_age_s, pace->start_fresh, missed),
+                             .ok_age_s = marked_after(pace->ok_age_s, pace->ok_fresh, missed)};
     return ages;
 }
 
 void signin_pace_count(signin_pace *pace, uint32_t missed) {
-    pace->start_age_s = signin_pace_age_after(pace->start_age_s, missed);
-    pace->ok_age_s = signin_pace_age_after(pace->ok_age_s, missed);
-    pace->failure_age_s = signin_pace_age_after(pace->failure_age_s, missed);
+    pace->start_age_s = marked_after(pace->start_age_s, pace->start_fresh, missed);
+    pace->ok_age_s = marked_after(pace->ok_age_s, pace->ok_fresh, missed);
+    pace->failure_age_s = marked_after(pace->failure_age_s, pace->failure_fresh, missed);
+    pace->start_fresh = 0;
+    pace->ok_fresh = 0;
+    pace->failure_fresh = 0;
 }
 
 bool signin_pace_awaits(const signin_pace *pace, uint32_t call) {

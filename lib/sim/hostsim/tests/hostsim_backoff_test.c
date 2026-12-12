@@ -31,7 +31,7 @@ static void t_success_after_failures_returns_to_the_hourly_fetch(ctest_t *test) 
     CHECK_EQ_U64(test, storm_log.count, 5);
     CHECK_EQ_U64(test, storm_log.seconds[3] - storm_log.seconds[0], HEALTHY_AT);
     CHECK_EQ_U64(test, storm_log.ends, 5);
-    CHECK_EQ_U64(test, storm_log.seconds[4] - storm_log.ended[3], HOUR);
+    CHECK_EQ_U64(test, storm_log.seconds[4] - storm_log.ended[3], HOUR + 1u);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 1), 3);
     CHECK_EQ_U64(test, hostsim_rule_used(&fix_sim, 2), 2);
     CHECK_EQ_U64(test, fix_pace()->failures, 0);

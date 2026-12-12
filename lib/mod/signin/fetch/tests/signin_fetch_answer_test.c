@@ -103,7 +103,7 @@ static uint8_t driver_answer(uint8_t driver_outcome, bool stored) {
     if (!stored) return signin_fetch_bench_answered(&answered, NULL, 0) == EVTEST_OK ? book()->last_ended.outcome : 98;
     event = (evtest_event){.kind = SIGNIN_FETCH_BENCH_ANSWERED, .len = sizeof answered, .payload = &answered,
                            .time_us = signin_fetch_bench_now(), .stored = true};
-    if (evtest_kit_step(signin_fetch_bench_kit(), &event) != EVTEST_OK) return 97;
+    if (signin_fetch_bench_kit_step(&event) != EVTEST_OK) return 97;
     return signin_fetch_bench_pace()->last_outcome;
 }
 

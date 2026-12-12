@@ -132,7 +132,7 @@ static void t_keys_wanted_spaced_one_a_minute(ctest_t *test) {
     CHECK_EQ_I64(test, signin_fetch_bench_answer(200, doc.text, doc.bytes), EVTEST_OK);
     CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
     CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 1);
-    for (uint32_t tick = 0; tick < 58u; tick++) CHECK_EQ_I64(test, signin_fetch_bench_tick(0), EVTEST_OK);
+    for (uint32_t tick = 0; tick < 59u; tick++) CHECK_EQ_I64(test, signin_fetch_bench_tick(0), EVTEST_OK);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->start_age_s, 59);
     CHECK_EQ_I64(test, signin_fetch_bench_token(VERDICT_KID_UNKNOWN), EVTEST_OK);
     CHECK_EQ_U64(test, signin_fetch_bench_book()->started, 1);

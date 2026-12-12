@@ -44,8 +44,11 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, start_age_s), 0);
     CHECK_EQ_U64(test, offsetof(signin_pace, ok_age_s), 4);
     CHECK_EQ_U64(test, offsetof(signin_pace, failure_age_s), 8);
-    CHECK_EQ_U64(test, offsetof(signin_pace, reserved_age), 12);
-    CHECK_EQ_U64(test, offsetof(signin_pace, reserved_time), 16);
+    CHECK_EQ_U64(test, offsetof(signin_pace, wake_s), 12);
+    CHECK_EQ_U64(test, offsetof(signin_pace, start_fresh), 16);
+    CHECK_EQ_U64(test, offsetof(signin_pace, ok_fresh), 17);
+    CHECK_EQ_U64(test, offsetof(signin_pace, failure_fresh), 18);
+    CHECK_EQ_U64(test, offsetof(signin_pace, mark_reserved), 19);
     CHECK_EQ_U64(test, offsetof(signin_pace, last_call), 24);
     CHECK_EQ_U64(test, offsetof(signin_pace, in_flight), 28);
     CHECK_EQ_U64(test, offsetof(signin_pace, fetches), 32);

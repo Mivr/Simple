@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -94,13 +95,51 @@ static const unsigned char *bench_blob(void *context, const unsigned char *hash,
     return blob_bytes;
 }
 
+static uint16_t stepping;
+static bool queue_time_known;
+static uint32_t hook_calls;
+
+static bool queue_reached(void) {
+    if (stepping == SIGNIN_FETCH_BENCH_TICK || stepping == EV_KIND_STARTED) return true;
+    return signin_fetch_bench_count(SIGNIN_FETCH_BENCH_WANT) > 0u || signin_fetch_bench_count(SIGNIN_FETCH_BENCH_RESULT) > 0u;
+}
+
+static bool queue_known(bool time_known) {
+    bool after = hook_calls > 0u;
+    hook_calls++;
+    if (after && queue_reached()) queue_time_known = time_known;
+    return queue_time_known;
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const signin_pace *pace = evtest_state(bench, "signin.pace", NULL);
+    const outcall_calls *calls = evtest_state(bench, "outcall.calls", NULL);
+    const signin_store *keys = evtest_state(bench, "signin.keys", NULL);
+    const signin_limiter *limiter = evtest_state(bench, "signin.limiter", NULL);
+    evtest_need judged = {.seconds = 0, .data_time = false};
+    clockwake_need need;
+    (void)context;
+    if (pace == NULL || calls == NULL || keys == NULL || limiter == NULL) return judged;
+    need = clockwake_least(fetch_need(pace), outcall_need(calls, queue_known(time_known) ? 0 : INT64_MIN));
+    need = clockwake_least(need, signin_need(limiter, keys->age_s, keys->age_known == 1u));
+    judged.seconds = need.seconds;
+    judged.data_time = need.data_time;
+    return judged;
+}
+
+static const evtest_need_config bench_need_config = {.need = bench_need, .wake_selector = "signin.pace",
+                                                     .wake_offset = offsetof(signin_pace, wake_s),
+                                                     .tick_kind = SIGNIN_FETCH_BENCH_TICK,
+                                                     .wake_kind = SIGNIN_FETCH_BENCH_WAKE, .posters = 3};
+
 static bool open_kit(void) {
     evtest_config config = {.system_name = "bench", .subsystem = &bench_subsystem, .module = "signin.fetch",
                             .area = bench_area, .area_bytes = sizeof bench_area, .scratch = &bench_scratch,
                             .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob,
+                               .need = &bench_need_config};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -112,6 +151,8 @@ bool signin_fetch_bench_open(void) {
     blob_bytes = NULL;
     blob_length = 0;
     bench_clock = signin_fetch_bench_t0;
+    queue_time_known = false;
+    stepping = 0;
     kit.journal_used = 0;
     return evtest_kit_refold(&kit) == EVTEST_OK;
 }
@@ -203,8 +244,17 @@ static void note_outputs(void) {
 
 evtest_rc signin_fetch_bench_step(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = false};
-    evtest_rc stepped = evtest_kit_step(&kit, &event);
+    evtest_rc stepped = signin_fetch_bench_kit_step(&event);
     if (stepped == EVTEST_OK) note_outputs();
+    return stepped;
+}
+
+evtest_rc signin_fetch_bench_kit_step(const evtest_event *event) {
+    evtest_rc stepped;
+    stepping = event->kind;
+    hook_calls = 0;
+    stepped = evtest_kit_step(&kit, event);
+    stepping = 0;
     return stepped;
 }
 
@@ -296,7 +346,11 @@ evtest_rc signin_fetch_bench_answer(uint16_t status, const void *body, uint32_t 
 }
 
 evtest_rc signin_fetch_bench_start(uint64_t starts) {
-    evtest_rc started = evtest_kit_start(&kit, starts, bench_clock);
+    evtest_rc started;
+    stepping = EV_KIND_STARTED;
+    hook_calls = 0;
+    started = evtest_kit_start(&kit, starts, bench_clock);
+    stepping = 0;
     if (started == EVTEST_OK) note_outputs();
     return started;
 }

@@ -151,7 +151,7 @@ static void t_stored_answers_out_of_bounds_are_read_safely(ctest_t *test) {
     answered.exchanged = 9;
     event = (evtest_event){.kind = SIGNIN_FETCH_BENCH_ANSWERED, .len = sizeof answered, .payload = &answered,
                            .time_us = signin_fetch_bench_now(), .stored = true};
-    CHECK_EQ_I64(test, evtest_kit_step(signin_fetch_bench_kit(), &event), EVTEST_OK);
+    CHECK_EQ_I64(test, signin_fetch_bench_kit_step(&event), EVTEST_OK);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->in_flight, 0);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->last_outcome, OUTCALL_OUTCOME_REFUSED);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->last_http_status, 0);
@@ -159,7 +159,7 @@ static void t_stored_answers_out_of_bounds_are_read_safely(ctest_t *test) {
     answered = signin_fetch_bench_answered_of(book()->last_go_seq, 0, 200);
     answered.in_blob = 5;
     event.payload = &answered;
-    CHECK_EQ_I64(test, evtest_kit_step(signin_fetch_bench_kit(), &event), EVTEST_OK);
+    CHECK_EQ_I64(test, signin_fetch_bench_kit_step(&event), EVTEST_OK);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->last_outcome, OUTCALL_OUTCOME_BAD_ANSWER);
 }
 

@@ -28,7 +28,7 @@ enum { SIGNIN_STORE_BYTES = 2904, SIGNIN_STORE_RESERVED_BYTES = 1, SIGNIN_STORE_
 enum { SIGNIN_LIMITER_BYTES = 24, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
 enum { SIGNIN_KEYS_MAX_AGE_S = 86400 };
 
-enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 11 };
+enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 11, SIGNIN_PACE_MARK_RESERVED_BYTES = 5 };
 
 typedef struct signin_issuer {
     uint16_t host_bytes;
@@ -77,8 +77,11 @@ typedef struct signin_pace {
     uint32_t start_age_s;
     uint32_t ok_age_s;
     uint32_t failure_age_s;
-    uint32_t reserved_age;
-    uint64_t reserved_time;
+    uint32_t wake_s;
+    uint8_t start_fresh;
+    uint8_t ok_fresh;
+    uint8_t failure_fresh;
+    uint8_t mark_reserved[SIGNIN_PACE_MARK_RESERVED_BYTES];
     uint32_t last_call;
     uint32_t in_flight;
     uint32_t fetches;
@@ -149,8 +152,11 @@ _Static_assert(sizeof(signin_pace) == SIGNIN_PACE_BYTES, "signin_pace is 328 byt
 _Static_assert(offsetof(signin_pace, start_age_s) == 0, "signin_pace.start_age_s is at 0");
 _Static_assert(offsetof(signin_pace, ok_age_s) == 4, "signin_pace.ok_age_s is at 4");
 _Static_assert(offsetof(signin_pace, failure_age_s) == 8, "signin_pace.failure_age_s is at 8");
-_Static_assert(offsetof(signin_pace, reserved_age) == 12, "signin_pace.reserved_age is at 12");
-_Static_assert(offsetof(signin_pace, reserved_time) == 16, "signin_pace.reserved_time is at 16");
+_Static_assert(offsetof(signin_pace, wake_s) == 12, "signin_pace.wake_s is at 12");
+_Static_assert(offsetof(signin_pace, start_fresh) == 16, "signin_pace.start_fresh is at 16");
+_Static_assert(offsetof(signin_pace, ok_fresh) == 17, "signin_pace.ok_fresh is at 17");
+_Static_assert(offsetof(signin_pace, failure_fresh) == 18, "signin_pace.failure_fresh is at 18");
+_Static_assert(offsetof(signin_pace, mark_reserved) == 19, "signin_pace.mark_reserved is at 19");
 _Static_assert(offsetof(signin_pace, last_call) == 24, "signin_pace.last_call is at 24");
 _Static_assert(offsetof(signin_pace, in_flight) == 28, "signin_pace.in_flight is at 28");
 _Static_assert(offsetof(signin_pace, fetches) == 32, "signin_pace.fetches is at 32");

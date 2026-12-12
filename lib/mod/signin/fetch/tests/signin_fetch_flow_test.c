@@ -152,8 +152,8 @@ static void t_no_time_in_any_payload(ctest_t *test) {
     CHECK_EQ_U64(test, sizeof(signin_fetch_status), 16);
     CHECK_EQ_U64(test, book()->last_ended.retry_after_s, 0);
     CHECK_EQ_I64(test, signin_fetch_bench_keys()->store.fetched_utc, signin_fetch_bench_now() / 1000000);
-    CHECK_EQ_U64(test, signin_fetch_bench_pace()->reserved_time, 0);
-    CHECK_EQ_U64(test, signin_fetch_bench_pace()->reserved_age, 0);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->mark_reserved[0], 0);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->mark_reserved[4], 0);
 }
 
 CTEST_SUITE("signin_fetch_flow", {"starts_a_fetch_after_every_start", t_starts_a_fetch_after_every_start},

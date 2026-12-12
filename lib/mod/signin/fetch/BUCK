@@ -7,13 +7,14 @@ c_library(
     deps = [
         "//lib/base/core:core",
         "//lib/fmt/cred:cred",
-        "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
         "//lib/fmt/keyset:keyset",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/mod/signin/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
     ],
     visibility = ["PUBLIC"],
@@ -42,6 +43,8 @@ c_test(name = "signin_fetch_flow_test", srcs = ["tests/signin_fetch_flow_test.c"
 c_test(name = "signin_fetch_pace_test", srcs = ["tests/signin_fetch_pace_test.c"], deps = [":bench"])
 
 c_test(name = "signin_fetch_react_test", srcs = ["tests/signin_fetch_react_test.c"], deps = [":bench"])
+
+c_test(name = "signin_fetch_wake_test", srcs = ["tests/signin_fetch_wake_test.c"], deps = [":bench"])
 
 c_test(name = "signin_fetch_answer_test", srcs = ["tests/signin_fetch_answer_test.c"], deps = [":bench"])
 

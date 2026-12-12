@@ -65,8 +65,8 @@ static void t_a_wait_with_no_answer_ends_at_its_deadline(ctest_t *test) {
     CHECK_EQ_U64(test, book()->last_ended.outcome, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->failures, 1);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->failure_age_s, 0);
-    CHECK_EQ_U64(test, signin_fetch_bench_pace()->start_age_s, 32);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 28);
+    CHECK_EQ_U64(test, signin_fetch_bench_pace()->start_age_s, 31);
+    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 29);
     CHECK_EQ_U64(test, book()->last_started.reason, SIGNIN_SCHEDULE);
     CHECK_EQ_U64(test, book()->last_started.call, 2);
 }
@@ -162,7 +162,7 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     CHECK_EQ_U64(test, book()->dones, 1);
     CHECK_EQ_U64(test, book()->last_ended.outcome, OUTCALL_OUTCOME_LOST);
     CHECK_EQ_U64(test, signin_fetch_bench_pace()->in_flight, 0);
-    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 28);
+    CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_started(100), 29);
     CHECK_EQ_U64(test, signin_fetch_bench_ticks_until_ended(3), 0);
     CHECK_EQ_U64(test, book()->ended, 1);
 }

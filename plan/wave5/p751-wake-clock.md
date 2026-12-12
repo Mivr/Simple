@@ -333,3 +333,31 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
     Venue `rt.started` 1,335,544 and refused 504. Money `rt.started` 1,315,120 and refused 888. Outside sync tick
     263,032, `rt.started` 288,704 and refused 1,288. Front 2,047,328. The largest bounds are unchanged elsewhere.
   - `small.raw`: 423,064 bytes, 1,899 records, and the 260,000-byte prefix holds 517.
+
+### signin.fetch readings (P737, sint, on P735)
+
+- `signin.pace` keeps 328 bytes: `reserved_age` becomes `wake_s` (at 12) and `reserved_time` the three marks
+  `start_fresh`, `ok_fresh`, `failure_fresh` and `mark_reserved[5]` (16 to 23).
+- The need (`src/signin_fetch_need.c`): none while a fetch is in flight or no issuer is known; 1 when asked or a mark
+  is held (M3); without failures 1 when never fetched, else 3,600 minus `ok_age_s`; with failures `wait` minus
+  `start_age_s`; each at least 1.
+- Scratch copy: `signin_fetch_after` (368 bytes) follows the 8,192-byte parse room. Every handler copies the pace,
+  folds the input and each emitted status into the copy (`fetch_send_status`, not in the glue thunks), and posts. Tick
+  and start post the need; the others post under M9. New handlers on `signin.fetch_now` and `rt.started` only wake.
+- A step that emits `signin.keys_fetched` also asks for 1: `signin.check` folds the keys and its own need (P736) is
+  posted on the next tick. Without it the kit sees the key age need with no wake behind it.
+- Marks by reason: a start folds a mark only for reasons outside a tick step (`START`, the two token reasons); the end
+  folds `ok_fresh` or `failure_fresh`. A start of `SCHEDULE` or `MANUAL` in a tick step carries no mark, else every
+  back-off gap would grow by the second of the uncounted tick. With marks, hostsim's storm test sees the first gap
+  between spaced token-triggered starts stay 60 seconds and the next four become 90, and the hourly backoff check lands
+  at 3,601 seconds.
+- The kit (shared mode, `posters` above 1) now judges only the least wake a step posts: it must come no later than
+  the owed wake, and on a tick step a wake from 0 counts as one from `at_s`. In the fetch bench outcall posts 1 under
+  M9 from the want's handler in the same cascade, and the bench decides the queue's `time_known` only on steps that
+  reach the queue (want or result emitted, tick, start), so a raw-time hook call no longer flips it.
+- Bench: `posters` 3, need the least of `fetch_need`, `outcall_need` and `signin_need`. Fuzz: a wake of 1 is folded
+  behind every raw prelude fold, every `outcall.go` and `outcall.done` delivery (D5). 300 s, 305,468 runs, clean.
+- Pins on top of P735:
+  - `CLUB_PLAN_REFS` 957 to 960 and `DEMO_SERVED_PLAN_REFS` 122 to 125. The Front bound 2,047,328 to 2,048,784.
+  - Demo stored bytes per request: each row gains the fetch's wakes (see `apps/demo/root/README.md`).
+  - `small.raw`: 424,296 bytes, 1,921 records (22 wakes), and the 260,000-byte prefix still holds 517.

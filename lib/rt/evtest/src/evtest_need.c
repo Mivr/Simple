@@ -72,18 +72,19 @@ static evtest_need_fault cross_fault(const need_judge *judge) {
     return judge->scan.least.from_s == 0 ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
 }
 
+static bool soon_enough(const need_judge *judge, evtest_wake_record wake, uint32_t after_s, uint32_t from_s) {
+    if (wake.after_s > after_s) return false;
+    return wake.from_s == from_s || (judge->mode == MODE_TICK && wake.from_s == 0u);
+}
+
 static bool posted(const need_judge *judge, uint32_t after_s, uint32_t from_s) {
-    for (uint32_t index = 0; index < judge->scan.wakes && index < EVTEST_SCAN_WAKES; index++) {
-        if (judge->scan.seen[index].after_s == after_s && judge->scan.seen[index].from_s == from_s) return true;
-    }
-    return false;
+    return judge->scan.wakes > 0 && soon_enough(judge, judge->scan.least, after_s, from_s);
 }
 
 static evtest_need_fault shared_fault(const need_judge *judge) {
     uint32_t from = judge->mode == MODE_TICK ? judge->at_s : 0;
     uint32_t after = judge->mode == MODE_CROSS ? 1u : expected_after(judge);
     bool owed = judge->mode == MODE_CROSS ? judge->before.pending != 1 : wanted(judge);
-    if (judge->scan.wakes > judge->posters) return EVTEST_NEED_WAKE_TWICE;
     if (!owed) return EVTEST_NEED_OK;
     if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
     return posted(judge, after, from) ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_AFTER;
@@ -147,7 +148,7 @@ bool evtest_need_open(evtest_kit *kit, const evtest_need_config *config) {
     bench->memory = (evtest_need_memory){0};
     if (config->need == NULL || config->tick_kind == config->wake_kind) return false;
     if (config->cross_count > 0 && config->cross_kinds == NULL) return false;
-    if (config->posters > EVTEST_SCAN_WAKES) return false;
+    if (config->posters > EVTEST_POSTERS_MAX) return false;
     if (evtest_entry_of(bench, config->tick_kind) == NULL || evtest_entry_of(bench, config->wake_kind) == NULL) {
         return false;
     }
