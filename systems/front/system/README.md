@@ -41,10 +41,13 @@ The form of `systems/demo_front/system` (T562b, with T560c's change): subsystem 
 | shared | `front.people` (state `front_people_state`), which `notify_view` reads for names; `.foreign` is `front_foreign` (Venue's four people facts) |
 | inputs | `http.received`, `http.refused`, `http.closed`, `clock.tick`, `outcall.answered`, `signin.issuer`, `io.blob_stored` |
 | outlets | `http.send`, `http.received`, `io.line`, `outcall.request`, `http.refused`, `clock.wake` (P751, bound to the clock driver) |
-| budgets | `inbox_inputs` 4, `inbox_bytes` 131,072, `step_bytes` 2,097,152 |
+| budgets | `inbox_inputs` 4, `inbox_bytes` 131,072, `step_bytes` 4,194,304 |
 
-`step_bytes` follows ruling AU2: the wiring check measures Front's largest step at 2,048,840 bytes (2,048,784 before the mcpserve wakes, 2,047,328 before the fetch wakes, 2,047,272 before the declare wakes, 2,047,216 before the signin wakes, 2,047,104 before the outcall wakes, 1,915,992 before the two binds, 1,185,992 before `notify`), the
-next power of two above it plus the 80 bytes of a refusal is 2,097,152 (49,968 bytes of room), and `front_plan_test` pins the figure.
+`step_bytes` follows ruling AU2: the wiring check measures Front's largest step at 3,182,856 bytes, the routed `caller.known`
+since P766 (ruling CV: a known resumes up to four parked calls, one emit group of four envelopes, and the envelope to
+Front's own tools cascades 730,000 bytes inside Front, so four of them bound the step; before P766 the largest was
+`clock.tick` at 2,048,840, 2,048,784 before the mcpserve wakes, 2,047,328 before the fetch wakes, 2,047,272 before the declare wakes, 2,047,216 before the signin wakes, 2,047,104 before the outcall wakes, 1,915,992 before the two binds, 1,185,992 before `notify`), the
+next power of two above it plus the 80 bytes of a refusal is 4,194,304 (1,011,368 bytes of room; 2,097,152 before P766), and `front_plan_test` pins the figure.
 
 ## Tests of the system
 
@@ -60,6 +63,6 @@ stand-in, then to rest) until Front's declarations are complete (`endpoints_comp
 | `front_instances_test` | name, order of instances, state sizes, the four binds (`the_serve_slots_of_systems_1_to_4_are_bound`), the notify instances and the shared one, the seven inputs, `front_declares_io_blob_stored`, outlets, budgets |
 | `front_initial_test` | `the_initial_table_equals_front_table`, the arrays are the ones exported, `the_server_row_reserves_the_reader_email` |
 | `front_own_test` | `endpoints_own_address_matches_the_plan`, `declare_rows_own_address_matches_the_plan` (system 4, slot 1) |
-| `front_plan_test` | the strict plan builds, the measured bound 2,048,840 is pinned, `mcpserve_slots_bind_the_present_systems` (four binds; the plan builds with routes to systems 2 and 3) and `a_bound_slot_without_its_system_does_not_plan` (without the route for `call.request_2`, `call.request_3` or both, or `call.request_1`, the strict plan is refused), `step_bytes` is the power of two above it |
+| `front_plan_test` | the strict plan builds, the measured bound 3,182,856 is pinned and is `caller.known`'s, above `clock.tick`'s, `mcpserve_slots_bind_the_present_systems` (four binds; the plan builds with routes to systems 2 and 3) and `a_bound_slot_without_its_system_does_not_plan` (without the route for `call.request_2`, `call.request_3` or both, or `call.request_1`, the strict plan is refused), `step_bytes` is the power of two above it |
 | `front_declaring_test` | ruling BN2 end to end: on a new log a call is answered 503 with `Retry-After: 1` and opens no call until the rows are in; a restart on a full log is complete with no tick (`a_restart_on_a_full_log_is_complete_when_the_rows_are_back`); an upgrade whose 99 action rows changed is 503 again until they are accepted (a change of at most 8 rows is accepted inside the start's own cascade, so no request sees it); a refused row (an endpoint with `serve` 2, `MALFORMED`) keeps 503 past 30 ticks (no operator line: see `lib/mod/endpoints/catalog/README.md`) |
 | `front_serve_test` | a `tools/call` is answered with the stand-in's text and the call table is empty; a refusal routed back is answered once; a `notifications` list and a mark-done go through `mcpserve` to `notify_ask` and `alerts` and are answered |

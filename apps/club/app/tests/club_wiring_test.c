@@ -15,7 +15,7 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2333016, MONEY_BOUND = 3882496, OUTSIDE_BOUND = 697016, FRONT_BOUND = 2048840 };
+enum { VENUE_BOUND = 2333016, MONEY_BOUND = 3882496, OUTSIDE_BOUND = 697016, FRONT_BOUND = 3182856 };
 
 static club_bench bench;
 static evwire_report report;
@@ -147,7 +147,7 @@ static void t_the_budgets_are_the_phase_4_ones(ctest_t *test) {
     CHECK_EQ_U64(test, venue_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, money_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, outside_system.step_bytes, 1048576);
-    CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
+    CHECK_EQ_U64(test, front_system.step_bytes, 4194304);
     CHECK_EQ_U64(test, venue_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, money_system.inbox_inputs, 5);
     CHECK_EQ_U64(test, outside_system.inbox_inputs, 4);

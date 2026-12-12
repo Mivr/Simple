@@ -20,7 +20,7 @@
 #include "systems/front/shared/front_people/front_people.h"
 #include "systems/front/system/front_table.h"
 
-enum { FRONT_STEP_BYTES = 2097152, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
+enum { FRONT_STEP_BYTES = 4194304, FRONT_INBOX_BYTES = 131072, FRONT_INBOX_INPUTS = 4 };
 
 static mcpserve_state front_serve_state;
 static caller_state front_caller_state;

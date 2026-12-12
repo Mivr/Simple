@@ -20,7 +20,7 @@
 #include "systems/outside/system/outside_system.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { MARK_F = 15810864, MARK_S = 20013400, MARK_D = 56623104, MARK_P = 76636504 };
+enum { MARK_F = 17908016, MARK_S = 22110552, MARK_D = 67108864, MARK_P = 89219416 };
 
 static uint64_t slack(void) {
     return 2u * (uint64_t)club_host.block_bytes;

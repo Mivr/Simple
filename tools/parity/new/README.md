@@ -86,7 +86,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   after `ticks` or `crash` steps, or after an `at` line, are queued when their own step runs. A call step that a `crash` step
   directly follows (same case time) settles with `hostsim_settle_calm`: it ends when the host is calm, before the clock
   reaches a wake the call left, so the crash lands after the call's change is durable and before its push leaves (CU2;
-  in dense mode both settles are the quiescence). The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
+  in dense mode both settles are the quiescence). The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free. `PARITY_NEW_BLOB_STORE_BYTES` is 113,311,744 since P766: the club's push mark grew by 12,582,912 bytes to 89,219,416 with Front's 4 MiB step, and a store that cannot hold the push mark and the file room leaves the 8 MiB place, where every answer stored as a blob is refused for room (`the answer was too large`).
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
   process that ended would leave it.
 

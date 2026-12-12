@@ -55,8 +55,8 @@ T605f found), `cross-system-without-link` or `event-without-subscriber` for ever
 ## The plan
 
 `evplan_need`: 507 kinds, 973 references, 124 instances (`CLUB_PLAN_KINDS`, `_REFS`, `_INSTANCES`). The measured step bounds of the
-strict plan: Venue 2,333,016, Money 3,882,496, Outside 697,016, Front 2,048,840, each below its budget with a refusal and above half
-of it (Venue and Money 4,194,304, Outside 1,048,576, Front 2,097,152; rulings AU2, AY1).
+strict plan: Venue 2,333,016, Money 3,882,496, Outside 697,016, Front 3,182,856 (P766), each below its budget with a refusal and above half
+of it (Venue and Money 4,194,304, Outside 1,048,576, Front 4,194,304 since P766; rulings AU2, AY1, CV).
 
 ## The bindings and the template
 
@@ -78,15 +78,16 @@ bytes, the replay's; `the_template_memory_fits_a_replay`. Scratch is a union of 
 
 ## Marks (ruling AY1)
 
-Computed from the declared `step_bytes`, block 4,096, slack 8,192, by 4.8's formulas, and pinned in `club_host_test` (run, not
+Since P766 (Front's `step_bytes` 4,194,304) the computed marks are those below; before it they were 15,810,864,
+20,013,400, 56,623,104 and 76,636,504. Computed from the declared `step_bytes`, block 4,096, slack 8,192, by 4.8's formulas, and pinned in `club_host_test` (run, not
 derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outside at 2,097,152.
 
 | Mark | Computed | 4.8 | Phase 3 (Venue and Front, wave5 at 9e2dcbbb) |
 |---|---|---|---|
-| `F` | 15,810,864 | 24,199,472 | 10,576,176 |
-| `S` | 20,013,400 | 32,596,312 | 14,778,712 |
-| `D` | 56,623,104 | 62,914,560 | 31,457,280 |
-| `P` | 76,636,504 | 95,510,872 | 46,235,992 |
+| `F` | 17,908,016 | 24,199,472 | 10,576,176 |
+| `S` | 22,110,552 | 32,596,312 | 14,778,712 |
+| `D` | 67,108,864 | 62,914,560 | 31,457,280 |
+| `P` | 89,219,416 | 95,510,872 | 46,235,992 |
 
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts

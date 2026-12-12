@@ -114,7 +114,7 @@ static void t_outlets_include_http_refused(ctest_t *test) {
 static void t_budgets_are_those_of_7_3(ctest_t *test) {
     CHECK_EQ_U64(test, front_system.inbox_inputs, 4);
     CHECK_EQ_U64(test, front_system.inbox_bytes, 131072);
-    CHECK_EQ_U64(test, front_system.step_bytes, 2097152);
+    CHECK_EQ_U64(test, front_system.step_bytes, 4194304);
 }
 
 CTEST_SUITE("front_instances",
