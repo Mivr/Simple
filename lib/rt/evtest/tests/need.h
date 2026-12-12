@@ -38,7 +38,8 @@ enum {
     NEED_MODE_START_SILENT,
     NEED_MODE_START_FROM_ONE,
     NEED_MODE_FOLD_MAX,
-    NEED_MODE_FOLD_DROPS
+    NEED_MODE_FOLD_DROPS,
+    NEED_MODE_TICK_HOLDS
 };
 
 typedef struct need_state {

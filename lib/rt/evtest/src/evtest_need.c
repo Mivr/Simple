@@ -36,8 +36,10 @@ static evtest_need needed(const evtest *bench, const evtest_event *event) {
 }
 
 void evtest_need_begin(evtest_kit *kit, const evtest_event *event, evtest_need_before *before) {
+    evtest_need need = needed(&kit->bench, event);
     kit->bench.memory.fault = EVTEST_NEED_OK;
-    before->need_s = needed(&kit->bench, event).seconds;
+    before->need_s = need.seconds;
+    before->data_time = need.data_time;
     before->pending = evtest_need_pending(&kit->bench);
     before->hash = evtest_need_hash(&kit->bench);
 }
@@ -69,7 +71,8 @@ static evtest_need_fault pending_fault(const need_judge *judge, uint32_t pending
 }
 
 static evtest_need_fault idle_fault(const need_judge *judge, uint64_t hash) {
-    bool idle = judge->mode == MODE_TICK && judge->before.need_s == 1 && judge->scan.visible == 0;
+    bool idle = judge->mode == MODE_TICK && judge->before.need_s == 1 && !judge->before.data_time &&
+                judge->scan.visible == 0;
     return idle && hash == judge->before.hash ? EVTEST_NEED_TICK_IDLE : EVTEST_NEED_OK;
 }
 

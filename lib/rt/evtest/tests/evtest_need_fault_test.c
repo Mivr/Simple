@@ -91,6 +91,24 @@ static void t_a_tick_for_1_that_does_nothing_fails(ctest_t *test) {
     expect_fault(test, need_step_tick(&kit, 0, 1), EVTEST_NEED_TICK_IDLE);
 }
 
+static void t_a_tick_before_a_data_time_of_1_that_does_nothing_passes(ctest_t *test) {
+    need_set order = {.due_s = 1, .owed = 0, .data_time = 1, .refuse = 0};
+    CHECK(test, need_open(&kit));
+    CHECK_EQ_I64(test, need_step_set(&kit, &order, NEED_TIME), EVTEST_OK);
+    need_mode = NEED_MODE_TICK_HOLDS;
+    CHECK_EQ_I64(test, need_step_tick(&kit, 0, 1), EVTEST_OK);
+    CHECK_EQ_I64(test, evtest_kit_need_fault(&kit), EVTEST_NEED_OK);
+    CHECK_EQ_U64(test, need_state_of(&kit)->wake_s, 1);
+}
+
+static void t_a_tick_for_a_plain_1_that_changes_nothing_fails(ctest_t *test) {
+    need_set order = {.due_s = 1, .owed = 0, .data_time = 0, .refuse = 0};
+    CHECK(test, need_open(&kit));
+    CHECK_EQ_I64(test, need_step_set(&kit, &order, NEED_TIME), EVTEST_OK);
+    need_mode = NEED_MODE_TICK_HOLDS;
+    expect_fault(test, need_step_tick(&kit, 0, 1), EVTEST_NEED_TICK_IDLE);
+}
+
 static void t_a_tick_for_1_that_emits_passes(ctest_t *test) {
     CHECK(test, need_open(&kit));
     CHECK_EQ_I64(test, need_step_due(&kit, 0, 2), EVTEST_OK);
@@ -143,6 +161,9 @@ CTEST_SUITE("need_fault",
             {"a_tick_posting_without_a_need_fails", t_a_tick_posting_without_a_need_fails},
             {"a_tick_posting_two_wakes_fails", t_a_tick_posting_two_wakes_fails},
             {"a_tick_for_1_that_does_nothing_fails", t_a_tick_for_1_that_does_nothing_fails},
+            {"a_tick_before_a_data_time_of_1_that_does_nothing_passes",
+             t_a_tick_before_a_data_time_of_1_that_does_nothing_passes},
+            {"a_tick_for_a_plain_1_that_changes_nothing_fails", t_a_tick_for_a_plain_1_that_changes_nothing_fails},
             {"a_tick_for_1_that_emits_passes", t_a_tick_for_1_that_emits_passes},
             {"a_start_posting_nothing_for_its_need_fails", t_a_start_posting_nothing_for_its_need_fails},
             {"a_start_wake_counted_from_a_second_fails", t_a_start_wake_counted_from_a_second_fails},

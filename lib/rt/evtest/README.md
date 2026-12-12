@@ -191,7 +191,7 @@ After every `evtest_kit_step` and `evtest_kit_start` (not after `evtest_kit_deli
 | non-tick, not start (M9) | one wake of 1 (of `need` when `data_time`, from 0) exactly when need exists and `wake_s` before the step was 0 or above it; else none | `WAKE_UNWANTED`, `WAKE_MISSING`, `WAKE_TWICE`, `WAKE_AFTER`, `WAKE_FROM` |
 | tick | exactly one wake of `need` with `from_s` = the tick's `at_s` when need exists, else none | the same |
 | start (M7) | as a tick with `from_s` 0 | the same |
-| tick that answers a need of 1 (BL9) | it emits a record other than `clock.wake` or changes the state (`wake_s` excluded) | `TICK_IDLE` |
+| tick that answers a need of 1 that is not a data time (BL9) | it emits a record other than `clock.wake` or changes the state (`wake_s` excluded) | `TICK_IDLE` |
 
 The excuse of a refusal (BL3 as narrowed by BL11) lasts while the module's state stays equal to what the refusal left;
 the first change, an accepted tick step or a start ends it for good. `evtest_output_count`, `evtest_output`,

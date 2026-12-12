@@ -56,6 +56,11 @@ static void fold_tick(void *state, const ev_head *head, const unsigned char *pay
     clock_tick tick;
     (void)head;
     memcpy(&tick, payload, sizeof tick);
+    if (need_mode == NEED_MODE_TICK_HOLDS) {
+        need_state *current = state;
+        current->wake_s = 0;
+        return;
+    }
     if (need_mode != NEED_MODE_TICK_FROZEN) need_apply_tick(state, tick.missed);
 }
 
@@ -145,7 +150,7 @@ static void on_tick(const ev_view *view, const ev_head *head, const unsigned cha
     clock_tick tick;
     evtest_need need;
     memcpy(&tick, payload, sizeof tick);
-    need_apply_tick(&after, tick.missed);
+    if (need_mode != NEED_MODE_TICK_HOLDS) need_apply_tick(&after, tick.missed);
     if (works) after.owed--;
     need = need_of(&after, head->time_us != INT64_MIN);
     if (need_mode == NEED_MODE_TICK_WAKE_FIRST) post_tick(out, &need, tick.at_s);
