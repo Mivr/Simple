@@ -36,6 +36,11 @@ Two more classes (ruling CU6):
   offset is taken. An explained block writes `# poll <case> <call> offset <microseconds> us` lines and one entry per
   line; a line one side lacks becomes a `poll-edge` entry (casecmp, CU7). A moved call that is not a read stays on
   standard error as `poll, a moved call that is not a read`. A block that does not fit is judged line by line as above.
+- **Unanswered repeat** (CU9, CU10). When an exchange block of a case fits no class above and the case has no other
+  leftover, the first new-side status-0 exchange of a D1 series (`query.select.*`) that differs is written as one
+  `unanswered-repeat <line>` entry for the whole case; casecmp checks the neighbour and the rest. A step line whose only
+  differences beyond the known classes are the website's `last successful pull` and `last failure` times is held to the
+  end of the case and written as a plain entry only when the case takes an unanswered repeat, else it is a leftover.
 - **Restart cut** (CU7). A block whose new side has exactly one status-0 exchange (and no status-0 on the old side), in
   a case whose settles line names a restart (`restart:<second>`) and that has no leftover outside its exchange lines, is
   judged again without that exchange; it is explained when the rest fits the poll phase and the cut call is retried
@@ -49,7 +54,8 @@ Two more classes (ruling CU6):
 | `src/settle_time.c` | digit runs, formatted times, the offset of two lines |
 | `src/settle_poll.c` | the poll-phase judge of one block |
 | `src/settle_cut.c` | the restart-cut finder: one status-0 exchange and its retry |
+| `src/settle_repeat.c` | the unanswered-repeat finder and the website-time mask |
 | `src/settle_write.c` | the entry, leftover and offset writers |
 | `src/settle_program.c` | the settles line, the walk over a test log, the entry and leftover writers |
 | `src/settle_main.c` | `parity_settle` |
-| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll, two calls of one service), restart cuts (retried alike, not retried, retried otherwise, another leftover in the case, no restart) |
+| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll, two calls of one service), restart cuts (retried alike, not retried, retried otherwise, another leftover in the case, no restart), unanswered repeats (one entry and its website step; a website step without a repeat stays a leftover) |

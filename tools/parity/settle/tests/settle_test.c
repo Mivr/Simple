@@ -288,6 +288,44 @@ static void t_a_restart_cut_in_a_case_with_another_leftover_is_not(ctest_t *test
     CHECK(test, strstr(core_buf_cstr(&leftovers), "case cut dump exchange: unexplained\n") != NULL);
 }
 
+static const char repeat_log[] =
+    "settles d1-a 1767225620:1767225620\n"
+    "step 6: differs\n"
+    "old: 6 0 website: last successful pull 2026-01-01 02:01; last failure 2026-01-01 02:00: no.\\nviva: idle.\n"
+    "new: 6 0 website: last successful pull 2026-01-01 02:00; last failure 2026-01-01 02:01: no.\\nviva: idle.\n"
+    "dump line 35 (exchange): differs\n"
+    "old: exchange d1 check 200 POST /q {c}\n"
+    "new: exchange d1 query.select.changed 0 POST /q {k}\n"
+    "dump line 36 (exchange): differs\n"
+    "old: exchange d1 query.select.changed 200 POST /q {k}\n"
+    "new: exchange d1 check 200 POST /q {c}\n"
+    "dump line 37: differs\nold none\nnew: exchange d1 query.select.changed 200 POST /q {k}\n";
+
+static void t_an_unanswered_repeat_is_one_entry_and_its_website_step(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    CHECK_EQ_I64(test, run_log(repeat_log, &entries, &leftovers), SETTLE_EXIT_EXPLAINED);
+    static const char wanted[] = "case d1-a dump exchange unanswered-repeat 35\nold none\nnew exchange d1 query.select.changed 0 POST /q {k}\n";
+    CHECK(test, strstr(core_buf_cstr(&entries), wanted) != NULL);
+    CHECK(test, strstr(core_buf_cstr(&entries), "# unanswered-repeat d1-a step 6:") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&entries), "case d1-a step 6\n") != NULL);
+    CHECK(test, strstr(core_buf_cstr(&entries), "dump line 36") == NULL);
+}
+
+static void t_a_website_step_without_a_repeat_stays_a_leftover(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    const char *dump = strstr(repeat_log, "dump line 35");
+    static char log[sizeof repeat_log];
+    CHECK(test, dump != NULL);
+    if (dump == NULL) return;
+    memcpy(log, repeat_log, (size_t)(dump - repeat_log));
+    log[dump - repeat_log] = 0;
+    CHECK_EQ_I64(test, run_log(log, &entries, &leftovers), SETTLE_EXIT_LEFTOVERS);
+    CHECK(test, strstr(core_buf_cstr(&leftovers), "case d1-a step 6: unexplained") != NULL);
+    CHECK_EQ_U64(test, core_buf_len(&entries), 0);
+}
+
 CTEST_SUITE("settle", {"a_stamp_moved_to_the_settle_end_is_explained", t_a_stamp_moved_to_the_settle_end_is_explained},
             {"a_stamp_that_follows_a_moved_one_is_explained", t_a_stamp_that_follows_a_moved_one_is_explained},
             {"a_stamp_moved_by_another_amount_is_not_explained", t_a_stamp_moved_by_another_amount_is_not_explained},
@@ -305,4 +343,6 @@ CTEST_SUITE("settle", {"a_stamp_moved_to_the_settle_end_is_explained", t_a_stamp
             {"a_restart_cut_retried_alike_is_explained", t_a_restart_cut_retried_alike_is_explained},
             {"a_restart_cut_not_retried_or_retried_otherwise_is_not", t_a_restart_cut_not_retried_or_retried_otherwise_is_not},
             {"a_restart_cut_in_a_case_with_another_leftover_is_not", t_a_restart_cut_in_a_case_with_another_leftover_is_not},
-            {"a_restart_cut_in_a_case_without_a_restart_is_not", t_a_restart_cut_in_a_case_without_a_restart_is_not})
+            {"a_restart_cut_in_a_case_without_a_restart_is_not", t_a_restart_cut_in_a_case_without_a_restart_is_not},
+            {"an_unanswered_repeat_is_one_entry_and_its_website_step", t_an_unanswered_repeat_is_one_entry_and_its_website_step},
+            {"a_website_step_without_a_repeat_stays_a_leftover", t_a_website_step_without_a_repeat_stays_a_leftover})

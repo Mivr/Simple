@@ -13,7 +13,7 @@ typedef enum { CASECMP_PASS = 0, CASECMP_FAIL = 1, CASECMP_E_ARG = 2 } casecmp_v
 
 typedef enum { CASECMP_AT_STEP = 1, CASECMP_AT_DUMP = 2 } casecmp_place;
 
-typedef enum { CASECMP_PLAIN = 0, CASECMP_POLL_EDGE = 1, CASECMP_RESTART_CUT = 2, CASECMP_LEAD = 3 } casecmp_class;
+typedef enum { CASECMP_PLAIN = 0, CASECMP_POLL_EDGE = 1, CASECMP_RESTART_CUT = 2, CASECMP_LEAD = 3, CASECMP_UNANSWERED_REPEAT = 4 } casecmp_class;
 
 enum { CASECMP_LEAD_MOST = 5 };
 

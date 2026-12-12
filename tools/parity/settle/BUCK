@@ -6,6 +6,7 @@ c_library(
         "src/settle_cut.c",
         "src/settle_explain.c",
         "src/settle_poll.c",
+        "src/settle_repeat.c",
         "src/settle_program.c",
         "src/settle_time.c",
         "src/settle_write.c",

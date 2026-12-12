@@ -23,23 +23,38 @@ typedef struct accepted_file {
     size_t length;
 } accepted_file;
 
-static uint32_t leads_in(core_str_t text) {
+typedef struct lead_cases {
+    uint32_t count;
+    core_str_t case_id[64];
+} lead_cases;
+
+static void note_case(lead_cases *cases, core_str_t line) {
+    core_str_t case_id;
+    core_str_t tail;
+    core_str_t rest = {line.ptr + 5, line.len - 5};
+    if (!core_str_split_once(rest, core_str_from_cstr(" "), &case_id, &tail)) return;
+    for (uint32_t index = 0; index < cases->count; index++) {
+        if (core_str_eq(cases->case_id[index], case_id)) return;
+    }
+    if (cases->count < 64u) cases->case_id[cases->count] = case_id;
+    cases->count++;
+}
+
+static void leads_in(core_str_t text, lead_cases *cases) {
     core_str_t line;
     core_str_t rest = text;
-    uint32_t count = 0;
     while (rest.len > 0) {
         if (!core_str_split_once(rest, core_str_from_cstr("\n"), &line, &rest)) {
             line = rest;
             rest.len = 0;
         }
         if (core_str_starts_with(line, core_str_from_cstr("case ")) && core_str_find(line, core_str_from_cstr(" lead CU")) != CORE_NPOS) {
-            count++;
+            note_case(cases, line);
         }
     }
-    return count;
 }
 
-static void t_the_trial_holds_at_most_five_lead_entries(ctest_t *test) {
+static void t_lead_entries_in_the_trial_name_at_most_five_cases(ctest_t *test) {
     const accepted_file files[] = {
         {parity_accepted_bank, parity_accepted_bank_len},
         {parity_accepted_books, parity_accepted_books_len},
@@ -57,16 +72,22 @@ static void t_the_trial_holds_at_most_five_lead_entries(ctest_t *test) {
         {parity_accepted_sync, parity_accepted_sync_len},
         {parity_accepted_viva, parity_accepted_viva_len},
     };
-    uint32_t total = 0;
+    static lead_cases cases;
+    cases.count = 0;
     for (size_t index = 0; index < sizeof files / sizeof files[0]; index++) {
-        total += leads_in((core_str_t){(const char *)files[index].bytes, files[index].length});
+        leads_in((core_str_t){(const char *)files[index].bytes, files[index].length}, &cases);
     }
-    CHECK(test, total <= 5u);
+    CHECK(test, cases.count <= 5u);
 }
 
-static void t_a_lead_line_is_counted_once(ctest_t *test) {
-    CHECK_EQ_U64(test, leads_in(core_str_from_cstr("case a dump x lead CU8 cause\nold x 1\nnew x 2\n# lead CU8\ncase b dump x\n")), 1);
+static void t_lead_entries_are_counted_by_case(ctest_t *test) {
+    static lead_cases cases;
+    cases.count = 0;
+    leads_in(core_str_from_cstr("case a step 2 lead CU10 cause\nold 2\nnew 3\ncase a step 4 lead CU10 cause\n# lead CU8\ncase b dump x\n"), &cases);
+    CHECK_EQ_U64(test, cases.count, 1);
+    leads_in(core_str_from_cstr("case c dump x lead CU8 cause\n"), &cases);
+    CHECK_EQ_U64(test, cases.count, 2);
 }
 
-CTEST_SUITE("accepted", {"the_trial_holds_at_most_five_lead_entries", t_the_trial_holds_at_most_five_lead_entries},
-            {"a_lead_line_is_counted_once", t_a_lead_line_is_counted_once})
+CTEST_SUITE("accepted", {"lead_entries_in_the_trial_name_at_most_five_cases", t_lead_entries_in_the_trial_name_at_most_five_cases},
+            {"lead_entries_are_counted_by_case", t_lead_entries_are_counted_by_case})

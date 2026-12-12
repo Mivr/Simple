@@ -51,20 +51,51 @@ static bool reference_valid(core_str_t reference) {
     return core_parse_u64((core_str_t){reference.ptr + mark.len, reference.len - mark.len}, &number) && number > 0;
 }
 
+static bool lead_case_seen(const accepted_reader *reader, const casecmp_entry *entry) {
+    const casecmp_accepted *accepted = reader->accepted;
+    for (uint32_t index = 0; index < accepted->count; index++) {
+        const casecmp_entry *other = &accepted->entry[index];
+        if (other->kind == CASECMP_LEAD && core_str_eq(other->case_id, entry->case_id)) return true;
+    }
+    return false;
+}
+
 static bool read_lead(accepted_reader *reader, casecmp_entry *entry, core_str_t rest) {
     if (!next_word(&rest, &entry->reference) || !reference_valid(entry->reference) || rest.len == 0) {
         return refuse(reader, lead_text);
     }
-    reader->leads++;
-    if (reader->leads > CASECMP_LEAD_MOST) return refuse(reader, "there are more than 5 lead entries");
     entry->kind = CASECMP_LEAD;
+    if (!lead_case_seen(reader, entry)) reader->leads++;
+    if (reader->leads > CASECMP_LEAD_MOST) return refuse(reader, "lead entries name more than 5 cases");
     entry->cause = rest;
+    return true;
+}
+
+static const char repeat_text[] = "an unanswered-repeat entry reads unanswered-repeat <new dump line>, one per case";
+
+static bool repeat_taken(const accepted_reader *reader, const casecmp_entry *entry) {
+    const casecmp_accepted *accepted = reader->accepted;
+    for (uint32_t index = 0; index < accepted->count; index++) {
+        const casecmp_entry *other = &accepted->entry[index];
+        if (other->kind == CASECMP_UNANSWERED_REPEAT && core_str_eq(other->case_id, entry->case_id)) return true;
+    }
+    return false;
+}
+
+static bool read_repeat(accepted_reader *reader, casecmp_entry *entry, core_str_t rest) {
+    uint64_t line;
+    if (!core_parse_u64(rest, &line) || line < 1u || line > UINT32_MAX || repeat_taken(reader, entry)) return refuse(reader, repeat_text);
+    if (!core_str_eq(entry->selector, core_str_from_cstr("exchange"))) return refuse(reader, repeat_text);
+    entry->kind = CASECMP_UNANSWERED_REPEAT;
+    entry->step = line & UINT32_MAX;
     return true;
 }
 
 static bool read_class(accepted_reader *reader, casecmp_entry *entry, core_str_t named) {
     core_str_t mark = core_str_from_cstr("lead ");
+    core_str_t repeat = core_str_from_cstr("unanswered-repeat ");
     if (core_str_starts_with(named, mark)) return read_lead(reader, entry, (core_str_t){named.ptr + mark.len, named.len - mark.len});
+    if (core_str_starts_with(named, repeat)) return read_repeat(reader, entry, (core_str_t){named.ptr + repeat.len, named.len - repeat.len});
     if (core_str_eq(named, core_str_from_cstr("poll-edge"))) {
         entry->kind = CASECMP_POLL_EDGE;
     } else if (core_str_eq(named, core_str_from_cstr("restart-cut"))) {
@@ -88,8 +119,23 @@ static bool read_selector(accepted_reader *reader, casecmp_entry *entry, core_st
     return selector_valid(entry->selector) ? true : refuse(reader, "the selector is empty or holds a space or a control byte");
 }
 
-static bool read_place(accepted_reader *reader, casecmp_entry *entry, core_str_t place, core_str_t rest) {
+static bool read_step(accepted_reader *reader, casecmp_entry *entry, core_str_t rest) {
     uint64_t step;
+    core_str_t number = rest;
+    core_str_t tail = {NULL, 0};
+    core_str_t mark = core_str_from_cstr("lead ");
+    bool classed = core_str_split_once(rest, core_str_from_cstr(" "), &number, &tail);
+    if (!core_parse_u64(number, &step) || step < 1u || step > CASE_STEPS) {
+        return refuse(reader, "the step is not 1 to 4096");
+    }
+    entry->place = CASECMP_AT_STEP;
+    entry->step = (uint32_t)step;
+    if (!classed) return true;
+    if (!core_str_starts_with(tail, mark)) return refuse(reader, lead_text);
+    return read_lead(reader, entry, (core_str_t){tail.ptr + mark.len, tail.len - mark.len});
+}
+
+static bool read_place(accepted_reader *reader, casecmp_entry *entry, core_str_t place, core_str_t rest) {
     if (core_str_eq(place, core_str_from_cstr("dump"))) {
         entry->place = CASECMP_AT_DUMP;
         return read_selector(reader, entry, rest);
@@ -97,12 +143,7 @@ static bool read_place(accepted_reader *reader, casecmp_entry *entry, core_str_t
     if (!core_str_eq(place, core_str_from_cstr("step"))) {
         return refuse(reader, head_text);
     }
-    if (!core_parse_u64(rest, &step) || step < 1u || step > CASE_STEPS) {
-        return refuse(reader, "the step is not 1 to 4096");
-    }
-    entry->place = CASECMP_AT_STEP;
-    entry->step = (uint32_t)step;
-    return true;
+    return read_step(reader, entry, rest);
 }
 
 static bool open_entry(accepted_reader *reader, casecmp_entry **out) {
@@ -196,12 +237,14 @@ static bool exchange_side(const casecmp_entry *entry, core_str_t side) {
     return lacks(entry, side) || word_equal(side, 0, "exchange");
 }
 
-static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+static bool repeat_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    if (core_str_eq(entry->old_line, core_str_from_cstr("none")) && casecmp_repeat_line(entry->new_line)) return true;
+    return refuse(reader, "an unanswered-repeat entry names old none and a new exchange of status 0");
+}
+
+static bool classed_allowed(accepted_reader *reader, const casecmp_entry *entry) {
     bool old_lacks = lacks(entry, entry->old_line);
     bool new_lacks = lacks(entry, entry->new_line);
-    if (!classed_exchange(entry)) {
-        return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
-    }
     if ((old_lacks && new_lacks) || !exchange_side(entry, entry->old_line) || !exchange_side(entry, entry->new_line)) {
         return refuse(reader, lacks_text);
     }
@@ -209,6 +252,12 @@ static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
         return refuse(reader, "a poll-edge entry names a line one side lacks");
     }
     return true;
+}
+
+static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    if (entry->kind == CASECMP_UNANSWERED_REPEAT) return repeat_allowed(reader, entry);
+    if (!classed_exchange(entry)) return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
+    return classed_allowed(reader, entry);
 }
 
 static bool read_line(accepted_reader *reader, core_str_t line) {

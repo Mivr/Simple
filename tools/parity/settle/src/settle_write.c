@@ -73,3 +73,17 @@ void settle_write_offsets(core_buf_t *out, core_str_t case_id, const settle_poll
         core_buf_put_str(out, core_str_from_cstr(" us\n"));
     }
 }
+
+void settle_write_repeat(core_buf_t *out, core_str_t case_id, const settle_pair *pair, core_str_t step) {
+    core_buf_put_str(out, core_str_from_cstr("# unanswered-repeat "));
+    core_buf_put_str(out, case_id);
+    if (step.len > 0) {
+        core_buf_put_str(out, core_str_from_cstr(" step "));
+        core_buf_put_str(out, step);
+        core_buf_put_str(out, core_str_from_cstr(": only the website's last successful pull and last failure differ beyond the known classes\n"));
+        return;
+    }
+    core_buf_put_str(out, core_str_from_cstr(" new dump line "));
+    core_buf_put_u64(out, pair->line);
+    core_buf_put_str(out, core_str_from_cstr(": one unanswered poll on the new side, the same request as its neighbour\n"));
+}

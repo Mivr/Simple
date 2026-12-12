@@ -794,6 +794,23 @@ Still failing, kept failing with the reason named:
      successful pull`, `website: last failure` in `sync.status` and `get_sync_status`), moved to that poll's second.
 4. The two lead entries stay; pacing explains their 3 s, but they turn back into matches only if the pacing changes.
 
+## CU10: pacing accepted for the cutover, P770, unanswered-repeat applied (sb1)
+
+1. Pacing is accepted for the cutover. login_retries is the third lead entry (CU10, four step lines of one case); the
+   lead cap counts cases, as the ruling counts them: three of five used (receipt_in_the_drift, sync now_all,
+   login_retries). casecmp reads `lead` on step entries too.
+2. P770 (`plan/wave5/p770-outside-calls-back-to-back.md`), post-cutover after P766 to P769: the queue sends a want in
+   its own step when free, the sync modules start the next call from their done handler, a per-service minimum
+   interval (default 1 s) set by events. Acceptance check: the three lead entries turn back into plain matches.
+3. unanswered-repeat applied to d1_new: 7 of 10 cases pass (the six push cases and website_change). Left:
+   - pull_cold and website_missing: the extra poll is the first warm poll after the cold pull (cursor the change less
+     the overlap); its neighbour is the cold pull's poll (empty cursor), a different request, so casecmp refuses it.
+     pull_cold's step 6 also differs in the pos, access and viva times (01:59 against 02:00, the boot at T-60 written
+     as a minute), which the boot-lead class does not read in formatted text.
+   - want_restart: removing one line does not make the rest match (the 429 lands after the restart and the restart's
+     pull is cut short), so no entry.
+4. P769 stays post-cutover; not a regression.
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken

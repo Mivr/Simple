@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "ctest/ctest.h"
@@ -183,6 +184,10 @@ static void t_a_restart_cut_entry_may_pair_moved_writes(ctest_t *test) {
 static const char lead_entry[] = "case c1 dump people lead CU8 the outcall sends each call at its next tick\nold people 2 Bob\nnew people 2 Bobby\n";
 
 static void t_a_lead_entry_names_a_ruling_and_a_cause(ctest_t *test) {
+    CHECK_EQ_I64(test, compare_with("case c1 step 2 lead CU10 two-tick outcall pacing\nold 2 1 Refused: no.\nnew 2 1 Refused: nope.\n",
+                                    (casekit_sides){transcript, changed_transcript, dump, dump}),
+                 CASECMP_PASS);
+    CHECK_EQ_I64(test, casekit_accept("case c1 step 2 later\nold 2 1 Refused: no.\nnew 2 1 Refused: nope.\n"), CASE_E_INVALID);
     CHECK_EQ_I64(test, compare_with(lead_entry, (casekit_sides){transcript, transcript, dump, changed_dump}), CASECMP_PASS);
     CHECK_EQ_U64(test, casekit_counts().accepted, 1);
     CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
@@ -194,19 +199,66 @@ static void t_a_lead_entry_names_a_ruling_and_a_cause(ctest_t *test) {
                  CASECMP_FAIL);
 }
 
-static void t_more_than_five_lead_entries_are_refused(ctest_t *test) {
-    static char text[1024];
+static void t_lead_entries_may_name_at_most_five_cases(ctest_t *test) {
+    static char text[2048];
     text[0] = 0;
     for (int count = 0; count < 6; count++) strcat(text, lead_entry);
-    CHECK_EQ_I64(test, casekit_accept(text), CASE_E_INVALID);
-    CHECK_EQ_STR(test, casekit_why(), "accepted line 16: there are more than 5 lead entries");
-    text[strlen(lead_entry) * 5] = 0;
     CHECK_EQ_I64(test, casekit_accept(text), CASE_OK);
+    text[0] = 0;
+    for (int count = 1; count <= 6; count++) {
+        char head[128];
+        CHECK(test, snprintf(head, sizeof head, "case c%d dump people lead CU8 cause\nold people 2 Bob\nnew people 2 Bobby\n", count) > 0);
+        strcat(text, head);
+    }
+    CHECK_EQ_I64(test, casekit_accept(text), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(), "accepted line 16: lead entries name more than 5 cases");
+}
+
+static const char repeat_old[] = "people 1 Ann\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
+static const char repeat_new[] = "people 1 Ann\nexchange d1 q 0 POST /p {a}\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
+static const char repeat_entry[] = "case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {a}\n";
+
+static void t_an_unanswered_repeat_skips_one_new_line(ctest_t *test) {
+    casekit_sides sides = {transcript, transcript, repeat_old, repeat_new};
+    CHECK_EQ_I64(test, compare_with("", sides), CASECMP_FAIL);
+    CHECK_EQ_I64(test, compare_with(repeat_entry, sides), CASECMP_PASS);
+    CHECK_EQ_U64(test, casekit_counts().accepted, 1);
+    CHECK_EQ_I64(test, compare_with("case c1 dump exchange unanswered-repeat 4\nold none\nnew exchange d1 q 0 POST /p {a}\n", sides),
+                 CASECMP_FAIL);
+    CHECK_EQ_I64(test, compare_with(repeat_entry, (casekit_sides){transcript, transcript, repeat_new, repeat_new}), CASECMP_FAIL);
+}
+
+static void t_an_unanswered_repeat_needs_its_neighbour_and_matches_strictly(ctest_t *test) {
+    static const char other_new[] = "people 1 Ann\nexchange d1 q 0 POST /p {b}\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
+    static const char other_entry[] = "case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {b}\n";
+    static const char changed_new[] = "people 1 Bo\nexchange d1 q 0 POST /p {a}\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
+    static const char with_people[] = "case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {a}\n"
+                                      "case c1 dump people\nold people 1 Ann\nnew people 1 Bo\n";
+    CHECK_EQ_I64(test, compare_with(other_entry, (casekit_sides){transcript, transcript, repeat_old, other_new}), CASECMP_FAIL);
+    CHECK_EQ_I64(test, compare_with(with_people, (casekit_sides){transcript, transcript, repeat_old, changed_new}), CASECMP_FAIL);
+    CHECK_EQ_I64(test, compare_with("case c1 dump people\nold people 1 Ann\nnew people 1 Bo\n",
+                                    (casekit_sides){transcript, transcript, "people 1 Ann\n", "people 1 Bo\n"}),
+                 CASECMP_PASS);
+}
+
+static void t_an_unanswered_repeat_is_read_only_as_written(ctest_t *test) {
+    CHECK_EQ_I64(test, casekit_accept(repeat_entry), CASE_OK);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange unanswered-repeat 2\nold exchange d1 q 0 POST /p {a}\nnew exchange d1 q 0 POST /p {a}\n"),
+                 CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 200 POST /p {a}\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange unanswered-repeat 0\nold none\nnew exchange d1 q 0 POST /p {a}\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {a}\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {a}\n"
+                                      "case c1 dump exchange unanswered-repeat 3\nold none\nnew exchange d1 q 0 POST /p {a}\n"),
+                 CASE_E_INVALID);
 }
 
 CTEST_SUITE("casecmp",
+            {"an_unanswered_repeat_skips_one_new_line", t_an_unanswered_repeat_skips_one_new_line},
+            {"an_unanswered_repeat_needs_its_neighbour_and_matches_strictly", t_an_unanswered_repeat_needs_its_neighbour_and_matches_strictly},
+            {"an_unanswered_repeat_is_read_only_as_written", t_an_unanswered_repeat_is_read_only_as_written},
             {"a_lead_entry_names_a_ruling_and_a_cause", t_a_lead_entry_names_a_ruling_and_a_cause},
-            {"more_than_five_lead_entries_are_refused", t_more_than_five_lead_entries_are_refused},
+            {"lead_entries_may_name_at_most_five_cases", t_lead_entries_may_name_at_most_five_cases},
             {"a_line_one_side_lacks_is_accepted_only_by_a_classed_entry", t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry},
             {"a_class_is_read_only_where_it_fits", t_a_class_is_read_only_where_it_fits},
             {"a_restart_cut_entry_may_pair_moved_writes", t_a_restart_cut_entry_may_pair_moved_writes},

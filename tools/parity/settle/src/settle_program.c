@@ -245,14 +245,66 @@ static uint32_t block_length(const settle_poll *poll, uint32_t first) {
     return count;
 }
 
-static void flush(program_state *state) {
+static bool blocks_fit(program_state *state) {
     settle_poll *poll = &state->table->poll;
     uint32_t first = 0;
     while (first < poll->pairs) {
         uint32_t count = block_length(poll, first);
+        uint32_t cut = 0;
+        poll->skip_pair = UINT32_MAX;
+        if (!settle_poll_judge(poll, first, count) && !cut_fits(state, first, count, &cut)) return false;
+        first += count;
+    }
+    return true;
+}
+
+static core_str_t repeat_head(program_state *state, uint64_t line) {
+    char room[SETTLE_KIND_BYTES];
+    core_buf_t kind;
+    place where = exchange_place();
+    if (!core_buf_init(&kind, room, sizeof room)) return (core_str_t){NULL, 0};
+    core_buf_put_str(&kind, core_str_from_cstr("unanswered-repeat "));
+    core_buf_put_u64(&kind, line);
+    return head_of(state, &where, core_buf_cstr(&kind));
+}
+
+static void write_held(program_state *state, bool taken) {
+    settle_table *table = state->table;
+    for (uint32_t index = 0; index < table->helds; index++) {
+        place where = {false, 0, table->held_number[index], {NULL, 0}};
+        if (!taken) {
+            state->case_left++;
+            leave(state, head_of(state, &where, NULL), "unexplained", &table->held[index]);
+            continue;
+        }
+        settle_write_repeat(state->entries, table->case_id, &table->held[index], table->held_number[index]);
+        settle_write_entry(state->entries, head_of(state, &where, NULL), &table->held[index]);
+    }
+    table->helds = 0;
+}
+
+static bool write_repeat(program_state *state) {
+    settle_poll *poll = &state->table->poll;
+    settle_pair pair;
+    uint32_t index = 0;
+    if (poll->pairs == 0 || state->case_left != 0 || blocks_fit(state) || !settle_repeat_find(poll, &index)) return false;
+    pair = poll->pair[index];
+    pair.has_old = false;
+    settle_write_repeat(state->entries, state->table->case_id, &pair, (core_str_t){NULL, 0});
+    settle_write_entry(state->entries, repeat_head(state, pair.line), &pair);
+    return true;
+}
+
+static void flush(program_state *state) {
+    settle_poll *poll = &state->table->poll;
+    uint32_t first = 0;
+    bool taken = write_repeat(state);
+    while (!taken && first < poll->pairs) {
+        uint32_t count = block_length(poll, first);
         write_block(state, first, count);
         first += count;
     }
+    write_held(state, taken);
     poll->pairs = 0;
 }
 
@@ -278,12 +330,32 @@ static bool explained(const settle_table *table, settle_pair *pair) {
     return settle_explain(table, pair->old_text, pair->new_text, &pair->why);
 }
 
+static bool website_only(settle_table *table, const settle_pair *pair) {
+    core_str_t old_masked;
+    core_str_t new_masked;
+    settle_why why;
+    if (!pair->has_old || !pair->has_new) return false;
+    if (!settle_website_masked(pair->old_text, table->mask_old, sizeof table->mask_old, &old_masked)) return false;
+    if (!settle_website_masked(pair->new_text, table->mask_new, sizeof table->mask_new, &new_masked)) return false;
+    return core_str_eq(old_masked, new_masked) || settle_explain(table, old_masked, new_masked, &why);
+}
+
+static bool hold_step(program_state *state, const place *where, const settle_pair *pair) {
+    settle_table *table = state->table;
+    if (where->dump || pair->explained || table->helds >= SETTLE_HELD || !website_only(table, pair)) return false;
+    table->held[table->helds] = *pair;
+    table->held_number[table->helds] = where->number;
+    table->helds++;
+    return true;
+}
+
 static void judge_pair(program_state *state, place *where) {
     settle_pair pair = {.line = where->line};
     bool known = state->table->case_id.len > 0;
     bool formed = read_sides(state, where, &pair);
     pair.explained = formed && explained(state->table, &pair);
     if (formed && known && hold_pair(state, where, &pair)) return;
+    if (formed && known && hold_step(state, where, &pair)) return;
     state->case_left += pair.explained ? 0u : 1u;
     write_single(state, head_of(state, where, NULL), &pair);
 }
@@ -307,6 +379,7 @@ settle_exit settle_program(core_str_t log, settle_table *table, core_buf_t *entr
     table->boots = 0;
     table->restarts = 0;
     table->poll.pairs = 0;
+    table->helds = 0;
     table->case_id = (core_str_t){NULL, 0};
     while (state.walk.index < log.len) walk_line(&state, next_line(&state.walk));
     flush(&state);

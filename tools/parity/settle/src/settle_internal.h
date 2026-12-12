@@ -23,5 +23,8 @@ void settle_write_entry(core_buf_t *out, core_str_t head, const settle_pair *pai
 void settle_write_leftover(core_buf_t *out, core_str_t head, core_str_t reason, const settle_pair *pair);
 void settle_write_cut(core_buf_t *out, core_str_t case_id, const settle_pair *cut);
 void settle_write_offsets(core_buf_t *out, core_str_t case_id, const settle_poll *poll);
+void settle_write_repeat(core_buf_t *out, core_str_t case_id, const settle_pair *pair, core_str_t step);
+bool settle_repeat_find(const settle_poll *poll, uint32_t *index);
+bool settle_website_masked(core_str_t text, char *room, size_t size, core_str_t *out);
 
 #endif

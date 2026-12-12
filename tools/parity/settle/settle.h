@@ -14,6 +14,9 @@ enum {
     SETTLE_PAIRS = 4096,
     SETTLE_SERIES = 64,
     SETTLE_HEAD_BYTES = 256,
+    SETTLE_HELD = 16,
+    SETTLE_KIND_BYTES = 48,
+    SETTLE_MASK_BYTES = 16384,
     SETTLE_LOG_BYTES = 67108864,
     SETTLE_OUT_BYTES = 33554432
 };
@@ -84,6 +87,11 @@ typedef struct settle_table {
     settle_boot boot[SETTLE_BOOTS];
     uint64_t restart[SETTLE_RESTARTS];
     settle_poll poll;
+    uint32_t helds;
+    settle_pair held[SETTLE_HELD];
+    core_str_t held_number[SETTLE_HELD];
+    char mask_old[SETTLE_MASK_BYTES];
+    char mask_new[SETTLE_MASK_BYTES];
     char head_room[SETTLE_HEAD_BYTES];
 } settle_table;
 

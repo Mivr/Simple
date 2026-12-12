@@ -12,6 +12,7 @@ c_library(
         "src/case_words.c",
         "src/casecmp_compare.c",
         "src/casecmp_read.c",
+        "src/casecmp_repeat.c",
     ],
     headers = [
         "case.h",

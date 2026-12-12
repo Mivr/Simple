@@ -18,6 +18,8 @@ typedef struct comparison {
     casecmp_accepted *accepted;
     casecmp_counts *counts;
     core_buf_t *report;
+    uint32_t skip_line;
+    bool strict_dump;
 } comparison;
 
 typedef struct line_pair {
@@ -103,6 +105,7 @@ static bool selector_matches(const casecmp_entry *entry, side_line side) {
 }
 
 static bool entry_matches(const comparison *state, const casecmp_entry *entry, const line_pair *pair) {
+    if (entry->kind == CASECMP_UNANSWERED_REPEAT) return false;
     bool same_place = entry->place == (uint32_t)pair->place;
     bool lines = side_matches(entry, entry->old_line, pair->old_side) && side_matches(entry, entry->new_line, pair->new_side);
     if (entry->used != 0 || !same_place || !lines || !core_str_eq(entry->case_id, state->input->case_id)) {
@@ -159,7 +162,7 @@ static void judge(const comparison *state, const line_pair *pair) {
         state->counts->equal++;
         return;
     }
-    entry = find_entry(state, pair);
+    entry = state->strict_dump && pair->place == CASECMP_AT_DUMP ? NULL : find_entry(state, pair);
     if (entry == NULL) {
         put_difference(state, pair);
         return;
@@ -167,11 +170,22 @@ static void judge(const comparison *state, const line_pair *pair) {
     put_accepted(state, pair, entry);
 }
 
+static side_line next_new(const comparison *state, casecmp_place place, line_walk *walk, uint32_t *taken) {
+    side_line line = next_line(walk);
+    (*taken)++;
+    if (place == CASECMP_AT_DUMP && *taken == state->skip_line) {
+        line = next_line(walk);
+        (*taken)++;
+    }
+    return line;
+}
+
 static void compare_lines(const comparison *state, casecmp_place place, line_walk *old_walk, line_walk *new_walk) {
     line_pair pair = {place, 0, {false, {NULL, 0}}, {false, {NULL, 0}}};
+    uint32_t taken = 0;
     for (;;) {
         pair.old_side = next_line(old_walk);
-        pair.new_side = next_line(new_walk);
+        pair.new_side = next_new(state, place, new_walk, &taken);
         if (!pair.old_side.present && !pair.new_side.present) {
             return;
         }
@@ -205,7 +219,39 @@ static void check_head(const comparison *state, line_walk *walk, const char *nam
     }
 }
 
-static void compare_all(const comparison *state) {
+static casecmp_entry *repeat_entry(const comparison *state) {
+    casecmp_accepted *accepted = state->accepted;
+    for (uint32_t index = 0; index < accepted->count && index < CASECMP_ENTRIES; index++) {
+        casecmp_entry *entry = &accepted->entry[index];
+        if (entry->kind == CASECMP_UNANSWERED_REPEAT && core_str_eq(entry->case_id, state->input->case_id)) return entry;
+    }
+    return NULL;
+}
+
+static void put_repeat(comparison *state, const casecmp_entry *entry, const char *what) {
+    put_text(state, "dump line ");
+    core_buf_put_u64(state->report, entry->step);
+    put_text(state, what);
+    core_buf_put_u64(state->report, entry->line);
+    core_buf_put_char(state->report, '\n');
+}
+
+static void take_repeat(comparison *state) {
+    casecmp_entry *entry = repeat_entry(state);
+    if (entry == NULL) return;
+    if (!casecmp_repeat_fits(state->input->dump.new_text, entry->step, entry->new_line)) {
+        state->counts->differing++;
+        put_repeat(state, entry, ": does not fit the unanswered-repeat entry of accepted line ");
+        return;
+    }
+    entry->used = 1;
+    state->counts->accepted++;
+    state->skip_line = entry->step;
+    state->strict_dump = true;
+    put_repeat(state, entry, " (new only): skipped by the unanswered-repeat entry of accepted line ");
+}
+
+static void compare_all(comparison *state) {
     const casecmp_input *input = state->input;
     line_walk old_walk = {input->transcript.old_text, 0};
     line_walk new_walk = {input->transcript.new_text, 0};
@@ -218,6 +264,7 @@ static void compare_all(const comparison *state) {
     check_head(state, &old_walk, "old transcript");
     check_head(state, &new_walk, "new transcript");
     compare_lines(state, CASECMP_AT_STEP, &old_walk, &new_walk);
+    take_repeat(state);
     compare_lines(state, CASECMP_AT_DUMP, &old_dump, &new_dump);
 }
 
@@ -239,7 +286,7 @@ static void put_count(core_buf_t *report, uint64_t count, const char *what) {
 
 casecmp_verdict casecmp_run(const casecmp_input *input, casecmp_accepted *accepted, casecmp_counts *counts,
                             core_buf_t *report) {
-    comparison state = {input, accepted, counts, report};
+    comparison state = {input, accepted, counts, report, 0, false};
     if (input == NULL || accepted == NULL || counts == NULL || report == NULL || !input_valid(input)) {
         return CASECMP_E_ARG;
     }

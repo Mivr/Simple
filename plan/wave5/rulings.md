@@ -2110,3 +2110,7 @@ CU9 (1) Head-of-line blocking of D1 streams is a product defect: P769 (post-cuto
 own; a regression only if the old app did not block (it did). (2) Find where outcall pacing comes from; fix it if it is
 the runner, bring it to the lead with the line if it is product code. (3) d1_new waits for point 2; a strict class is
 prepared, not applied. (4) The lead entries stay until point 2 is settled.
+CU10 (1) Pacing is accepted for the cutover; login_retries is the third lead entry (three of five cases). (2) P770,
+post-cutover after P766 to P769: outside calls back to back, a per-service minimum interval of 1 s by default, set by
+events; its acceptance check is that the three lead entries become plain matches. (3) unanswered-repeat is approved
+for d1_new as written and applied now. (4) P769 stays post-cutover.

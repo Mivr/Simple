@@ -35,6 +35,8 @@ bool case_reader_keep(case_reader *reader, core_str_t bytes, case_span *out);
 bool case_reader_step(case_reader *reader, case_kind kind, case_step **out);
 
 bool case_id_valid(core_str_t word);
+bool casecmp_repeat_line(core_str_t line);
+bool casecmp_repeat_fits(core_str_t new_dump, uint32_t wanted_line, core_str_t wanted);
 bool case_name_valid(core_str_t word);
 bool case_service_valid(core_str_t word);
 bool case_capture_name_valid(core_str_t word);
