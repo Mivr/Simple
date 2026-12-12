@@ -75,7 +75,9 @@ static void t_a_result_retried_after_a_refused_step_is_answered(ctest_t *test) {
 static void t_a_refused_tick_step_leaves_the_call_queued(ctest_t *test) {
     open_started(test);
     CHECK_EQ_I64(test, outcall_bench_want(4, 2), EVTEST_OK);
+    CHECK_EQ_U64(test, outcall_bench_calls()->wake_s, 1);
     memcpy(&before, outcall_bench_calls(), sizeof before);
+    before.wake_s = 0;
     outcall_codec_refuse(OUTCALL_REFUSE_GO);
     CHECK_EQ_I64(test, outcall_bench_tick(outcall_bench_t0 + second, 0), EVTEST_REFUSED);
     check_refused_alone(test);

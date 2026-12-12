@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -11,13 +12,14 @@ const int64_t outcall_bench_t0 = 1767225600000000;
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
+static _Alignas(16) unsigned char bench_scratch[OUTCALL_SCRATCH_BYTES];
 static outcall_state bench_queue;
 static evtest_kit kit;
 static outcall_bench_ledger ledger;
 
 static const ev_entry *const bench_entries[] = {&clock_tick_entry, &outcall_want_entry, &outcall_go_entry,
                                                 &outcall_result_entry, &outcall_done_entry, &outcall_request_entry,
-                                                &outcall_answered_entry, &io_blob_stored_entry};
+                                                &outcall_answered_entry, &io_blob_stored_entry, &clock_wake_entry};
 static const ev_catalog *const bench_libraries[] = {&clock_library, &io_library, &outcall_library};
 static const outcall_state bench_initial = {.blobs = {.system = OUTCALL_BENCH_SYSTEM}};
 
@@ -44,18 +46,40 @@ static const ev_kind_ref bench_inputs[] = {
     {.kind = OUTCALL_BENCH_STORED, .entry = &io_blob_stored_entry},
 };
 
+static bool handled_time_known = true;
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    clockwake_need need = outcall_need(&bench_queue.calls, handled_time_known ? 0 : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    (void)context;
+    (void)time_known;
+    return judged;
+}
+
+static void note_time(uint16_t kind, int64_t time_us) {
+    if (kind != OUTCALL_BENCH_STORED) handled_time_known = time_us != INT64_MIN;
+}
+
+static const evtest_need_config bench_need_config = {
+    .need = bench_need, .wake_selector = "outcall.calls", .wake_offset = offsetof(outcall_calls, wake_s),
+    .tick_kind = OUTCALL_BENCH_TICK, .wake_kind = OUTCALL_BENCH_WAKE};
+
 bool outcall_bench_open(void) {
+    handled_time_known = true;
     evtest_config config = {.system_name = "bench", .subsystem = &bench_subsystem, .module = "outcall.queue",
-                            .area = bench_area, .area_bytes = sizeof bench_area};
+                            .area = bench_area, .area_bytes = sizeof bench_area, .scratch = bench_scratch,
+                            .scratch_bytes = sizeof bench_scratch};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .need = &bench_need_config};
     memset(&ledger, 0, sizeof ledger);
     outcall_codec_refuse(0);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
 bool outcall_bench_reset(void) {
+    handled_time_known = true;
     memset(&ledger, 0, sizeof ledger);
     outcall_codec_refuse(0);
     if (evtest_kit_spoiled(&kit)) return outcall_bench_open();
@@ -153,7 +177,9 @@ static void note_outputs(uint16_t input_kind, uint64_t input_seq) {
 
 static evtest_rc step_event(const evtest_event *event) {
     uint64_t input_seq = evtest_next_seq(&kit.bench);
-    evtest_rc stepped = evtest_kit_step(&kit, event);
+    evtest_rc stepped;
+    note_time(event->kind, event->time_us);
+    stepped = evtest_kit_step(&kit, event);
     if (stepped == EVTEST_OK) note_outputs(event->kind, input_seq);
     return stepped;
 }
@@ -256,7 +282,9 @@ io_blob_stored outcall_bench_stored_of(uint16_t system, uint8_t source, uint8_t 
 
 evtest_rc outcall_bench_start(uint64_t starts, int64_t time_us) {
     uint64_t input_seq = evtest_next_seq(&kit.bench);
-    evtest_rc started = evtest_kit_start(&kit, starts, time_us);
+    evtest_rc started;
+    note_time(EV_KIND_STARTED, time_us);
+    started = evtest_kit_start(&kit, starts, time_us);
     if (started == EVTEST_OK) note_outputs(EV_KIND_STARTED, input_seq);
     return started;
 }

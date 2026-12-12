@@ -7,7 +7,7 @@
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 
-enum { FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1, IDLE_MS = 7230000, FETCH_KINDS = 9 };
+enum { FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1, IDLE_MS = 7230000, FETCH_KINDS = 10 };
 
 typedef struct idle_walk {
     uint64_t index;
@@ -19,7 +19,7 @@ typedef struct idle_walk {
 
 static const uint16_t fetch_kinds[FETCH_KINDS] = {
     MCP_SIGNIN_FETCH_STATUS, MCP_OUTCALL_WANT,   MCP_OUTCALL_GO,        MCP_OUTCALL_REQUEST,     MCP_OUTCALL_ANSWERED,
-    MCP_OUTCALL_RESULT,      MCP_OUTCALL_DONE,   MCP_SIGNIN_KEYS_FETCHED, MCP_SIGNIN_KEYS_WANTED};
+    MCP_OUTCALL_RESULT,      MCP_OUTCALL_DONE,   MCP_SIGNIN_KEYS_FETCHED, MCP_SIGNIN_KEYS_WANTED, MCP_CLOCK_WAKE};
 
 static bool is_tick(const kit_record *record) {
     return (record->system == FRONT_NUMBER && record->kind == MCP_CLOCK_TICK) ||

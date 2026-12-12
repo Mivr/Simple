@@ -99,15 +99,22 @@ void outcall_calls_on_tick(outcall_calls *state, const ev_head *head, const cloc
     for (uint32_t service = 0; service < OUTCALL_QUEUE_SERVICES; service++) {
         count_service(&state->services[service], event->missed);
     }
+    state->wake_s = 0;
 }
 
 void outcall_calls_on_started(outcall_calls *state, const ev_head *head, const ev_started *event) {
     (void)head;
     state->starts = event->starts;
+    state->wake_s = 0;
     for (uint32_t service = 0; service < OUTCALL_QUEUE_SERVICES; service++) {
         state->services[service].hold_left_s = 0;
         state->services[service].fresh = 0;
     }
+}
+
+void outcall_calls_on_wake(outcall_calls *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }
 
 void outcall_blobs_on_stored(outcall_blobs *state, const ev_head *head, const io_blob_stored *event) {

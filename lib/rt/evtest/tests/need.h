@@ -78,6 +78,7 @@ extern const ev_kind_ref need_inputs[];
 extern const uint16_t need_input_count;
 extern const evtest_need_config need_config;
 extern const evtest_need_config need_cross_config;
+extern const evtest_need_config need_two_config;
 
 evtest_need need_of(const need_state *state, bool time_known);
 void need_apply_set(need_state *state, const need_set *order);

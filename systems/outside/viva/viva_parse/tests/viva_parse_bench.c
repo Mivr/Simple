@@ -86,17 +86,19 @@ static const unsigned char *bench_blob(void *context, const unsigned char *hash,
 }
 
 static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
-    clockwake_need need = viva_parse_need(&bench_state.walk, INT64_MIN);
+    clockwake_need walk = viva_parse_need(&bench_state.walk, INT64_MIN);
+    clockwake_need queue = outcall_need(&bench_queue_state.calls, time_known ? 0 : INT64_MIN);
+    clockwake_need need = clockwake_least(walk, queue);
     evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
     (void)bench;
     (void)context;
-    (void)time_known;
     return judged;
 }
 
 static const evtest_need_config bench_need_config = {.need = bench_need, .wake_selector = "viva.walk",
                                                      .wake_offset = offsetof(viva_parse_walk, wake_s),
-                                                     .tick_kind = VIVA_CLOCK_TICK, .wake_kind = VIVA_CLOCK_WAKE};
+                                                     .tick_kind = VIVA_CLOCK_TICK, .wake_kind = VIVA_CLOCK_WAKE,
+                                                     .posters = 2};
 
 static bool open_kit(const ev_subsystem *subsystem) {
     evtest_config config = {.system_name = "outside", .subsystem = subsystem, .foreign = &outside_foreign,

@@ -266,3 +266,28 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
     `call.request_3` 197,744, and +56 for each handled foreign fact. The d1 tick, 696,400, is still the largest.
   - `small.raw` was written again: 419,032 bytes, 1,827 records (26 wakes), and the 260,000-byte prefix holds 489.
 - `icash_sync` is 1,845 code lines, below the 2,000 limit.
+
+**`outcall` readings (sint, P734, 2026-12-12).**
+- The reserved word of `outcall.calls` becomes `wake_s` (offset 20, 1,624 bytes unchanged). A scratch of 1,664 bytes holds
+  a copy of `outcall.calls`, which takes the input's fold and then the fold of each `outcall.go` and `outcall.done` at
+  its emit site. The tick fold and the start fold set `wake_s` to 0. The wake goes on slot 6, which binds to
+  `clock.wake` like the tick slot. Every bench and fixture catalog that holds an outcall instance lists `clock_wake_entry`.
+- The need is the least wait over the calls and services. A call in flight waits for its lost count. A fresh count, or a
+  count below 1, gives 1. A service that is not flying and has a next call waits for the larger of its own hold and the
+  repeat hold of that call; a fresh hold gives 1. A wait of 0 means the call is ready to go: 1 at known time, else 60 as a
+  data time, because a go needs a tick of known time.
+- The outcall bench judges the need with the time-knownness of the last handled step. A stored record is folded but not
+  handled, so a step at known time after a 60-second wake must not ask for 1 behind that wake.
+- Fuzz: the model posts a wake for each queue step and folds it. A raw prelude fold, and any refused step, fold a wake of
+  1 behind it (D5: what was refused is due at once). Without this the kit sees a need with no wake behind it.
+- The kit's need config gains `posters`: how many modules of the judged system post on the same `clock.wake` kind.
+  The `viva_parse` bench runs its outcall instance under the same kinds, so it now judges the least of the two needs
+  with two posters. With more than one poster a step may post up to that many wakes. The one it owes (as computed for
+  the least need) must be among them, and early wakes pass. `TICK_IDLE` is judged only for a single poster. The
+  `signin_fetch` bench has no need config yet (P737), so its react test now counts the queue's wake as an output.
+- `demo` idle: the hourly keys fetch now also appends the queue's `clock.wake`. The idle test counts it with the fetch kinds.
+- Pins:
+  - `CLUB_PLAN_REFS` goes from 927 to 931 and `DEMO_SERVED_PLAN_REFS` from 115 to 116 (one ref per outcall instance).
+  - Outside bounds: iCash tick 677,056, d1 tick 697,016 (still the largest), viva tick 573,992, answered 128,848,
+    221,656 and 101,832, `rt.started` 288,648. The Front bound goes from 2,047,104 to 2,047,216.
+  - `small.raw` was written again: 419,648 bytes, 1,838 records (11 wakes), and the 260,000-byte prefix holds 494.

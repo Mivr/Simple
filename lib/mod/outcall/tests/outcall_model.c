@@ -201,6 +201,7 @@ static void fold_tick(model_run *run, const unsigned char *payload) {
         hold->hold_left_s = after(hold->hold_left_s, hold->fresh, tick.missed);
         hold->fresh = 0;
     }
+    calls->wake_s = 0;
 }
 
 static void fold_stored(model_run *run, const unsigned char *payload) {
@@ -214,6 +215,7 @@ static void fold_stored(model_run *run, const unsigned char *payload) {
 static void fold_started(model_run *run, const unsigned char *payload) {
     outcall_calls *calls = &run->model->book.calls;
     memcpy(&calls->starts, payload, sizeof(uint64_t));
+    calls->wake_s = 0;
     for (uint32_t place = 0; place < OUTCALL_QUEUE_SERVICES; place++) {
         calls->services[place].hold_left_s = 0;
         calls->services[place].fresh = 0;
@@ -228,6 +230,7 @@ static void fold_any(model_run *run, const ev_head *head, const unsigned char *p
     else if (head->kind == OUTCALL_BENCH_TICK) fold_tick(run, payload);
     else if (head->kind == OUTCALL_BENCH_STORED) fold_stored(run, payload);
     else if (head->kind == EV_KIND_STARTED) fold_started(run, payload);
+    else if (head->kind == OUTCALL_BENCH_WAKE) run->model->book.calls.wake_s = outcall_model_folded(run->model->book.calls.wake_s, payload);
 }
 
 void outcall_model_reset(outcall_model *model) {
@@ -404,13 +407,20 @@ static void codec_answered(model_run *run, const ev_head *head, const unsigned c
     if (place != NULL) memcpy(place, &result, sizeof result);
 }
 
+static bool queue_kind(uint16_t kind) {
+    return kind == OUTCALL_BENCH_WANT || kind == OUTCALL_BENCH_RESULT || kind == OUTCALL_BENCH_TICK ||
+           kind == EV_KIND_STARTED;
+}
+
 static void handle(model_run *run, const ev_head *head, const unsigned char *payload) {
+    uint32_t first = run->model->record_count;
     if (head->kind == OUTCALL_BENCH_WANT) on_want(run, payload, head->seq);
     else if (head->kind == OUTCALL_BENCH_RESULT) on_result(run, payload, head->seq);
     else if (head->kind == OUTCALL_BENCH_TICK) on_tick(run, head, payload);
     else if (head->kind == EV_KIND_STARTED) on_started(run, head->seq);
     else if (head->kind == OUTCALL_BENCH_GO) codec_go(run, head, payload);
     else if (head->kind == OUTCALL_BENCH_ANSWERED) codec_answered(run, head, payload);
+    if (queue_kind(head->kind)) outcall_model_post_wake(run->model, head, payload, first);
 }
 
 static bool refused_kind(const outcall_model *model, uint16_t kind) {
@@ -419,7 +429,8 @@ static bool refused_kind(const outcall_model *model, uint16_t kind) {
 }
 
 static void refuse(outcall_model *model, const ev_head *input) {
-    model_run run = {.model = model, .live = false, .input = *input};
+    static model_run run;
+    run = (model_run){.model = model, .live = false, .input = *input};
     model->book = saved;
     model->refused = true;
     model->record_count = 1;

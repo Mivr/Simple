@@ -62,29 +62,49 @@ static void check_refused(void) {
     require(head.kind == EV_KIND_STEP_REFUSED);
 }
 
+static void check_wake(const outcall_model_record *expected, uint32_t nth) {
+    evtest_wake_record wake;
+    require(evtest_wake(&outcall_bench_kit()->bench, nth, &wake));
+    require(memcmp(&wake, expected->payload, sizeof wake) == 0);
+}
+
+static void check_output(const outcall_model_record *expected, uint32_t nth, uint16_t input_kind, uint64_t input_seq) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    require(evtest_output(&outcall_bench_kit()->bench, nth, &head, &payload));
+    require(memcmp(&head, &expected->head, sizeof head) == 0);
+    require(memcmp(payload, expected->payload, head.len) == 0);
+    if (head.kind == OUTCALL_BENCH_GO) require(input_kind == OUTCALL_BENCH_TICK && head.cause == input_seq);
+    if (head.kind == OUTCALL_BENCH_GO) run.last_go = head.seq;
+}
+
 static void check_outputs(uint16_t input_kind, uint64_t input_seq) {
     const evtest *bench = &outcall_bench_kit()->bench;
+    uint32_t outputs = 0;
+    uint32_t wakes = 0;
     if (model.refused) {
         check_refused();
         return;
     }
-    require(evtest_output_count(bench) + 1u == model.record_count);
-    for (uint32_t index = 0; index < evtest_output_count(bench); index++) {
-        const outcall_model_record *expected = &model.records[index + 1u];
-        ev_head head;
-        const unsigned char *payload = NULL;
-        require(evtest_output(bench, index, &head, &payload));
-        require(memcmp(&head, &expected->head, sizeof head) == 0);
-        require(memcmp(payload, expected->payload, head.len) == 0);
-        if (head.kind == OUTCALL_BENCH_GO) require(input_kind == OUTCALL_BENCH_TICK && head.cause == input_seq);
-        if (head.kind == OUTCALL_BENCH_GO) run.last_go = head.seq;
+    for (uint32_t index = 1; index < model.record_count; index++) {
+        const outcall_model_record *expected = &model.records[index];
+        if (expected->head.kind == OUTCALL_BENCH_WAKE) check_wake(expected, wakes++);
+        else check_output(expected, outputs++, input_kind, input_seq);
     }
+    require(outputs == evtest_output_count(bench) && wakes == evtest_wake_count(bench));
 }
 
 static void check_state(void) {
     require(memcmp(outcall_bench_calls(), &model.book.calls, sizeof model.book.calls) == 0);
     require(memcmp(outcall_bench_blobs(), &model.book.blobs, sizeof model.book.blobs) == 0);
     require(model.book.broken == 0u);
+}
+
+static void fold_one(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+
+static void refusal_due(void) {
+    clock_wake due = {.after_s = 1, .from_s = 0};
+    fold_one(OUTCALL_BENCH_WAKE, &due, sizeof due, run.when);
 }
 
 static void step(uint16_t kind, const void *payload, uint32_t length, bool stored) {
@@ -100,14 +120,21 @@ static void step(uint16_t kind, const void *payload, uint32_t length, bool store
     require(stepped == (model.refused ? EVTEST_REFUSED : EVTEST_OK));
     check_outputs(kind, head.seq);
     check_state();
+    if (model.refused) refusal_due();
 }
 
-static void fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+static void fold_one(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
     ev_head head = {.len = length, .kind = kind, .seq = evtest_next_seq(&outcall_bench_kit()->bench),
                     .time_us = time_us};
     require(outcall_bench_fold(kind, payload, length, time_us) == EVTEST_OK);
     outcall_model_fold(&model, &head, payload);
     check_state();
+}
+
+static void fold(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+    clock_wake behind = {.after_s = 1, .from_s = 0};
+    fold_one(kind, payload, length, time_us);
+    fold_one(OUTCALL_BENCH_WAKE, &behind, sizeof behind, time_us);
 }
 
 static const outcall_slot *slot_pick(uint8_t selector, uint8_t phase);
@@ -268,6 +295,7 @@ static void op_start(const uint8_t *code) {
     require(stepped == (model.refused ? EVTEST_REFUSED : EVTEST_OK));
     check_outputs(EV_KIND_STARTED, head.seq);
     check_state();
+    if (model.refused) refusal_due();
 }
 
 static void op_stored_go(const uint8_t *code) {

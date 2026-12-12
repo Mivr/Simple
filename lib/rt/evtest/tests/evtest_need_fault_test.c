@@ -24,6 +24,26 @@ static void t_a_non_tick_step_posting_two_wakes_fails(ctest_t *test) {
     expect_fault(test, need_step_due(&kit, 5, 0), EVTEST_NEED_WAKE_TWICE);
 }
 
+static void t_two_posters_may_post_two_wakes(ctest_t *test) {
+    CHECK(test, need_open_with(&kit, &need_two_config));
+    need_mode = NEED_MODE_SET_TWICE;
+    CHECK_EQ_I64(test, need_step_due(&kit, 5, 0), EVTEST_OK);
+    need_mode = NEED_MODE_TICK_TWICE;
+    CHECK_EQ_I64(test, need_step_tick(&kit, 0, 1), EVTEST_OK);
+}
+
+static void t_two_posters_may_leave_an_early_wake(ctest_t *test) {
+    CHECK(test, need_open_with(&kit, &need_two_config));
+    need_mode = NEED_MODE_SET_ALWAYS;
+    CHECK_EQ_I64(test, need_step_due(&kit, 0, 0), EVTEST_OK);
+}
+
+static void t_two_posters_still_owe_the_expected_wake(ctest_t *test) {
+    CHECK(test, need_open_with(&kit, &need_two_config));
+    need_mode = NEED_MODE_SET_AFTER_TWO;
+    expect_fault(test, need_step_due(&kit, 5, 0), EVTEST_NEED_WAKE_AFTER);
+}
+
 static void t_a_non_tick_step_posting_without_a_need_fails(ctest_t *test) {
     CHECK(test, need_open(&kit));
     need_mode = NEED_MODE_SET_ALWAYS;
@@ -149,6 +169,9 @@ static void t_a_pending_wake_later_than_the_need_fails(ctest_t *test) {
 CTEST_SUITE("need_fault",
             {"a_non_tick_step_posting_more_than_1_fails", t_a_non_tick_step_posting_more_than_1_fails},
             {"a_non_tick_step_posting_two_wakes_fails", t_a_non_tick_step_posting_two_wakes_fails},
+            {"two_posters_may_post_two_wakes", t_two_posters_may_post_two_wakes},
+            {"two_posters_may_leave_an_early_wake", t_two_posters_may_leave_an_early_wake},
+            {"two_posters_still_owe_the_expected_wake", t_two_posters_still_owe_the_expected_wake},
             {"a_non_tick_step_posting_without_a_need_fails", t_a_non_tick_step_posting_without_a_need_fails},
             {"a_non_tick_step_posting_when_the_pending_wake_is_enough_fails",
              t_a_non_tick_step_posting_when_the_pending_wake_is_enough_fails},

@@ -26,7 +26,8 @@ bool evtest_scan_outputs(const evtest *bench, evtest_scan *scan) {
             scan->visible++;
             continue;
         }
-        if (scan->wakes == 0) scan->first = wake_of(&record);
+        if (scan->wakes == 0 || wake_of(&record).after_s < scan->least.after_s) scan->least = wake_of(&record);
+        if (scan->wakes < EVTEST_SCAN_WAKES) scan->seen[scan->wakes] = wake_of(&record);
         scan->wakes++;
     }
     return true;

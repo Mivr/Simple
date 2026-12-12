@@ -118,11 +118,13 @@ static void t_start_emits_started_then_want(ctest_t *test) {
     CHECK(test, signin_fetch_bench_open());
     CHECK_EQ_I64(test, signin_fetch_bench_preset(&pace), EVTEST_OK);
     CHECK_EQ_I64(test, signin_fetch_bench_tick_at(signin_fetch_bench_now(), 3600), EVTEST_OK);
-    CHECK_EQ_U64(test, evtest_output_count(&signin_fetch_bench_kit()->bench), 2);
+    CHECK_EQ_U64(test, evtest_output_count(&signin_fetch_bench_kit()->bench), 3);
     CHECK(test, evtest_output(&signin_fetch_bench_kit()->bench, 0, &first, NULL));
     CHECK(test, evtest_output(&signin_fetch_bench_kit()->bench, 1, &second, NULL));
     CHECK_EQ_U64(test, first.kind, SIGNIN_FETCH_BENCH_STATUS);
     CHECK_EQ_U64(test, second.kind, SIGNIN_FETCH_BENCH_WANT);
+    CHECK(test, evtest_output(&signin_fetch_bench_kit()->bench, 2, &second, NULL));
+    CHECK_EQ_U64(test, second.kind, SIGNIN_FETCH_BENCH_WAKE);
     CHECK_EQ_U64(test, signin_fetch_bench_book()->last_started.call, BUSY_CALL);
     CHECK_EQ_U64(test, signin_fetch_bench_book()->last_want.call, BUSY_CALL);
     CHECK_EQ_U64(test, signin_fetch_bench_book()->last_started.phase, SIGNIN_STARTED);

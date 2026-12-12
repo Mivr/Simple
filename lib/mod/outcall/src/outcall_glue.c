@@ -64,6 +64,12 @@ static void outcall_calls_thunk_started(void *state, const ev_head *head, const 
     outcall_calls_on_started(state, head, &event);
 }
 
+static void outcall_calls_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    outcall_calls_on_wake(state, head, &event);
+}
+
 static void outcall_blobs_thunk_stored(void *state, const ev_head *head, const unsigned char *payload) {
     io_blob_stored event;
     memcpy(&event, payload, sizeof event);
@@ -71,23 +77,28 @@ static void outcall_blobs_thunk_stored(void *state, const ev_head *head, const u
 }
 
 static const ev_entry *const outcall_slots[] = {&outcall_want_entry, &outcall_go_entry, &outcall_result_entry,
-                                                &outcall_done_entry, &clock_tick_entry, &io_blob_stored_entry};
+                                                &outcall_done_entry, &clock_tick_entry, &io_blob_stored_entry,
+                                                &clock_wake_entry};
 
 static const ev_emit outcall_want_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = 1, .entry = &outcall_done_entry},
+    {.kind = OUTCALL_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit outcall_result_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = 1, .entry = &outcall_done_entry},
+    {.kind = OUTCALL_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit outcall_tick_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = OUTCALL_QUEUE_SLOTS, .entry = &outcall_done_entry},
     {.kind = OUTCALL_SLOT_GO, .most = OUTCALL_QUEUE_SERVICES, .entry = &outcall_go_entry},
+    {.kind = OUTCALL_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit outcall_started_emits[] = {
     {.kind = OUTCALL_SLOT_DONE, .most = OUTCALL_QUEUE_SLOTS, .entry = &outcall_done_entry},
+    {.kind = OUTCALL_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler outcall_handlers[] = {
@@ -117,6 +128,7 @@ static const ev_fold outcall_calls_folds[] = {
      .fold = outcall_calls_thunk_tick},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = outcall_calls_thunk_started},
+    {.kind = OUTCALL_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = outcall_calls_thunk_wake},
 };
 
 static const ev_fold outcall_blobs_folds[] = {
@@ -146,6 +158,7 @@ const ev_module outcall_module = {
     .slots = outcall_slots,
     .slot_count = sizeof outcall_slots / sizeof outcall_slots[0],
     .state_bytes = sizeof(outcall_state),
+    .scratch_bytes = OUTCALL_SCRATCH_BYTES,
 };
 
 const outcall_calls *outcall_read_calls(const ev_view *view) {

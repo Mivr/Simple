@@ -13,6 +13,7 @@ typedef struct need_judge {
     evtest_scan scan;
     uint32_t mode;
     uint32_t at_s;
+    uint32_t posters;
 } need_judge;
 
 static bool time_known(const evtest_event *event) {
@@ -66,19 +67,37 @@ static uint32_t expected_after(const need_judge *judge) {
 static evtest_need_fault cross_fault(const need_judge *judge) {
     if (judge->before.pending == 1) return judge->scan.wakes > 0 ? EVTEST_NEED_WAKE_UNWANTED : EVTEST_NEED_OK;
     if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
-    if (judge->scan.wakes > 1) return EVTEST_NEED_WAKE_TWICE;
-    if (judge->scan.first.after_s != 1) return EVTEST_NEED_WAKE_AFTER;
-    return judge->scan.first.from_s == 0 ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
+    if (judge->scan.wakes > judge->posters) return EVTEST_NEED_WAKE_TWICE;
+    if (judge->scan.least.after_s != 1) return EVTEST_NEED_WAKE_AFTER;
+    return judge->scan.least.from_s == 0 ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
+}
+
+static bool posted(const need_judge *judge, uint32_t after_s, uint32_t from_s) {
+    for (uint32_t index = 0; index < judge->scan.wakes && index < EVTEST_SCAN_WAKES; index++) {
+        if (judge->scan.seen[index].after_s == after_s && judge->scan.seen[index].from_s == from_s) return true;
+    }
+    return false;
+}
+
+static evtest_need_fault shared_fault(const need_judge *judge) {
+    uint32_t from = judge->mode == MODE_TICK ? judge->at_s : 0;
+    uint32_t after = judge->mode == MODE_CROSS ? 1u : expected_after(judge);
+    bool owed = judge->mode == MODE_CROSS ? judge->before.pending != 1 : wanted(judge);
+    if (judge->scan.wakes > judge->posters) return EVTEST_NEED_WAKE_TWICE;
+    if (!owed) return EVTEST_NEED_OK;
+    if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
+    return posted(judge, after, from) ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_AFTER;
 }
 
 static evtest_need_fault wake_fault(const need_judge *judge) {
     uint32_t from = judge->mode == MODE_TICK ? judge->at_s : 0;
+    if (judge->posters > 1) return shared_fault(judge);
     if (judge->mode == MODE_CROSS) return cross_fault(judge);
     if (!wanted(judge)) return judge->scan.wakes > 0 ? EVTEST_NEED_WAKE_UNWANTED : EVTEST_NEED_OK;
     if (judge->scan.wakes == 0) return EVTEST_NEED_WAKE_MISSING;
-    if (judge->scan.wakes > 1) return EVTEST_NEED_WAKE_TWICE;
-    if (judge->scan.first.after_s != expected_after(judge)) return EVTEST_NEED_WAKE_AFTER;
-    return judge->scan.first.from_s == from ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
+    if (judge->scan.wakes > judge->posters) return EVTEST_NEED_WAKE_TWICE;
+    if (judge->scan.least.after_s != expected_after(judge)) return EVTEST_NEED_WAKE_AFTER;
+    return judge->scan.least.from_s == from ? EVTEST_NEED_OK : EVTEST_NEED_WAKE_FROM;
 }
 
 static evtest_need_fault pending_fault(const need_judge *judge, uint32_t pending) {
@@ -89,7 +108,7 @@ static evtest_need_fault pending_fault(const need_judge *judge, uint32_t pending
 
 static evtest_need_fault idle_fault(const need_judge *judge, uint64_t hash) {
     bool idle = judge->mode == MODE_TICK && judge->before.need_s == 1 && !judge->before.data_time &&
-                judge->scan.visible == 0;
+                judge->scan.visible == 0 && judge->posters == 1;
     return idle && hash == judge->before.hash ? EVTEST_NEED_TICK_IDLE : EVTEST_NEED_OK;
 }
 
@@ -107,7 +126,8 @@ static bool excuse_holds(evtest_need_memory *memory, uint64_t hash, uint32_t mod
 evtest_rc evtest_need_end(evtest_kit *kit, const evtest_event *event, const evtest_need_before *before, evtest_rc ran) {
     evtest_need_memory *memory = &kit->bench.memory;
     uint64_t hash = evtest_need_hash(&kit->bench);
-    need_judge judge = {.before = *before, .mode = mode_of(&kit->bench, event), .at_s = tick_at(event)};
+    need_judge judge = {.before = *before, .mode = mode_of(&kit->bench, event), .at_s = tick_at(event),
+                        .posters = kit->bench.need.posters > 1 ? kit->bench.need.posters : 1u};
     if (kit->spoiled) return ran;
     if (ran == EVTEST_REFUSED) {
         *memory = (evtest_need_memory){.snapshot = hash, .fault = EVTEST_NEED_OK, .excused = true};
@@ -127,6 +147,7 @@ bool evtest_need_open(evtest_kit *kit, const evtest_need_config *config) {
     bench->memory = (evtest_need_memory){0};
     if (config->need == NULL || config->tick_kind == config->wake_kind) return false;
     if (config->cross_count > 0 && config->cross_kinds == NULL) return false;
+    if (config->posters > EVTEST_SCAN_WAKES) return false;
     if (evtest_entry_of(bench, config->tick_kind) == NULL || evtest_entry_of(bench, config->wake_kind) == NULL) {
         return false;
     }

@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/outcall/catalog/outcall_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
@@ -10,7 +11,7 @@ enum { OUTCALL_QUEUE_SLOTS = 16, OUTCALL_QUEUE_SERVICES = 8 };
 
 enum { OUTCALL_PHASE_QUEUED = 1, OUTCALL_PHASE_FLYING = 2 };
 
-enum { OUTCALL_BLOB_OUTCOMES = 5, OUTCALL_BLOB_SOURCE_DRIVER = 1 };
+enum { OUTCALL_BLOB_OUTCOMES = 5, OUTCALL_BLOB_SOURCE_DRIVER = 1, OUTCALL_SCRATCH_BYTES = 1664 };
 
 enum {
     OUTCALL_QUEUE_START_BY_S = 5,
@@ -45,7 +46,7 @@ typedef struct outcall_calls {
     uint32_t count;
     uint32_t refused;
     uint32_t strays;
-    uint32_t reserved;
+    uint32_t wake_s;
     outcall_service services[OUTCALL_QUEUE_SERVICES];
     outcall_slot slots[OUTCALL_QUEUE_SLOTS];
 } outcall_calls;
@@ -69,5 +70,9 @@ _Static_assert(sizeof(outcall_blobs) == 32, "the blob counts are 32 bytes");
 _Static_assert(sizeof(outcall_state) == 1656, "the queue's state is 1,656 bytes");
 
 extern const ev_module outcall_module;
+extern const clockwake_probe outcall_clock_probe;
+
+clockwake_need outcall_need(const outcall_calls *calls, int64_t time_us);
+clockwake_need outcall_need_view(const ev_view *view, int64_t time_us);
 
 #endif

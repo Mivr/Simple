@@ -11,11 +11,11 @@ of the merged catalog `lib/mod/outcall/catalog`.
 |---|---|
 | module name | `outcall.queue`; descriptor `outcall_module` |
 | handles | `outcall.want`, `outcall.result`, `clock.tick` (all through slots), `rt.started` |
-| emits | `outcall.done` (at most 1 per want or result, 16 per tick or start), `outcall.go` (at most 8 per tick) |
-| folds | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `clock.tick`, `rt.started` into `outcall.calls`; `io.blob_stored` into `outcall.blobs` |
-| slots | 0 `outcall.want`, 1 `outcall.go`, 2 `outcall.result`, 3 `outcall.done`, 4 `clock.tick`, 5 `io.blob_stored` (fold only) |
+| emits | `outcall.done` (at most 1 per want or result, 16 per tick or start), `outcall.go` (at most 8 per tick), `clock.wake` (at most 1 per step) |
+| folds | `outcall.want`, `outcall.go`, `outcall.result`, `outcall.done`, `clock.tick`, `rt.started`, `clock.wake` into `outcall.calls`; `io.blob_stored` into `outcall.blobs` |
+| slots | 0 `outcall.want`, 1 `outcall.go`, 2 `outcall.result`, 3 `outcall.done`, 4 `clock.tick`, 5 `io.blob_stored` (fold only), 6 `clock.wake` |
 | state | `outcall_state` of 1,656 bytes: `outcall_calls` of 1,624 bytes (`outcall.h`, the block of `host.md` 3.8) and `outcall_blobs` of 32 bytes |
-| scratch | none |
+| scratch | 1,664 bytes: a copy of `outcall.calls` the handler folds its own records into, to post the wake |
 
 The module is pure: no writable data, no I/O, no call into another module, no allocation, no recursion.
 
@@ -113,6 +113,16 @@ fresh at the first tick after it. The stamps `start_by_us` and `deadline_us` sta
 | a service after `Retry-After` | `hold_left_s`, at most 3,600 | from the tick after the done |
 | a repeat after its `Retry-After` | `hold_s`, at most 3,600 | from the tick after the result |
 
+## The wake (P751)
+
+Each step posts `clock.wake` by the rules of `perf-ticks.md` (M3, M7, M9): a tick posts the need counted from its
+`at_s`, a start posts the need from 0, and a want or a result posts 1 only when the need exists and the pending
+`wake_s` is 0 or later. The need (`outcall_need`) is the least wait: a call in flight waits for `lost_left_s`; a service
+that is not flying and has a call to send waits for its hold and that call's repeat hold; a fresh count, or a count
+below 1, gives 1. A call that is ready waits 1 at known time and 60 (a data time) otherwise, because only a tick of
+known time sends a go. The handler computes the need on its scratch copy after folding the input and every go and done
+it emitted. The folds of the tick and of `rt.started` set `wake_s` to 0, and the fold of `clock.wake` keeps the least.
+
 ## A restart
 
 `rt.started` ends every call in flight with `outcall.done {UNKNOWN}` (the done's fold closes it), keeps every queued
@@ -152,8 +162,11 @@ its ranges (status above 599 becomes 0, an outcome above 10 becomes `UNKNOWN`, b
 | `src/outcall_fold.c` | the folds of `outcall.calls` |
 | `src/outcall_rules.c`, `.h` | the decisions handlers and folds share |
 | `src/outcall_glue.c`, `.h` | the glue of `runtime.md` 5.2 |
+| `src/outcall_need.c` | the need: the least wait over calls and services |
+| `src/outcall_wake.c` | the probe, the scratch copy, and the handlers that post the wake |
 | `tests/outcall_bench.*`, `tests/outcall_codec.*` | the kit bench: the queue with a test codec and a test instance that refuses a go or a done on a flag, in one subsystem; a ledger of every want, go and done |
-| `tests/outcall_model.*` | the model in standard C the fuzz target compares with |
+| `tests/outcall_model.*`, `tests/outcall_model_need.c` | the model in standard C the fuzz target compares with, and its own need and wake |
+| `tests/outcall_wake_test.c` | the wake of a want, a go, an unknown time, a hold and a start |
 | `tests/outcall_test.c` | sending, times, budgets, one call per service, order |
 | `tests/outcall_reply_test.c` | rules T3 and T4, `BAD_ANSWER`, outcomes passed on |
 | `tests/outcall_wait_test.c` | the waits of ruling V1, restarts, `missed`, never sent again |

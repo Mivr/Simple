@@ -66,13 +66,13 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 
 | Start kind | Bound in bytes |
 |---|---|
-| `clock.tick` of `icash` | 675,824 |
-| `clock.tick` of `d1` | 696,400 (the largest) |
-| `clock.tick` of `viva` | 573,376 |
+| `clock.tick` of `icash` | 677,056 |
+| `clock.tick` of `d1` | 697,016 (the largest) |
+| `clock.tick` of `viva` | 573,992 |
 | `clock.tick` of `sync` | 262,976 |
-| `outcall.answered` of `icash`, `d1`, `viva` | 128,736, 221,600, 101,776 |
+| `outcall.answered` of `icash`, `d1`, `viva` | 128,848, 221,656, 101,832 |
 | `io.blob_stored` (each) | 104 |
-| `rt.started` | 288,480 |
+| `rt.started` | 288,648 |
 | routed `call.request_3` | 197,744 |
 | routed `reservations.set`, `reservations.requested` | 1,648, 1,640 |
 | routed `notify.opened`, `notify.rejected` | 184, 144 |
@@ -80,7 +80,7 @@ the plan carries both across (`outside_front_test`); that the real `front_system
 | every other routed kind | 72 to 216 (pinned one by one in `outside_bounds_test`) |
 | routed `rt.step_refused` | 1,232 |
 
-The largest bound plus 80 (a refusal) is 696,480. `step_bytes` is the next power of two above it, 1,048,576 (ruling AU2), not 4.8's
+The largest bound plus 80 (a refusal) is 697,096. `step_bytes` is the next power of two above it, 1,048,576 (ruling AU2), not 4.8's
 prediction of 2,097,152 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with room, so no
 doubling). The inbox holds the largest input record (`evplan_largest_input` is below 196,608).
 

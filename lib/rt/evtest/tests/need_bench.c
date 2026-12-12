@@ -24,6 +24,10 @@ const evtest_need_config need_config = {.need = need_hook, .context = NULL, .wak
                                         .wake_offset = offsetof(need_state, wake_s), .tick_kind = NEED_TICK,
                                         .wake_kind = NEED_WAKE};
 
+const evtest_need_config need_two_config = {.need = need_hook, .context = NULL, .wake_selector = "need.state",
+                                            .wake_offset = offsetof(need_state, wake_s), .tick_kind = NEED_TICK,
+                                            .wake_kind = NEED_WAKE, .posters = 2};
+
 static const uint16_t need_cross_kinds[] = {NEED_SEEN};
 
 const evtest_need_config need_cross_config = {.need = need_hook, .context = NULL, .wake_selector = "need.state",
