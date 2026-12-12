@@ -620,15 +620,7 @@ reports before their differing lines).
 
 | Kit area | CU4 entries |
 |---|---|
-| bank | 379 |
-| books | 271 |
-| cash | 419 |
-| feedback | 1455 |
-| invoices | 492 |
-| money | 17 |
-| monthend | 27 |
-| notifications | 6 |
-| reservations | 37 |
+| all nine areas (bank 379, books 271, cash 419, feedback 1,455, invoices 492, money 17, monthend 27, notifications 6, reservations 37) | 3,103 generated, all reverted under CU5 (none needed once call steps settle calm) |
 
 ### club_syncs, club_crash_start and perf_drive under the asked clock (sb1; causes accepted by the lead)
 
