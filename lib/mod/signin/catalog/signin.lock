@@ -15,4 +15,6 @@ range field retry_after_s 0 3600
 4 signin.keys_fetched c232f5c09cfcdec1beb0a765482645630be0ec3db5118b6e29b64ccc7e00f842
 range field issuer_bytes 0 253
 range field keys_bytes 0 2624
-head 5 3b7d36e941719974964cbffeaaadf0c7beec77ef060cd99020cad8317eb69138
+5 signin.hold ce9b0294fbfde94d305913b919cb3fa784f9819efdf726052a70de47ab8f253b
+range field slots 0 4
+head 6 342569efd6a5df3f454c9910acf367e63b083bf09268aea7c9d3301296af5708

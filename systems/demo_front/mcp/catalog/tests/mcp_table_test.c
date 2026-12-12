@@ -56,13 +56,18 @@ static void check_listed(ctest_t *test, const ev_entry *library_entry, size_t in
     CHECK(test, lock_has_line(line));
 }
 
-static void t_libraries_are_listed_in_order_with_the_wake_last(ctest_t *test) {
+static bool late(const ev_entry *entry) {
+    return entry == &clock_wake_entry || entry == &signin_hold_entry;
+}
+
+static void t_libraries_are_listed_in_order_with_the_late_entries_last(ctest_t *test) {
     size_t index = 0;
     for (size_t library = 0; library < 10; library++)
         for (size_t entry = 0; entry < libraries[library]->entry_count; entry++)
-            if (libraries[library]->entries[entry] != &clock_wake_entry)
+            if (!late(libraries[library]->entries[entry]))
                 check_listed(test, libraries[library]->entries[entry], index++);
     check_listed(test, &clock_wake_entry, index++);
+    check_listed(test, &signin_hold_entry, index++);
     CHECK_EQ_U64(test, index, demo_mcp_catalog.entry_count);
 }
 
@@ -75,7 +80,7 @@ static void t_the_listed_libraries_are_the_libraries_themselves(ctest_t *test) {
 }
 
 static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
-    const size_t sizes[] = {2, 4, 4, 18, 1, 1, 4, 2, 5, 6};
+    const size_t sizes[] = {2, 4, 4, 18, 1, 1, 4, 2, 6, 6};
     size_t total = 0;
     for (size_t library = 0; library < 10; library++) {
         CHECK_EQ_U64(test, libraries[library]->entry_count, sizes[library]);
@@ -85,7 +90,7 @@ static void t_the_library_sizes_add_up_to_the_catalog_entries(ctest_t *test) {
 }
 
 CTEST_SUITE("mcp_table",
-            {"libraries_are_listed_in_order_with_the_wake_last",
-             t_libraries_are_listed_in_order_with_the_wake_last},
+            {"libraries_are_listed_in_order_with_the_late_entries_last",
+             t_libraries_are_listed_in_order_with_the_late_entries_last},
             {"the_listed_libraries_are_the_libraries_themselves", t_the_listed_libraries_are_the_libraries_themselves},
             {"the_library_sizes_add_up_to_the_catalog_entries", t_the_library_sizes_add_up_to_the_catalog_entries})

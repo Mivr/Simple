@@ -9,7 +9,7 @@
 
 enum {
     SIGNIN_ISSUER_BYTES = 8, SIGNIN_KEYS_WANTED_BYTES = 8, SIGNIN_FETCH_NOW_BYTES = 8,
-    SIGNIN_FETCH_STATUS_BYTES = 16, SIGNIN_KEYS_FETCHED_BYTES = 8
+    SIGNIN_FETCH_STATUS_BYTES = 16, SIGNIN_KEYS_FETCHED_BYTES = 8, SIGNIN_HOLD_BYTES = 8
 };
 
 enum {
@@ -17,7 +17,9 @@ enum {
     SIGNIN_STATUS_MAX = 599, SIGNIN_RETRY_AFTER_MAX = 3600, SIGNIN_OUTCOME_MAX = 10
 };
 
-enum { SIGNIN_ISSUER_RESERVED_BYTES = 6, SIGNIN_REASON_RESERVED_BYTES = 7 };
+enum { SIGNIN_ISSUER_RESERVED_BYTES = 6, SIGNIN_REASON_RESERVED_BYTES = 7, SIGNIN_HOLD_RESERVED_BYTES = 7 };
+
+enum { SIGNIN_HOLD_SLOTS_MAX = 4 };
 
 enum { SIGNIN_SCHEDULE = 1, SIGNIN_START = 2, SIGNIN_UNKNOWN_KEY = 3, SIGNIN_NO_KEYS = 4, SIGNIN_MANUAL = 5 };
 
@@ -28,7 +30,7 @@ enum { SIGNIN_STORE_BYTES = 2904, SIGNIN_STORE_RESERVED_BYTES = 1, SIGNIN_STORE_
 enum { SIGNIN_LIMITER_BYTES = 24, SIGNIN_LIMITER_RESERVED_BYTES = 3 };
 enum { SIGNIN_KEYS_MAX_AGE_S = 86400 };
 
-enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 2, SIGNIN_PACE_PAD_BYTES = 3, SIGNIN_PACE_MARK_RESERVED_BYTES = 1,
+enum { SIGNIN_PACE_BYTES = 328, SIGNIN_PACE_RESERVED_BYTES = 1, SIGNIN_PACE_PAD_BYTES = 3, SIGNIN_PACE_MARK_RESERVED_BYTES = 1,
        SIGNIN_PACE_OK_RESERVED_BYTES = 4 };
 
 typedef struct signin_issuer {
@@ -57,6 +59,11 @@ typedef struct signin_fetch_status {
     uint16_t http_status;
     uint32_t retry_after_s;
 } signin_fetch_status;
+
+typedef struct signin_hold {
+    uint8_t slots;
+    uint8_t reserved[SIGNIN_HOLD_RESERVED_BYTES];
+} signin_hold;
 
 typedef struct signin_keys_fetched {
     uint16_t issuer_bytes;
@@ -97,6 +104,7 @@ typedef struct signin_pace {
     uint8_t reason;
     uint8_t n_keys;
     uint8_t n_skipped;
+    uint8_t hold_slots;
     uint8_t reserved[SIGNIN_PACE_RESERVED_BYTES];
     char issuer[SIGNIN_HOST_MAX];
     uint8_t issuer_pad[SIGNIN_PACE_PAD_BYTES];
@@ -138,6 +146,10 @@ _Static_assert(offsetof(signin_fetch_status, dropped) == 9, "signin_fetch_status
 _Static_assert(offsetof(signin_fetch_status, http_status) == 10, "signin_fetch_status.http_status is at 10");
 _Static_assert(offsetof(signin_fetch_status, retry_after_s) == 12, "signin_fetch_status.retry_after_s is at 12");
 
+_Static_assert(sizeof(signin_hold) == SIGNIN_HOLD_BYTES, "signin_hold is 8 bytes");
+_Static_assert(offsetof(signin_hold, slots) == 0, "signin_hold.slots is at 0");
+_Static_assert(offsetof(signin_hold, reserved) == 1, "signin_hold.reserved is at 1");
+
 _Static_assert(sizeof(signin_keys_fetched) == SIGNIN_KEYS_FETCHED_BYTES, "signin_keys_fetched is 8 bytes");
 _Static_assert(offsetof(signin_keys_fetched, issuer_bytes) == 0, "signin_keys_fetched.issuer_bytes is at 0");
 _Static_assert(offsetof(signin_keys_fetched, reserved) == 2, "signin_keys_fetched.reserved is at 2");
@@ -175,7 +187,8 @@ _Static_assert(offsetof(signin_pace, asked) == 50, "signin_pace.asked is at 50")
 _Static_assert(offsetof(signin_pace, reason) == 51, "signin_pace.reason is at 51");
 _Static_assert(offsetof(signin_pace, n_keys) == 52, "signin_pace.n_keys is at 52");
 _Static_assert(offsetof(signin_pace, n_skipped) == 53, "signin_pace.n_skipped is at 53");
-_Static_assert(offsetof(signin_pace, reserved) == 54, "signin_pace.reserved is at 54");
+_Static_assert(offsetof(signin_pace, hold_slots) == 54, "signin_pace.hold_slots is at 54");
+_Static_assert(offsetof(signin_pace, reserved) == 55, "signin_pace.reserved is at 55");
 _Static_assert(offsetof(signin_pace, issuer) == 56, "signin_pace.issuer is at 56");
 _Static_assert(offsetof(signin_pace, issuer_pad) == 309, "signin_pace.issuer_pad is at 309");
 _Static_assert(offsetof(signin_pace, ok_s) == 312, "signin_pace.ok_s is at 312");
@@ -201,6 +214,7 @@ extern const ev_entry signin_keys_wanted_entry;
 extern const ev_entry signin_fetch_now_entry;
 extern const ev_entry signin_fetch_status_entry;
 extern const ev_entry signin_keys_fetched_entry;
+extern const ev_entry signin_hold_entry;
 extern const ev_catalog signin_library;
 
 #endif

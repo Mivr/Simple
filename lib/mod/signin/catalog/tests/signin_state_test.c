@@ -63,10 +63,11 @@ static void t_pace_size_and_offsets_equal_the_plan(ctest_t *test) {
     CHECK_EQ_U64(test, offsetof(signin_pace, reason), 51);
     CHECK_EQ_U64(test, offsetof(signin_pace, n_keys), 52);
     CHECK_EQ_U64(test, offsetof(signin_pace, n_skipped), 53);
+    CHECK_EQ_U64(test, offsetof(signin_pace, hold_slots), 54);
 }
 
 static void t_pace_tail_offsets_equal_the_plan(ctest_t *test) {
-    CHECK_EQ_U64(test, offsetof(signin_pace, reserved), 54);
+    CHECK_EQ_U64(test, offsetof(signin_pace, reserved), 55);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer), 56);
     CHECK_EQ_U64(test, offsetof(signin_pace, issuer_pad), 309);
     CHECK_EQ_U64(test, offsetof(signin_pace, ok_s), 312);
@@ -75,7 +76,7 @@ static void t_pace_tail_offsets_equal_the_plan(ctest_t *test) {
 }
 
 static void t_pace_fills_its_size_with_no_implicit_padding(ctest_t *test) {
-    size_t sum = 11 * sizeof(uint32_t) + sizeof(uint64_t) + 2 * sizeof(uint16_t) + 9 * sizeof(uint8_t);
+    size_t sum = 11 * sizeof(uint32_t) + sizeof(uint64_t) + 2 * sizeof(uint16_t) + 10 * sizeof(uint8_t);
     sum += SIGNIN_PACE_MARK_RESERVED_BYTES + SIGNIN_PACE_RESERVED_BYTES + SIGNIN_HOST_MAX + SIGNIN_PACE_PAD_BYTES;
     sum += SIGNIN_PACE_OK_RESERVED_BYTES;
     CHECK_EQ_U64(test, sum, sizeof(signin_pace));

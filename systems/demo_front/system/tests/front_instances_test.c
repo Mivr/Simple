@@ -50,11 +50,11 @@ static void t_only_the_serve_slot_of_system_2_is_bound(ctest_t *test) {
     CHECK_EQ_U64(test, front_mcp()->instances[1].binds[0].kind, MCP_CALL_REQUEST_2);
 }
 
-static void t_inputs_are_the_seven_that_have_a_subscriber(ctest_t *test) {
-    static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED, MCP_HTTP_CLOSED, MCP_CLOCK_TICK,
-                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED};
-    CHECK_EQ_U64(test, demo_front_system.input_count, 7);
-    for (uint16_t index = 0; index < 7; index++) CHECK_EQ_U64(test, demo_front_system.inputs[index].kind, kinds[index]);
+static void t_inputs_are_the_eight_that_have_a_subscriber(ctest_t *test) {
+    static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED,     MCP_HTTP_CLOSED,   MCP_CLOCK_TICK,
+                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED, MCP_SIGNIN_HOLD};
+    CHECK_EQ_U64(test, demo_front_system.input_count, 8);
+    for (uint16_t index = 0; index < 8; index++) CHECK_EQ_U64(test, demo_front_system.inputs[index].kind, kinds[index]);
 }
 
 static void t_front_declares_io_blob_stored(ctest_t *test) {
@@ -91,7 +91,7 @@ CTEST_SUITE("front_instances",
             {"the_nine_instances_are_in_the_order_of_d9", t_the_nine_instances_are_in_the_order_of_d9},
             {"each_state_object_is_as_big_as_its_module_says", t_each_state_object_is_as_big_as_its_module_says},
             {"only_the_serve_slot_of_system_2_is_bound", t_only_the_serve_slot_of_system_2_is_bound},
-            {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
+            {"inputs_are_the_eight_that_have_a_subscriber", t_inputs_are_the_eight_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
             {"outlets_are_the_five_after_ax3_and_the_clock_wake", t_outlets_are_the_five_after_ax3_and_the_clock_wake},
             {"outlets_include_http_refused", t_outlets_include_http_refused},

@@ -24,7 +24,8 @@ enum {
     FETCH_SLOT_ANSWERED = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 9,
     FETCH_SLOT_RESULT = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 10,
     FETCH_SLOT_DONE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 11,
-    FETCH_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12
+    FETCH_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 12,
+    FETCH_SLOT_HOLD = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 13
 };
 
 const signin_pace *fetch_read_pace(const ev_view *view);
@@ -56,6 +57,7 @@ void fetch_note_keys(ev_out *out);
 
 void fetch_pace_on_issuer(signin_pace *state, const ev_head *head, const signin_issuer *event, ev_bytes tail);
 void fetch_pace_on_fetch_now(signin_pace *state, const ev_head *head, const signin_fetch_now *event);
+void fetch_pace_on_hold(signin_pace *state, const ev_head *head, const signin_hold *event);
 void fetch_pace_on_fetch_status(signin_pace *state, const ev_head *head, const signin_fetch_status *event);
 void fetch_pace_on_go(signin_pace *state, const ev_head *head, const outcall_go *event);
 void fetch_pace_on_tick(signin_pace *state, const ev_head *head, const clock_tick *event);

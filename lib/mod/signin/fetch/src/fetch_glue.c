@@ -71,6 +71,12 @@ static void fetch_pace_thunk_fetch_now(void *state, const ev_head *head, const u
     fetch_pace_on_fetch_now(state, head, &event);
 }
 
+static void fetch_pace_thunk_hold(void *state, const ev_head *head, const unsigned char *payload) {
+    signin_hold event;
+    memcpy(&event, payload, sizeof event);
+    fetch_pace_on_hold(state, head, &event);
+}
+
 static void fetch_pace_thunk_fetch_status(void *state, const ev_head *head, const unsigned char *payload) {
     signin_fetch_status event;
     memcpy(&event, payload, sizeof event);
@@ -105,7 +111,7 @@ static const ev_entry *const fetch_slots[] = {
     &clock_tick_entry,     &signin_issuer_entry,    &signin_keys_wanted_entry, &signin_fetch_now_entry,
     &signin_fetch_status_entry, &signin_keys_fetched_entry, &outcall_want_entry, &outcall_go_entry,
     &outcall_request_entry, &outcall_answered_entry, &outcall_result_entry,    &outcall_done_entry,
-    &clock_wake_entry};
+    &clock_wake_entry,     &signin_hold_entry};
 
 static const ev_emit fetch_tick_emits[] = {
     {.kind = FETCH_SLOT_STATUS, .most = 1, .entry = &signin_fetch_status_entry},
@@ -191,6 +197,8 @@ static const ev_fold fetch_pace_folds[] = {
      .fold = fetch_pace_thunk_started},
     {.kind = FETCH_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
      .fold = fetch_pace_thunk_wake},
+    {.kind = FETCH_SLOT_HOLD, .least = sizeof(signin_hold), .entry = &signin_hold_entry,
+     .fold = fetch_pace_thunk_hold},
 };
 
 static const ev_selector fetch_selectors[] = {

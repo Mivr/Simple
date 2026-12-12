@@ -240,4 +240,6 @@ range field plain_bytes_2 0 256
 range field plain_bytes_3 0 256
 range field plain_bytes_4 0 256
 46 clock.wake 126082e466c2ca5e92926095df476974ca91dfa885ae225492a808ba66ffb803
-head 47 8535da6b374130681544fe20760e9e1dd09ae2cfa38148533c896642e9e997be
+47 signin.hold ce9b0294fbfde94d305913b919cb3fa784f9819efdf726052a70de47ab8f253b
+range field slots 0 4
+head 48 a39bb1fee6a5a8348a951f4e0557d9e2924fb8dc10b2543597637c1e8f9c36ce

@@ -81,11 +81,11 @@ static void t_the_serve_slots_of_systems_1_to_4_are_bound(ctest_t *test) {
     }
 }
 
-static void t_inputs_are_the_seven_that_have_a_subscriber(ctest_t *test) {
-    static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED, MCP_HTTP_CLOSED, MCP_CLOCK_TICK,
-                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED};
-    CHECK_EQ_U64(test, front_system.input_count, 7);
-    for (uint16_t index = 0; index < 7; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
+static void t_inputs_are_the_eight_that_have_a_subscriber(ctest_t *test) {
+    static const uint16_t kinds[] = {MCP_HTTP_RECEIVED, MCP_HTTP_REFUSED,     MCP_HTTP_CLOSED,   MCP_CLOCK_TICK,
+                                     MCP_OUTCALL_ANSWERED, MCP_SIGNIN_ISSUER, MCP_IO_BLOB_STORED, MCP_SIGNIN_HOLD};
+    CHECK_EQ_U64(test, front_system.input_count, 8);
+    for (uint16_t index = 0; index < 8; index++) CHECK_EQ_U64(test, front_system.inputs[index].kind, kinds[index]);
 }
 
 static void t_front_declares_io_blob_stored(ctest_t *test) {
@@ -124,7 +124,7 @@ CTEST_SUITE("front_instances",
             {"the_serve_slots_of_systems_1_to_4_are_bound", t_the_serve_slots_of_systems_1_to_4_are_bound},
             {"the_notify_instances_are_alerts_ask_and_view", t_the_notify_instances_are_alerts_ask_and_view},
             {"the_shared_instance_is_front_people", t_the_shared_instance_is_front_people},
-            {"inputs_are_the_seven_that_have_a_subscriber", t_inputs_are_the_seven_that_have_a_subscriber},
+            {"inputs_are_the_eight_that_have_a_subscriber", t_inputs_are_the_eight_that_have_a_subscriber},
             {"front_declares_io_blob_stored", t_front_declares_io_blob_stored},
             {"outlets_are_the_five_after_ax3_and_the_clock_wake", t_outlets_are_the_five_after_ax3_and_the_clock_wake},
             {"outlets_include_http_refused", t_outlets_include_http_refused},

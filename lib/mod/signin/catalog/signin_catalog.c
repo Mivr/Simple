@@ -44,6 +44,12 @@ static const ev_field signin_keys_fetched_fields[] = {
      .bounded = true, .low = 0, .high = SIGNIN_KEYS_MAX},
 };
 
+static const ev_field signin_hold_fields[] = {
+    {.name = "slots", .scalar = EV_U8, .offset = offsetof(signin_hold, slots), .count = 1,
+     .bounded = true, .low = 0, .high = SIGNIN_HOLD_SLOTS_MAX},
+    {.name = "reserved", .scalar = EV_U8, .role = EV_RESERVED, .offset = offsetof(signin_hold, reserved), .count = SIGNIN_HOLD_RESERVED_BYTES},
+};
+
 const ev_entry signin_issuer_entry = {
     .name = "signin.issuer", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(signin_issuer),
     .fields = signin_issuer_fields, .field_count = sizeof signin_issuer_fields / sizeof signin_issuer_fields[0],
@@ -66,8 +72,13 @@ const ev_entry signin_keys_fetched_entry = {
     .fields = signin_keys_fetched_fields, .field_count = sizeof signin_keys_fetched_fields / sizeof signin_keys_fetched_fields[0],
     .tail = EV_TAIL_TEXT, .tail_max_bytes = SIGNIN_KEYS_FETCHED_TAIL_MAX};
 
+const ev_entry signin_hold_entry = {
+    .name = "signin.hold", .border = EV_EXTERNAL, .use = EV_CONSUMED, .fixed_bytes = sizeof(signin_hold),
+    .fields = signin_hold_fields, .field_count = sizeof signin_hold_fields / sizeof signin_hold_fields[0]};
+
 static const ev_entry *const signin_entries[] = {
-    &signin_issuer_entry, &signin_keys_wanted_entry, &signin_fetch_now_entry, &signin_fetch_status_entry, &signin_keys_fetched_entry};
+    &signin_issuer_entry, &signin_keys_wanted_entry, &signin_fetch_now_entry, &signin_fetch_status_entry, &signin_keys_fetched_entry,
+    &signin_hold_entry};
 
 const ev_catalog signin_library = {
     .name = "signin",
