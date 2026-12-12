@@ -48,7 +48,9 @@ first pass start less 120 s); its old log is committed as `data/convert_prep.dlo
 `icash_convert_old_test` requires the committed log byte for byte and runs `convert_whole` (the prep, then a restart an hour
 later): the old side lists completed receipts from the mark less 1,800 s. `icash_convert_new_test` converts the log with the
 venue, Front and Money mappings (`iccase_new_seed`), runs `convert_after` (the second half of `convert_whole`) and requires
-its first listing to start there too, and 7 days back on a store without the log.
+its first listing to start there too, and 7 days back on a store without the log: 7 days before the start's receipts
+pass, which on the asked clock (P751) begins at 03:00:06, after the login, groups and items calls of the start, at two
+seconds each (dense: 03:00:09, three seconds each; reason in plan/wave5/p751-wake-clock.md, "Switch trial re-baselines").
 
 ## The idle day (`idle_day_records_and_bytes`)
 

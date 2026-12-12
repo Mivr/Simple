@@ -502,3 +502,17 @@ in the write's own second:
 Dense's T+2 came from the runner resetting the wall to the case time while its settle ran two simulated seconds
 (`new_move_clock`), and its id=3 match was a coincidence of that. Asked puts every raise exactly one wake second
 after the old app. The held lines are re-baselined to those values, and the tests are renamed "held a second late".
+
+### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd)
+
+On a store without the converted log, the first receipt listing starts 7 days before the start's receipts pass, which
+reads the head time when its request is formed (`icash_request_form.c`, now less 604,800 s). The pass begins after the
+start's login, groups and items calls, all run inside the boot settle. Measured from the event logs at 7ac33cdd: on the
+dense clock a scripted answer landed on the next 1-second turn (request at s, answered at s+1, next call started at
+s+2), 3 s a call. On the asked clock nothing is due between a request and its answer, so the settle handles the answer
+in the same second, and the next call starts at the M9 wake one second later, 2 s a call. The pass starts at 03:00:06,
+not 03:00:09; the expected week-back start moves with it. It is timing only (kind 5 of port.md 6.4): every other byte
+of the request is equal. The same 1-second answer latency is behind the shifted window starts of the other iCash
+cases, but those are not re-baselined yet. Calls made inside a `ticks` step also lose a second at each non-tick step,
+because a wake posted `from 0` is counted from the second it reaches the clock driver, and the loop delivers it after
+the turn's wait. That is reported to sb1 and the lead before any entries are re-measured.
