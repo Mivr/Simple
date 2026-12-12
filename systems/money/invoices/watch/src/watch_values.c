@@ -25,9 +25,10 @@ bool watch_subject_get(const uint8_t subject[INVOICES_SUBJECT_BYTES], uint32_t *
     return watch_invoice_valid(value);
 }
 
-bool watch_now_s(const ev_head *head, int64_t *now_s) {
+watch_scene_state watch_now_s(int64_t time_us, int64_t *now_s) {
     *now_s = 0;
-    if (!ev_time_known(head) || head->time_us < WATCH_MICROSECONDS) return false;
-    *now_s = head->time_us / WATCH_MICROSECONDS;
-    return *now_s <= (int64_t)UINT32_MAX;
+    if (time_us == INT64_MIN) return WATCH_SCENE_UNKNOWN;
+    if (time_us < WATCH_MICROSECONDS) return WATCH_SCENE_NONE;
+    *now_s = time_us / WATCH_MICROSECONDS;
+    return *now_s <= (int64_t)UINT32_MAX ? WATCH_SCENE_OPEN : WATCH_SCENE_NONE;
 }

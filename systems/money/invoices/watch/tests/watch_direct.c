@@ -44,8 +44,15 @@ static const ev_handler *sink_row;
 static uint16_t emit_counts[EV_MAX_EMITS];
 static bool reads_dropped;
 
+static const ev_bind watch_binds[] = {{WATCH_BIND_PAYREQ_ADDED, BANK_PAYREQ_ADDED},
+                                     {WATCH_BIND_PAYMENT_MARKED, BANK_PAYREQ_PAYMENT_MARKED},
+                                     {WATCH_BIND_CANCEL_RECORDED, BANK_PAYREQ_CANCEL_RECORDED},
+                                     {WATCH_BIND_LEDGER_ADDED, MONEY_LEDGER_ENTRY_ADDED},
+                                     {WATCH_BIND_LEDGER_VOIDED, MONEY_LEDGER_ENTRY_VOIDED}};
+
 static const ev_instance invoices_instances[] = {
-    {.module = &watch_module, .state = &watch_instance_state, .state_bytes = sizeof watch_instance_state},
+    {.module = &watch_module, .state = &watch_instance_state, .state_bytes = sizeof watch_instance_state,
+     .binds = watch_binds, .bind_count = sizeof watch_binds / sizeof watch_binds[0]},
 };
 
 static const ev_subsystem subsystems[] = {

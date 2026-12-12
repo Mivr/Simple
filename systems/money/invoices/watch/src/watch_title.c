@@ -77,19 +77,24 @@ static void title_of(const money_invoices_slice *invoices, uint32_t invoice, wat
     title_number(title, invoice);
 }
 
-void watch_raise_unpaid(ev_out *out, const money_invoices_slice *invoices, uint32_t invoice) {
+bool watch_plan_unpaid(const money_invoices_slice *invoices, uint32_t invoice, watch_plan *plan) {
     watch_title title;
-    notify_raise raise = {.kind = INVOICES_NOTIFY_UNPAID, .night = 0};
-    unsigned char *tail;
     uint32_t len;
+    memset(plan, 0, sizeof *plan);
     title_of(invoices, invoice, &title);
     len = before_zero(title.text, title_cut(&title));
-    if (len == 0 || !printable(title.text, len)) return;
-    raise.title_bytes = (uint16_t)len;
-    raise.amount_cents = money_invoices_gross_cents(invoices, invoice);
-    watch_subject_put(raise.subject, invoice);
-    tail = watch_emit_notify_raise(out, &raise, len);
+    if (len == 0 || len > NOTIFY_TITLE_MAX || !printable(title.text, len)) return false;
+    plan->raise.kind = INVOICES_NOTIFY_UNPAID;
+    plan->raise.title_bytes = (uint16_t)len;
+    plan->raise.amount_cents = money_invoices_gross_cents(invoices, invoice);
+    watch_subject_put(plan->raise.subject, invoice);
+    memcpy(plan->title, title.text, len);
+    return true;
+}
+
+void watch_raise(ev_out *out, const watch_plan *plan) {
+    unsigned char *tail = watch_emit_notify_raise(out, &plan->raise, plan->raise.title_bytes);
     if (tail == NULL) return;
-    memcpy(tail, title.text, len);
+    memcpy(tail, plan->title, plan->raise.title_bytes);
     ev_commit(out);
 }

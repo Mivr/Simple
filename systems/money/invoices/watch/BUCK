@@ -7,16 +7,19 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/fmt/jutf8:jutf8",
-        "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/front/notify/catalog:catalog",
+        "//systems/money/bank/catalog:catalog",
+        "//systems/money/money/catalog:catalog",
+    ],
+    exported_deps = [
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/invoices/catalog:catalog",
         "//systems/money/shared/money_bank:money_bank",
         "//systems/money/shared/money_invoices:money_invoices",
         "//systems/money/shared/money_ledger_shared:money_ledger_shared",
-    ],
-    exported_deps = [
-        "//lib/rt/evdecl:evdecl",
-        "//systems/money/invoices/catalog:catalog",
     ],
     visibility = ["PUBLIC"],
 )
@@ -28,8 +31,9 @@ c_library(
         "tests/watch_bench_out.c",
         "tests/watch_bench_world.c",
         "tests/watch_direct.c",
+        "tests/watch_foreign.c",
     ],
-    headers = ["tests/watch_bench.h", "tests/watch_direct.h"],
+    headers = ["tests/watch_bench.h", "tests/watch_direct.h", "tests/watch_foreign.h"],
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/rt/evcat:evcat",
@@ -67,6 +71,8 @@ c_test(name = "watch_stored_test", srcs = ["tests/watch_stored_test.c"], deps = 
 c_test(name = "watch_limits_test", srcs = ["tests/watch_limits_test.c"], deps = [":bench"])
 
 c_test(name = "watch_module_test", srcs = ["tests/watch_module_test.c"], deps = [":bench"])
+
+c_test(name = "watch_wake_test", srcs = ["tests/watch_wake_test.c"], deps = [":bench"])
 
 c_library(
     name = "model",

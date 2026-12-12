@@ -150,6 +150,12 @@ static const ev_bind money_payreq_binds[] = {{PAYREQ_BIND_RECEIPT_SET, MONEY_SAL
                                             {PAYREQ_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO},
                                             {PAYREQ_BIND_SALES_REJECTED, MONEY_SALES_REJECTED}};
 
+static const ev_bind money_watch_binds[] = {{WATCH_BIND_PAYREQ_ADDED, BANK_PAYREQ_ADDED},
+                                           {WATCH_BIND_PAYMENT_MARKED, BANK_PAYREQ_PAYMENT_MARKED},
+                                           {WATCH_BIND_CANCEL_RECORDED, BANK_PAYREQ_CANCEL_RECORDED},
+                                           {WATCH_BIND_LEDGER_ADDED, MONEY_LEDGER_ENTRY_ADDED},
+                                           {WATCH_BIND_LEDGER_VOIDED, MONEY_LEDGER_ENTRY_VOIDED}};
+
 static const ev_bind money_monthcheck_binds[] = {
     {MONTHCHECK_BIND_LEDGER_ADDED, MONEY_LEDGER_ENTRY_ADDED},
     {MONTHCHECK_BIND_LEDGER_VOIDED, MONEY_LEDGER_ENTRY_VOIDED},
@@ -187,7 +193,8 @@ static const ev_instance money_bank_instances[MONEY_BANK_INSTANCES] = {
 
 static const ev_instance money_invoices_instances[MONEY_INVOICES_INSTANCES] = {
     {.module = &invoices_module},
-    {.module = &watch_module, .state = &money_watch_object, .state_bytes = sizeof money_watch_object},
+    {.module = &watch_module, .state = &money_watch_object, .state_bytes = sizeof money_watch_object,
+     .binds = money_watch_binds, .bind_count = sizeof money_watch_binds / sizeof money_watch_binds[0]},
     {.module = &invoices_ask_module},
     {.module = &view_list_module},
     {.module = &view_files_module},

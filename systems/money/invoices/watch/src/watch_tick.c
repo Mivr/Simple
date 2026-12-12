@@ -4,42 +4,54 @@
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/money/invoices/watch/src/watch_inner.h"
 
-static bool scene_of(const ev_view *view, const ev_head *head, watch_scene *scene) {
-    int64_t now_s = 0;
-    scene->raises = watch_read_raises(view);
-    scene->invoices = watch_read_invoices(view);
-    scene->bank = watch_read_bank(view);
-    scene->ledger = watch_read_ledger(view);
-    scene->today = 0;
-    if (scene->raises == NULL || scene->invoices == NULL || scene->bank == NULL || scene->ledger == NULL) return false;
-    if (!watch_pending_room(scene->raises) || !watch_now_s(head, &now_s)) return false;
-    scene->today = eutime_local_day(now_s, WATCH_UTC_OFFSET_S);
+watch_world watch_world_of(const ev_view *view) {
+    watch_world world = {.raises = watch_read_raises(view), .invoices = watch_read_invoices(view),
+                         .bank = watch_read_bank(view), .ledger = watch_read_ledger(view)};
+    return world;
+}
+
+watch_scene_state watch_scene_of(const watch_world *world, int64_t time_us, watch_scene *scene) {
+    watch_scene_state state;
+    memset(scene, 0, sizeof *scene);
+    scene->raises = world->raises;
+    scene->invoices = world->invoices;
+    scene->bank = world->bank;
+    scene->ledger = world->ledger;
+    if (world->raises == NULL || world->invoices == NULL || world->bank == NULL || world->ledger == NULL) {
+        return WATCH_SCENE_NONE;
+    }
+    if (!watch_pending_room(world->raises)) return WATCH_SCENE_NONE;
+    state = watch_now_s(time_us, &scene->now_s);
+    if (state == WATCH_SCENE_OPEN) scene->today = eutime_local_day(scene->now_s, WATCH_UTC_OFFSET_S);
+    return state;
+}
+
+bool watch_next_raise(const watch_scene *scene, watch_plan *plan) {
+    uint32_t used = money_invoices_count(scene->invoices);
+    for (uint32_t invoice = 1; invoice <= used; invoice++) {
+        if (watch_unpaid(scene, invoice)) return watch_plan_unpaid(scene->invoices, invoice, plan);
+    }
+    return false;
+}
+
+static bool answer_refusal(const ev_view *view, const ev_step_refused *event, invoices_raise_refused *refused) {
+    const watch_raises *raises = watch_read_raises(view);
+    const watch_pending *pending;
+    if (raises == NULL || event->origin_seq == 0u || event->origin_system != ev_view_system(view)) return false;
+    pending = watch_pending_by_seq(raises, event->origin_seq);
+    if (pending == NULL) return false;
+    memset(refused, 0, sizeof *refused);
+    refused->kind = INVOICES_NOTIFY_UNPAID;
+    watch_subject_put(refused->subject, pending->invoice);
     return true;
 }
 
-void watch_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
-    watch_scene scene;
-    uint32_t used;
-    (void)event;
-    if (!scene_of(view, head, &scene)) return;
-    used = money_invoices_count(scene.invoices);
-    for (uint32_t invoice = 1; invoice <= used; invoice++) {
-        if (!watch_unpaid(&scene, invoice)) continue;
-        watch_raise_unpaid(out, scene.invoices, invoice);
-        return;
-    }
-}
-
 void watch_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
-    const watch_raises *raises = watch_read_raises(view);
-    const watch_pending *pending;
     invoices_raise_refused refused;
-    (void)head;
-    if (raises == NULL || event->origin_seq == 0u || event->origin_system != ev_view_system(view)) return;
-    pending = watch_pending_by_seq(raises, event->origin_seq);
-    if (pending == NULL) return;
-    memset(&refused, 0, sizeof refused);
-    refused.kind = INVOICES_NOTIFY_UNPAID;
-    watch_subject_put(refused.subject, pending->invoice);
+    watch_raises *after;
+    if (!answer_refusal(view, event, &refused)) return;
     (void)watch_emit_raise_refused(out, &refused);
+    after = watch_book_after(out, watch_read_raises(view));
+    if (after != NULL) watch_raises_on_raise_refused(after, head, &refused);
+    watch_post_step(view, head, after, out);
 }

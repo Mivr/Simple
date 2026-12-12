@@ -62,6 +62,7 @@ enum { PAYREQ_SALES_BINDS = 5 };
 
 static uint64_t binds_of(const ev_module *module) {
     if (module == &payreq_module) return PAYREQ_SALES_BINDS;
+    if (module == &watch_module) return WATCH_BIND_COUNT;
     if (module == &monthchange_module) return MONTHCHANGE_BIND_COUNT;
     return module == &monthcheck_module ? MONTHCHECK_BIND_COUNT : 0u;
 }

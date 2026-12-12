@@ -86,6 +86,14 @@ static const unsigned char *output_of(uint16_t kind, uint32_t *len) {
     return payload;
 }
 
+static uint32_t outputs_but_wake(void) {
+    ev_head head;
+    const unsigned char *payload = NULL;
+    uint32_t total = watch_direct_total();
+    require(!watch_direct_output(INVOICES_CLOCK_WAKE, 1, &head, &payload));
+    return watch_direct_output(INVOICES_CLOCK_WAKE, 0, &head, &payload) ? total - 1u : total;
+}
+
 static void check_subject(const uint8_t *subject, uint32_t invoice) {
     uint8_t expected[INVOICES_SUBJECT_BYTES] = {0};
     memcpy(expected, &invoice, sizeof invoice);
@@ -99,7 +107,7 @@ static void deliver_tick(int64_t time_us) {
     uint32_t len = 0;
     const unsigned char *payload;
     require(watch_direct_tick(time_us) && watch_direct_sound());
-    require(watch_direct_total() == (expected.raised ? 1u : 0u));
+    require(outputs_but_wake() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
     payload = output_of(DIRECT_RAISE, &len);
     memcpy(&raise, payload, sizeof raise);
@@ -118,7 +126,7 @@ static void deliver_refusal(fuzz_reader *input) {
     refusal.origin_system = watch_fuzz_byte(input) % 4u == 3u ? 5u : world.system;
     expected = watch_model_refusal(&world, &refusal);
     require(watch_direct_handle(EV_KIND_STEP_REFUSED, &refusal, sizeof refusal, watch_fuzz_time_us(input)) && watch_direct_sound());
-    require(watch_direct_total() == (expected.raised ? 1u : 0u));
+    require(outputs_but_wake() == (expected.raised ? 1u : 0u));
     if (!expected.raised) return;
     memcpy(&refused, output_of(INVOICES_RAISE_REFUSED, &len), sizeof refused);
     require(len == sizeof refused && refused.kind == INVOICES_NOTIFY_UNPAID);
