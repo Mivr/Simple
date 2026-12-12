@@ -10,7 +10,7 @@ static void give_up(const icash_sync_sync *sync, ev_out *out) {
     ended.operation = sync->operation;
     ended.note = ICASH_NOTE_GIVEN_UP;
     ended.outcome = OUTCALL_OUTCOME_TIMEOUT;
-    (void)icash_sync_emit_ended(out, &ended);
+    if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);
 }
 
 static uint32_t budget_of(uint16_t operation) {
@@ -27,10 +27,11 @@ static void ask(const icash_started *started, ev_out *out) {
     want.attempts_max = ICASH_SYNC_ATTEMPTS;
     memcpy(want.arg, started->arg, sizeof want.arg);
     if (!icash_sync_emit_started(out, started)) return;
+    icash_sync_after_started(out, started);
     (void)icash_sync_emit_want(out, &want);
 }
 
-void icash_sync_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+void icash_sync_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     icash_sync_world world = {.money = icash_sync_read_money(view), .venue = icash_sync_read_venue(view)};
     icash_sync_clock clock = {.now_utc = icash_sync_seconds(head->time_us), .step_s = icash_sync_step_of(event->missed)};

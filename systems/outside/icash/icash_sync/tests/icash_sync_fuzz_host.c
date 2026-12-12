@@ -26,6 +26,9 @@ static host_output outputs[HOST_OUTPUTS];
 static uint32_t output_count;
 static uint32_t world;
 static bool worlds_built;
+static clock_wake wakes[HOST_OUTPUTS];
+static uint32_t wake_count;
+static _Alignas(16) unsigned char host_room[ICASH_SYNC_SCRATCH_BYTES];
 
 static void need(bool holds) {
     if (!holds) abort();
@@ -93,8 +96,8 @@ static void host_commit(ev_out *out) {
 
 static void *host_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    *bytes = 0;
-    return NULL;
+    *bytes = sizeof host_room;
+    return host_room;
 }
 
 static const ev_handler *handler_of(uint16_t kind) {
@@ -107,6 +110,35 @@ static const ev_handler *handler_of(uint16_t kind) {
 static bool accepted(const ev_handler *row, const fuzz_record *record, bool stored) {
     if (evcat_layout(row->entry, record->payload, record->length) != EVCAT_VALID) return false;
     return stored || evcat_values(row->entry, record->payload, record->length) == EVCAT_VALID;
+}
+
+static void split_wakes(void) {
+    uint32_t kept = 0;
+    wake_count = 0;
+    for (uint32_t index = 0; index < output_count; index++) {
+        if (outputs[index].head.kind != ICASH_CLOCK_WAKE) {
+            if (kept != index) outputs[kept] = outputs[index];
+            kept++;
+            continue;
+        }
+        need(outputs[index].head.len == sizeof(clock_wake));
+        memcpy(&wakes[wake_count], outputs[index].payload, sizeof(clock_wake));
+        wake_count++;
+    }
+    output_count = kept;
+}
+
+uint32_t fuzz_wakes(clock_wake *first) {
+    if (wake_count > 0) *first = wakes[0];
+    return wake_count;
+}
+
+const outside_money_money *fuzz_host_money(void) {
+    return &worlds_money[world];
+}
+
+const outside_venue_venue *fuzz_host_venue(void) {
+    return &worlds_venue[world];
 }
 
 static void stamp_outputs(const fuzz_record *record) {
@@ -127,10 +159,12 @@ bool icash_sync_fuzz_host_deliver(const icash_sync_sync *sync, uint16_t kind, co
     host_turn turn = {.out = {.reserve = host_reserve, .commit = host_commit, .scratch = host_scratch}, .row = row};
     ev_head head = {.len = record->length, .kind = kind, .seq = record->seq, .time_us = record->time_us};
     output_count = 0;
+    wake_count = 0;
     need(row != NULL);
     if (!accepted(row, record, stored)) return false;
     row->handle(&view, &head, record->payload, &turn.out);
     need(!turn.reserved);
+    split_wakes();
     stamp_outputs(record);
     return true;
 }

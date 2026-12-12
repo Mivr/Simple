@@ -7,6 +7,7 @@ c_library(
     deps = ["//lib/rt/evcontract:evcontract"],
     exported_deps = [
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/money/catalog:catalog",
@@ -43,6 +44,12 @@ c_library(
         "//systems/outside/shared/outside_venue:outside_venue",
         "//systems/outside/sync/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "icash_sync_wake_test",
+    srcs = ["tests/icash_sync_wake_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

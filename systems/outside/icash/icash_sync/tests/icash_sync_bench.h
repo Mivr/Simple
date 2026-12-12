@@ -88,6 +88,7 @@ icash_started icash_sync_bench_chosen(void);
 bool bench_pos_group(uint32_t group, const char *name, uint8_t flags);
 bool bench_pos_item(uint32_t key, uint32_t pos_id);
 bool bench_pos_change(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind);
+evtest_rc bench_pos_change_step(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind);
 bool bench_pos_add_into(uint32_t change, uint32_t key, uint32_t group);
 bool bench_pos_change_done(uint32_t change, uint32_t key, uint32_t pos_id);
 bool bench_pos_change_failed(uint32_t change);

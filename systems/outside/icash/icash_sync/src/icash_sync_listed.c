@@ -62,7 +62,7 @@ static void queue_left_open(const icash_sync_sync *sync, const outside_money_mon
     }
 }
 
-void icash_sync_on_listed(const ev_view *view, const ev_head *head, const icash_listed *event, ev_out *out) {
+void icash_sync_listed_decide(const ev_view *view, const ev_head *head, const icash_listed *event, ev_out *out) {
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     const outside_money_money *money = icash_sync_read_money(view);
     icash_queued queued;
@@ -73,5 +73,5 @@ void icash_sync_on_listed(const ev_view *view, const ev_head *head, const icash_
     if (event->listing == ICASH_LISTING_COMPLETED) queue_completed(sync, money, event, &queued);
     else if ((event->flags & ICASH_LISTED_UNSORTED) == 0) queue_left_open(sync, money, event, &queued);
     if (queued.count == 0 && queued.overflow == 0) return;
-    (void)icash_sync_emit_queued(out, &queued);
+    if (icash_sync_emit_queued(out, &queued)) icash_sync_after_queued(out, &queued);
 }

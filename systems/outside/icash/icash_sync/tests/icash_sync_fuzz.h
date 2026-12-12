@@ -28,6 +28,9 @@ uint16_t icash_sync_fuzz_output_kind(uint32_t index);
 bool icash_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
 bool icash_sync_fuzz_output(uint16_t kind, void *into, uint32_t length);
 bool icash_sync_fuzz_kinds(const uint16_t *kinds, uint32_t count);
+uint32_t fuzz_wakes(clock_wake *first);
+const outside_money_money *fuzz_host_money(void);
+const outside_venue_venue *fuzz_host_venue(void);
 bool fuzz_queue_holds(const icash_sync_sync *before, const icash_sync_sync *after, const uint32_t *ids, uint32_t count);
 
 #endif

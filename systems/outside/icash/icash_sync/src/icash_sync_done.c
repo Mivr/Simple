@@ -81,7 +81,7 @@ static void end_call(const icash_sync_sync *sync, const outcall_done *done, uint
                                                                                   : OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     memcpy(ended.done, done->done_arg, sizeof ended.done);
-    (void)icash_sync_emit_ended(out, &ended);
+    if (icash_sync_emit_ended(out, &ended)) icash_sync_after_ended(out, &ended);
 }
 
 static bool answers_the_open_call(const icash_sync_sync *sync, const outcall_done *done) {
@@ -89,7 +89,7 @@ static bool answers_the_open_call(const icash_sync_sync *sync, const outcall_don
     return done->call == sync->call && done->operation == sync->operation;
 }
 
-void icash_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
+void icash_sync_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     const outside_money_money *money = icash_sync_read_money(view);
     uint8_t outcome = icash_sync_outcome_of(event->outcome);

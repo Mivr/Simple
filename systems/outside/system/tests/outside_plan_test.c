@@ -64,13 +64,13 @@ static void t_the_run_wanted_bind_reaches_viva_sync(ctest_t *test) {
     check_run_wanted(test, 2, "viva.sync");
 }
 
-static void t_the_run_wanted_is_folded_by_three_syncs_and_wakes_viva_and_d1(ctest_t *test) {
+static void t_the_run_wanted_is_folded_by_three_syncs_and_wakes_all_three(ctest_t *test) {
     const evplan_kind *kind;
     CHECK(test, build_strict());
     kind = evplan_kind_of(&bench.plan, OUTSIDE_BENCH_OUTSIDE, SYNC_RUN_WANTED);
     CHECK(test, kind != NULL);
     if (kind == NULL) return;
-    CHECK_EQ_U64(test, kind->handler_count, 2);
+    CHECK_EQ_U64(test, kind->handler_count, 3);
     CHECK_EQ_U64(test, kind->fold_count, 3);
 }
 
@@ -102,6 +102,6 @@ CTEST_SUITE("outside_plan",
             {"the_run_wanted_bind_reaches_icash_sync", t_the_run_wanted_bind_reaches_icash_sync},
             {"the_run_wanted_bind_reaches_d1_sync", t_the_run_wanted_bind_reaches_d1_sync},
             {"the_run_wanted_bind_reaches_viva_sync", t_the_run_wanted_bind_reaches_viva_sync},
-            {"the_run_wanted_is_folded_by_three_syncs_and_wakes_viva_and_d1", t_the_run_wanted_is_folded_by_three_syncs_and_wakes_viva_and_d1},
+            {"the_run_wanted_is_folded_by_three_syncs_and_wakes_all_three", t_the_run_wanted_is_folded_by_three_syncs_and_wakes_all_three},
             {"the_sync_tick_is_handled_by_declare_rows_alone", t_the_sync_tick_is_handled_by_declare_rows_alone},
             {"the_three_requests_are_emitted_and_no_outlet_is_routed", t_the_three_requests_are_emitted_and_no_outlet_is_routed})

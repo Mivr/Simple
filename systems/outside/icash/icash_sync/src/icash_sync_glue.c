@@ -24,6 +24,69 @@ static void icash_sync_thunk_listed(const ev_view *view, const ev_head *head, co
     icash_sync_on_listed(view, head, &event, out);
 }
 
+static void icash_sync_thunk_rt_started(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                        ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_rt_started(view, head, &event, out);
+}
+
+static void icash_sync_thunk_pull_again(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                        ev_out *out) {
+    icash_pull_again event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_pull_again(view, head, &event, out);
+}
+
+static void icash_sync_thunk_run_wanted(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                        ev_out *out) {
+    sync_run_wanted event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_run_wanted(view, head, &event, out);
+}
+
+static void icash_sync_thunk_group_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    pos_group event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_group_set(view, head, &event, out);
+}
+
+static void icash_sync_thunk_change_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                        ev_out *out) {
+    pos_change_set event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_change_set(view, head, &event, out);
+}
+
+static void icash_sync_thunk_category_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                          ev_out *out) {
+    pos_category_set event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_category_set(view, head, &event, out);
+}
+
+static void icash_sync_thunk_category_change_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                                 ev_out *out) {
+    pos_category_change_set event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_category_change_set(view, head, &event, out);
+}
+
+static void icash_sync_thunk_category_applied(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                              ev_out *out) {
+    pos_category_applied event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_category_applied(view, head, &event, out);
+}
+
+static void icash_sync_thunk_event_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                       ev_out *out) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_on_event_set(view, head, &event, out);
+}
+
 static void icash_sync_thunk_step_refused(const ev_view *view, const ev_head *head, const unsigned char *payload,
                                           ev_out *out) {
     ev_step_refused event;
@@ -65,6 +128,12 @@ static void icash_sync_sync_thunk_pull_again(void *state, const ev_head *head, c
     icash_pull_again event;
     memcpy(&event, payload, sizeof event);
     icash_sync_sync_on_pull_again(state, head, &event);
+}
+
+static void icash_sync_sync_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    icash_sync_sync_on_clock_wake(state, head, &event);
 }
 
 static void icash_sync_sync_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
@@ -111,10 +180,15 @@ static void icash_sync_sync_thunk_category_refused(void *state, const ev_head *h
 
 static const ev_entry *const icash_sync_slots[] = {&sync_run_wanted_entry};
 
+static const ev_emit icash_sync_wake_emits[] = {
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
 static const ev_emit icash_sync_tick_emits[] = {
     {.kind = ICASH_STARTED, .most = 1, .entry = &icash_started_entry},
     {.kind = ICASH_OUTCALL_WANT, .most = 1, .entry = &outcall_want_entry},
     {.kind = ICASH_ENDED, .most = 1, .entry = &icash_ended_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_sync_done_emits[] = {
@@ -123,14 +197,17 @@ static const ev_emit icash_sync_done_emits[] = {
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_DONE, .most = 1, .entry = &pos_category_done_entry},
     {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_REFUSED, .most = 1, .entry = &pos_category_refused_entry},
     {.kind = ICASH_ENDED, .most = 1, .entry = &icash_ended_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_sync_listed_emits[] = {
     {.kind = ICASH_QUEUED, .most = 1, .entry = &icash_queued_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit icash_sync_refused_emits[] = {
     {.kind = ICASH_UNSURE, .most = 1, .entry = &icash_unsure_entry},
+    {.kind = ICASH_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler icash_sync_handlers[] = {
@@ -146,6 +223,33 @@ static const ev_handler icash_sync_handlers[] = {
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
      .handle = icash_sync_thunk_step_refused, .emits = icash_sync_refused_emits,
      .emit_count = sizeof icash_sync_refused_emits / sizeof icash_sync_refused_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = icash_sync_thunk_rt_started, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = ICASH_PULL_AGAIN, .least = sizeof(icash_pull_again), .entry = &icash_pull_again_entry,
+     .handle = icash_sync_thunk_pull_again, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = ICASH_SYNC_SLOT_RUN_WANTED, .least = sizeof(sync_run_wanted), .entry = &sync_run_wanted_entry,
+     .handle = icash_sync_thunk_run_wanted, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_POS_GROUP_SET, .least = sizeof(pos_group), .entry = &pos_group_set_entry,
+     .handle = icash_sync_thunk_group_set, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_POS_CHANGE_SET, .least = sizeof(pos_change_set), .entry = &pos_change_set_entry,
+     .handle = icash_sync_thunk_change_set, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_SET, .least = sizeof(pos_category_set), .entry = &pos_category_set_entry,
+     .handle = icash_sync_thunk_category_set, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_CHANGE_SET, .least = sizeof(pos_category_change_set), .entry = &pos_category_change_set_entry,
+     .handle = icash_sync_thunk_category_change_set, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_POS_CATEGORY_APPLIED, .least = sizeof(pos_category_applied), .entry = &pos_category_applied_entry,
+     .handle = icash_sync_thunk_category_applied, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
+    {.kind = OUTSIDE_FOREIGN_CALENDAR_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
+     .handle = icash_sync_thunk_event_set, .emits = icash_sync_wake_emits,
+     .emit_count = sizeof icash_sync_wake_emits / sizeof icash_sync_wake_emits[0]},
 };
 
 static const ev_fold icash_sync_sync_folds[] = {
@@ -162,6 +266,8 @@ static const ev_fold icash_sync_sync_folds[] = {
      .fold = icash_sync_sync_thunk_pull_again},
     {.kind = ICASH_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .fold = icash_sync_sync_thunk_clock_tick},
+    {.kind = ICASH_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = icash_sync_sync_thunk_clock_wake},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
      .fold = icash_sync_sync_thunk_rt_started},
     {.kind = ICASH_SYNC_SLOT_RUN_WANTED, .least = sizeof(sync_run_wanted), .entry = &sync_run_wanted_entry,
@@ -198,6 +304,7 @@ const ev_module icash_sync_module = {
     .slots = icash_sync_slots,
     .slot_count = sizeof icash_sync_slots / sizeof icash_sync_slots[0],
     .state_bytes = sizeof(icash_sync_state),
+    .scratch_bytes = ICASH_SYNC_SCRATCH_BYTES,
 };
 
 const icash_sync_sync *icash_sync_read_sync(const ev_view *view) {

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
@@ -47,7 +48,8 @@ enum {
     ICASH_SYNC_STREAK_MAX = 8,
     ICASH_SYNC_EVENTS_SCAN = 16,
     ICASH_SYNC_OPEN_SCAN = 64,
-    ICASH_SYNC_REASON_BYTES = ICASH_REASON_BYTES
+    ICASH_SYNC_REASON_BYTES = ICASH_REASON_BYTES,
+    ICASH_SYNC_SCRATCH_BYTES = 4608
 };
 
 enum {
@@ -139,6 +141,8 @@ typedef struct icash_sync_sync {
     icash_sync_sent book[ICASH_SYNC_BOOK_CAP];
     uint32_t queue[ICASH_SYNC_QUEUE_CAP];
     icash_sync_fetched fetched[ICASH_SYNC_FETCHED_CAP];
+    uint32_t wake_s;
+    uint32_t wake_reserved;
 } icash_sync_sync;
 
 typedef struct icash_sync_state {
@@ -167,8 +171,9 @@ _Static_assert(offsetof(icash_sync_sync, reason) == 240, "icash_sync_sync has no
 _Static_assert(offsetof(icash_sync_sync, book) == 304, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, queue) == 432, "icash_sync_sync has no implicit padding");
 _Static_assert(offsetof(icash_sync_sync, fetched) == 2480, "icash_sync_sync has no implicit padding");
-_Static_assert(sizeof(icash_sync_sync) == 4528, "the sync selector is 4,528 bytes");
-_Static_assert(sizeof(icash_sync_state) == 4528, "the module state is the selector");
+_Static_assert(offsetof(icash_sync_sync, wake_s) == 4528, "icash_sync_sync has no implicit padding");
+_Static_assert(sizeof(icash_sync_sync) == 4536, "the sync selector is 4,536 bytes");
+_Static_assert(sizeof(icash_sync_state) == 4536, "the module state is the selector");
 
 extern const ev_module icash_sync_module;
 
@@ -181,5 +186,10 @@ bool icash_sync_needs_fetch(const icash_sync_sync *sync, const outside_money_mon
 uint32_t icash_sync_queue_head(const icash_sync_sync *sync);
 uint32_t icash_sync_queue_len(const icash_sync_sync *sync);
 uint32_t icash_sync_skipped(const icash_sync_sync *sync);
+clockwake_need icash_sync_need(const icash_sync_sync *sync, const outside_money_money *money,
+                               const outside_venue_venue *venue, int64_t time_us);
+clockwake_need icash_sync_need_view(const ev_view *view, int64_t time_us);
+
+extern const clockwake_probe icash_sync_clock_probe;
 
 #endif

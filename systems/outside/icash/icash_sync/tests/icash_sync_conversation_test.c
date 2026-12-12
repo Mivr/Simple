@@ -32,13 +32,15 @@ static uint32_t react_done(const outcall_done *done, bool stored) {
 
 static void t_starts_empty(ctest_t *test) {
     static const icash_sync_sync empty;
+    static icash_sync_sync woken;
+    woken.wake_s = 1;
     CHECK(test, bench_reset());
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
     CHECK_EQ_I64(test, icash_sync_bench_start(), EVTEST_OK);
-    CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
+    CHECK_EQ_MEM(test, state(), sizeof woken, &woken, sizeof woken);
     CHECK(test, bench_quiet() && icash_sync_bench_run_wanted(SYNC_ADAPTER_ICASH));
     CHECK_EQ_I64(test, icash_sync_bench_start(), EVTEST_OK);
-    CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
+    CHECK_EQ_MEM(test, state(), sizeof woken, &woken, sizeof woken);
 }
 
 static void t_a_wait_open_at_a_restart_is_settled(ctest_t *test) {

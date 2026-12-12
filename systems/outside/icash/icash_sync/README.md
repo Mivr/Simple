@@ -10,9 +10,9 @@ refusal of its own write result with `icash.unsure`. Everything else happens in 
 | Part | Content |
 |---|---|
 | module | `icash.sync`; descriptor `icash_sync_module`; C prefix `icash_sync` |
-| selector | `icash.sync` (`icash_sync_sync`, 4,528 bytes), the one member of `icash_sync_state` |
-| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) + `icash.ended`; `icash.listed` → `icash.queued`; `rt.step_refused` → `icash.unsure` |
-| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40) |
+| selector | `icash.sync` (`icash_sync_sync`, 4,536 bytes), the one member of `icash_sync_state`; scratch 4,608 (a copy of the selector, P748) |
+| handlers | `clock.tick` → `icash.started` + `outcall.want`, or `icash.ended` (give-up); `outcall.done` → result (at most one) + `icash.ended`; `icash.listed` → `icash.queued`; `rt.step_refused` → `icash.unsure`; each of these and `rt.started`, `icash.pull_again`, the slot `sync.run_wanted` and six foreign facts → at most one `clock.wake` (P748) |
+| folds | `icash.started`, `icash.ended`, `icash.queued`, `icash.unsure`, `icash.refusal_text`, `icash.pull_again`, `clock.tick`, `clock.wake`, `rt.started`, the slot `sync.run_wanted`, and `pos.change_done`, `pos.change_refused`, `pos.category_done`, `pos.category_refused` (the book, D40) |
 | reads | `icash.sync`, `outside.money`, `outside.venue` |
 | slot | `sync.run_wanted` (fold only; the binding is T676b's) |
 
@@ -106,6 +106,28 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
 | `three_hundred_receipts_are_read_once_each_under_every_limit` | parse and listing modules |
 | `a_cold_start_still_fills_products...`, `a_second_pull_changes_nothing...` | group hub; parse module |
 
+## The wake (P748, `perf-ticks.md` K)
+
+`icash_sync_need(sync, money, venue, time)` is the need of the tick's choice (`icash_sync_pick`): none without
+`icash.sync`; 1 while a count is fresh; while a call is open the give-up count (`left_s[CALL]`, at least 1); 60 seconds
+for an unknown time; else, when there is work, the larger of the gate (`left_s[RETRY]`, and `left_s[CONFIG]` while not
+configured) and the work, at least 1; none without work. The work is 0 while a listing is open or a write waits in
+`outside.money` (a category or a push the pick would take), else the least of the detail queue (`left_s[PAUSE]`, and
+the end of the detail window, a data time, once the budget of 900 is spent), the pull, the receipts pass and the
+deleted and open passes (each 0 when wanted, else its count). The pass waits `left_s[PASS_RUNNING]` while the venue
+runs, else the lesser of `left_s[PASS_IDLE]` and the larger of `left_s[PASS_RUNNING]` and the time until the next
+published event of the next hour comes within `ICASH_SYNC_EVENT_LEAD_S` (a data time). The probe is
+`icash_sync_clock_probe` on `icash.sync`, `wake_s`.
+
+- A tick posts the need of the state after its own fold, its `icash.started` or its give-up `icash.ended`.
+- `outcall.done`, `icash.listed`, the refusal, `rt.started` and `icash.pull_again` post the need of the state after
+  their records, only below the pending wake (M9).
+- The slot `sync.run_wanted` (BK4) and the facts that can make work due sooner (ruling BM1: `pos.group_set`,
+  `pos.change_set`, `pos.category_set`, `pos.category_change_set`, `pos.category_applied`, `calendar.event_set`) have
+  a handler whose only emit is a wake of 1. The facts that only take work away (applied, failed, named, gone and
+  dropped changes and groups, items, sales, `calendar.event_removed`) are not handled: a pending wake can then be
+  early, never late.
+
 ## Files
 
 | File | Content |
@@ -117,8 +139,9 @@ guard of the call (`ICASH_CLOCK_BACK_S`) is gone.
 | `src/icash_sync_fold_call.c`, `_fold_marks.c` | the folds |
 | `src/icash_sync_succeed.c`, `_fail.c` | the ended fold by outcome |
 | `src/icash_sync_count.c`, `_queue.c`, `_part.h` | counts, queue and fetched ring, book |
+| `src/icash_sync_need.c`, `_wake.c`, `_lift.c` | the need, the wakes after each step, the wake-only handlers |
 | `tests/icash_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/icash_sync_*_test.c` | 15 test files, 186 tests |
+| `tests/icash_sync_*_test.c` | 16 test files, 197 tests |
 | `tests/icash_sync_fuzz*.c`, `.h` | `icash_sync_fuzz`: a raw state, up to 12 stored records with extreme fields (some tied to the state's call, operation, book or change) through every fold row, then one tick, done, listing or routed refusal to its handler, each fold and the outputs checked against independent models |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads over an empty or a seeded world, an

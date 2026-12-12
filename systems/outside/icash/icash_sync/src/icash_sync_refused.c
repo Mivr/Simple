@@ -10,7 +10,7 @@ static const icash_sync_sent *sent_record(const icash_sync_sync *sync, uint64_t 
     return NULL;
 }
 
-void icash_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+void icash_sync_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
     const icash_sync_sync *sync = icash_sync_read_sync(view);
     const icash_sync_sent *sent;
     icash_unsure unsure;
@@ -21,7 +21,7 @@ void icash_sync_on_step_refused(const ev_view *view, const ev_head *head, const 
     memset(&unsure, 0, sizeof unsure);
     unsure.change = sent->change;
     unsure.operation = sent->operation;
-    (void)icash_sync_emit_unsure(out, &unsure);
+    if (icash_sync_emit_unsure(out, &unsure)) icash_sync_after_unsure(out, &unsure);
 }
 
 void icash_sync_book_forward(icash_sync_sync *sync, const ev_head *head, uint32_t change, uint16_t kind) {

@@ -66,6 +66,11 @@ bool bench_pos_change(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind)
     return folded(OUTSIDE_FOREIGN_POS_CHANGE_SET, &set, sizeof set);
 }
 
+evtest_rc bench_pos_change_step(uint32_t change, uint32_t rev, uint32_t key, uint8_t kind) {
+    pos_change_set set = change_of(change, rev, key, kind);
+    return icash_sync_bench_step(OUTSIDE_FOREIGN_POS_CHANGE_SET, &set, sizeof set, false);
+}
+
 bool bench_pos_add_into(uint32_t change, uint32_t key, uint32_t group) {
     pos_change_set set = change_of(change, 1, key, POS_CHANGE_ADD);
     set.group = group;

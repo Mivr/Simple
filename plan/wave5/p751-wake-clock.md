@@ -240,3 +240,29 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   readers moved to the helper `systems/outside/d1/d1_text`: ISO times, row keys, arrival times, UUIDs, the notes hash and
   cuts, with their named tests. The digit and hex readers became lookups, so the moved code carries none of the old
   paths' char arithmetic or narrowing casts. `d1_parse` is 1,953 code lines with the wakes, `d1_text` 161; the slug rules stayed.
+
+**`icash_sync` readings (sint, P748, 2026-12-12).**
+- `d1_sync`'s form: a scratch room holding a copy of `icash.sync` (4,608 bytes), folded at each emit site (`icash.started`,
+  `icash.ended`, `icash.queued`, `icash.unsure`). The `pos.*_done` and `_refused` results touch only the book, which the
+  need does not read, so they are not folded into the copy. `wake_s` and a reserved word are appended (4,528 to 4,536).
+- The need follows `icash_sync_pick`. Fresh gives 1. An open call gives the give-up count. An unknown time gives 60.
+  Otherwise the result is the larger of the gate and the work: retry, plus config while not configured. The work is
+  0 for an open listing or a waiting write, else the least of detail, pull, pass, deleted and open. Two waits are data
+  times: the detail window once the budget is spent, and the time until the next published event comes within the lead.
+  Both are scanned and clamped as `viva_sync` does.
+- Ruling BM1 for iCash: wake-only handlers (wake 1) go on the slot `sync.run_wanted` (BK4) and on the six foreign facts
+  that can make work due sooner: `pos.group_set`, `pos.change_set`, `pos.category_set`, `pos.category_change_set`,
+  `pos.category_applied` and `calendar.event_set`. A category applied gives a waiting add its group. An event set
+  can bring the running window closer. The facts that only take work away get no handler, because a pending wake is
+  then early, never late.
+- Not configured: d1 posts nothing in this state, but iCash posts the config count. The old module retried after
+  `config_retry_utc`, and the pick waits on `left_s[CONFIG]` (`not_configured_posts_the_config_count`).
+- The bench gains a scratch and the need hook, with the slot and the six facts as cross kinds. The fuzz host gains a
+  scratch room, splits wakes from the outputs, checks the tick and step wake rules against `icash_sync_need`, and models
+  the wake fold and the tick's reset.
+- Pins:
+  - `CLUB_PLAN_REFS` goes from 917 to 927.
+  - Outside bounds: iCash tick 675,824, iCash answered 128,736, `rt.started` 288,480, routed refusal 1,232,
+    `call.request_3` 197,744, and +56 for each handled foreign fact. The d1 tick, 696,400, is still the largest.
+  - `small.raw` was written again: 419,032 bytes, 1,827 records (26 wakes), and the 260,000-byte prefix holds 489.
+- `icash_sync` is 1,845 code lines, below the 2,000 limit.

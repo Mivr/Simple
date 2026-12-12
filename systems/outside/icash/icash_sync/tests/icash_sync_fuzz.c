@@ -126,6 +126,31 @@ static void fold_outputs(void) {
     }
 }
 
+static bool tick_wake_holds(clockwake_need want, uint32_t count, const clock_wake *wake, const fuzz_record *record) {
+    clock_tick tick;
+    memcpy(&tick, record->payload, sizeof tick);
+    if (want.seconds == 0) return count == 0;
+    return count == 1u && wake->after_s == want.seconds && wake->from_s == tick.at_s;
+}
+
+static bool step_wake_holds(clockwake_need want, uint32_t count, const clock_wake *wake, uint32_t wake_before) {
+    bool owed = want.seconds != 0 && (wake_before == 0 || want.seconds < wake_before);
+    if (!owed) return count == 0;
+    return count == 1u && wake->from_s == 0 && wake->after_s == (want.data_time ? want.seconds : 1u);
+}
+
+static void check_wake(uint16_t kind, const fuzz_record *record, uint32_t wake_before) {
+    clockwake_need want = icash_sync_need(&sync_state, fuzz_host_money(), fuzz_host_venue(), record->time_us);
+    clock_wake wake = {0};
+    uint32_t count = fuzz_wakes(&wake);
+    if (kind == ICASH_CLOCK_TICK) require(tick_wake_holds(want, count, &wake, record));
+    else require(step_wake_holds(want, count, &wake, wake_before));
+    if (count == 0) return;
+    fold_row(row_of(ICASH_CLOCK_WAKE), &(fuzz_record){.payload = (const unsigned char *)&wake, .length = sizeof wake,
+                                                       .time_us = record->time_us, .seq = ++next_seq});
+    require(want.seconds == 0 || (sync_state.wake_s > 0 && sync_state.wake_s <= want.seconds));
+}
+
 static void read_final(fuzz_reader *reader, uint8_t choice, fuzz_record *record) {
     static const uint32_t lengths[] = {sizeof(clock_tick), sizeof(outcall_done), sizeof(icash_listed),
                                        sizeof(ev_step_refused)};
@@ -141,6 +166,7 @@ static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
     static const ev_entry *const entries[] = {&clock_tick_entry, &outcall_done_entry, &icash_listed_entry,
                                               &ev_rt_step_refused_entry};
     uint32_t pick = choice % FINAL_KINDS;
+    uint32_t wake_before;
     icash_sync_fuzz_tie(&sync_state, entries[pick], final_payload, tie);
     record->seq = ++next_seq;
     icash_sync_fuzz_host_world((uint8_t)(choice >> 2));
@@ -148,8 +174,10 @@ static void deliver_final(uint8_t choice, uint8_t tie, fuzz_record *record) {
     if (!icash_sync_fuzz_host_deliver(&sync_state, kinds[pick], record, (choice & 0x80u) != 0)) return;
     require(memcmp(&before, &sync_state, sizeof sync_state) == 0);
     require(icash_sync_fuzz_outputs_hold(&sync_state, kinds[pick], record));
+    wake_before = sync_state.wake_s;
     if (row_of(kinds[pick]) != NULL) fold_row(row_of(kinds[pick]), record);
     fold_outputs();
+    check_wake(kinds[pick], record, wake_before);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
