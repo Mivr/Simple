@@ -838,3 +838,10 @@ three runs on a quiet host. Re-checked on 514cdf8e (CU6): the same picture.
   alone. Alone in san, under perf: 9.4 and 8.5 s on 514cdf8e, 7.9 and 9.0 s on P768, so P768 does not change it; the
   margin to the timeout is thin. Its cost is the recovery of 164 crash points, each re-reading a prefix
   (`rawfile_crc32c` and `rawfile_load32` about 44% of cycles, SHA-256 8%), not the state guard. The timeout stays.
+- Root fix (lead, after the flake note): the late fresh-start sweep, points 73 to the end (92 points), is four cases,
+  73-95, 96-118, 119-141 and 142 to the end; the same points, so the coverage is the same, and the timeout stays. Alone
+  in san, two runs at load 45: every case of the suite 2.1 to 3.1 s (the four 2.1 to 3.1 s). The cost per point is
+  the test's own: each point runs the whole start again up to the crash, walks the file twice and restarts. A host's
+  real recovery is `rawfile_open` (every record's CRC) and the folds, the `fold` pass of `phase3_new replay`: release,
+  0.08 s user for a 1.9 MB club file of 9,735 records (W1) and 0.18 s for 14.5 MB of 13,722 records (W2 three
+  quarters), so the prefix re-read costs about 12 ns a byte at a venue, not a start-time concern.
