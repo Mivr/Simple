@@ -766,6 +766,34 @@ Still failing, kept failing with the reason named:
    now_all `taken_up_to` (3 s outcall pacing: the first pass's normal list goes out 3 s later). Two of five used.
 5. `phase3_replay` failing under load is P768's cost (state-check scans), not a regression; it passes alone.
 
+## CU9: P769, the outcall pacing is product code, the prepared d1 class (sb1)
+
+1. P769 (`plan/wave5/p769-d1-stream-backs-off-alone.md`): a failing D1 stream backs off on its own. The old app has
+   the same rule (`d1_next` takes the first due stream and has one `backoff_utc`), so it is not a regression.
+2. The outcall pacing comes from product code, not from the runner. In the parity runner the answer is synchronous:
+   request, answer, result, done and the asker's `ended` all fall in the second of the go. The two seconds each call
+   costs are two waits for a clock tick, and the production clock driver has the same rule (a wake at second N is due
+   at N + 1 at the earliest, `lib/drv/clock` D2):
+   - The sync modules start a call only in their `clock.tick` handler. `icash_sync_tick_emits`
+     (`systems/outside/icash/icash_sync/src/icash_sync_glue.c:187`) is the only emit list holding `ICASH_STARTED` and
+     `ICASH_OUTCALL_WANT`; the done handler emits `ended` and a wake. `d1_sync_tick_emits` (`d1_sync_glue.c:142`) and
+     `viva_sync_tick_emits` (`viva_sync_glue.c:167`) are the same. So the call after a done waits for the next tick.
+   - `outcall.queue` sends a want only at a tick (`lib/mod/outcall/src/outcall_on.c:55`, `outcall_tick_decide`;
+     README: "a want is sent at the first tick of known time after it"). A want made in a tick step is folded after
+     the queue's handler of that tick, so it goes at the next one; its wake asks for 1 s (`outcall_need.c:51`).
+   - Traced on receipt_in_the_drift's second pass: tick 75 starts the groups call (`started`, `want`), tick 76 sends
+     it (go, request, answer, result, done, `ended`), tick 77 starts the items call, tick 78 sends it, and so on.
+   - In production every outside call therefore costs two driver seconds, and a pass of N calls at least 2N seconds.
+     The old app sent one call per second. Brought to the lead; the runner is unchanged and nothing was re-run.
+3. d1's strict class, prepared and not applied (`unanswered-repeat`, if the extra poll stays after point 2): in one case
+   - exactly one such line, on the new side only, an `exchange` of status 0;
+   - its call (service and operation) and its whole request (method, path and body) equal those of the neighbouring
+     poll of the same series, the line before or after it on the new side;
+   - with that line removed, every other dump line and step of the case matches the old side exactly;
+   - the only state difference allowed is the website status fields that poll writes, by name (`website: last
+     successful pull`, `website: last failure` in `sync.status` and `get_sync_status`), moved to that poll's second.
+4. The two lead entries stay; pacing explains their 3 s, but they turn back into matches only if the pacing changes.
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken

@@ -2106,3 +2106,7 @@ answer, no class that accepts the cascade; the lead rules on the numbers. (3) Ex
 every value moves by exactly the lead; else list the deviations. (4) A remainder with one named cause per second may be
 a `lead` entry (CU8 reference and written cause), at most five in the trial. (5) phase3_replay under load is P768's
 cost.
+CU9 (1) Head-of-line blocking of D1 streams is a product defect: P769 (post-cutover), a failing stream backs off on its
+own; a regression only if the old app did not block (it did). (2) Find where outcall pacing comes from; fix it if it is
+the runner, bring it to the lead with the line if it is product code. (3) d1_new waits for point 2; a strict class is
+prepared, not applied. (4) The lead entries stay until point 2 is settled.
