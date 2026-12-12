@@ -14,6 +14,8 @@
 #include "systems/money/system/money_system.h"
 #include "systems/money/system/tests/money_bench.h"
 
+enum { MONTHCHECK_VENUE_LIFTS = 8 };
+
 static money_bench bench;
 
 static bool build_strict(void) {
@@ -107,6 +109,7 @@ static void t_the_notify_slots_of_watch_resolve_through_foreign(ctest_t *test) {
 
 static void t_the_notify_slots_of_monthcheck_resolve_through_foreign(ctest_t *test) {
     check_raise_slots(test, 4, "books.monthcheck");
+    check_raise_slots(test, 4, "books.monthchange");
 }
 
 static uint16_t selector_of_read(const char *subsystem, const char *name) {
@@ -151,32 +154,35 @@ static void t_the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone(ctest
     check_tick(test, POS_CLOCK_TICK, 1, 1);
 }
 
-static void t_the_ticks_of_bank_invoices_and_books_reach_one_watch_each(ctest_t *test) {
+static void t_the_ticks_of_bank_invoices_and_books_reach_their_watches(ctest_t *test) {
     check_tick(test, BANK_CLOCK_TICK, 2, 2);
     check_tick(test, INVOICES_CLOCK_TICK, 2, 1);
-    check_tick(test, BOOKS_CLOCK_TICK, 2, 1);
+    check_tick(test, BOOKS_CLOCK_TICK, 3, 3);
 }
 
-static void t_a_refused_step_reaches_the_three_raising_modules(ctest_t *test) {
+static void t_a_refused_step_reaches_the_four_raising_modules(ctest_t *test) {
     const evplan_kind *row;
     CHECK(test, build_strict());
     row = evplan_kind_of(&bench.plan, MONEY_BENCH_MONEY, EV_KIND_STEP_REFUSED);
     CHECK(test, row != NULL);
     if (row == NULL) return;
-    CHECK_EQ_U64(test, row->handler_count, 3);
+    CHECK_EQ_U64(test, row->handler_count, 4);
     CHECK_EQ_U64(test, row->fold_count, 5);
 }
 
-static void t_the_money_copies_fold_the_foreign_facts_and_nothing_handles_them(ctest_t *test) {
+static void t_the_foreign_facts_are_folded_and_only_the_month_change_wakes(ctest_t *test) {
+    uint64_t handlers = 0;
     CHECK(test, build_strict());
     for (uint16_t index = MONEY_FOREIGN_CALENDAR_EVENT_SET - MONEY_FOREIGN_SCOPE * EV_SCOPE_KINDS;
          index <= MONEY_FOREIGN_STAFF_SHIFTS_EVENT_FROZEN - MONEY_FOREIGN_SCOPE * EV_SCOPE_KINDS; index++) {
         const evplan_kind *row = evplan_kind_of(&bench.plan, MONEY_BENCH_MONEY, (uint16_t)(MONEY_FOREIGN_SCOPE * EV_SCOPE_KINDS + index));
         CHECK(test, row != NULL);
         if (row == NULL) continue;
-        CHECK_EQ_U64(test, row->handler_count, 0);
+        handlers += row->handler_count;
+        CHECK(test, row->handler_count <= 1);
         CHECK_EQ_U64(test, row->fold_count, 1);
     }
+    CHECK_EQ_U64(test, handlers, MONTHCHECK_VENUE_LIFTS);
 }
 
 CTEST_SUITE("money_plan",
@@ -201,8 +207,8 @@ CTEST_SUITE("money_plan",
             {"every_selector_read_is_declared_with_its_size", t_every_selector_read_is_declared_with_its_size},
             {"the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone",
              t_the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone},
-            {"the_ticks_of_bank_invoices_and_books_reach_one_watch_each",
-             t_the_ticks_of_bank_invoices_and_books_reach_one_watch_each},
-            {"a_refused_step_reaches_the_three_raising_modules", t_a_refused_step_reaches_the_three_raising_modules},
-            {"the_money_copies_fold_the_foreign_facts_and_nothing_handles_them",
-             t_the_money_copies_fold_the_foreign_facts_and_nothing_handles_them})
+            {"the_ticks_of_bank_invoices_and_books_reach_their_watches",
+             t_the_ticks_of_bank_invoices_and_books_reach_their_watches},
+            {"a_refused_step_reaches_the_four_raising_modules", t_a_refused_step_reaches_the_four_raising_modules},
+            {"the_foreign_facts_are_folded_and_only_the_month_change_wakes",
+             t_the_foreign_facts_are_folded_and_only_the_month_change_wakes})

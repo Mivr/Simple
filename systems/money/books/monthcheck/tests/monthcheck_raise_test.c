@@ -223,16 +223,16 @@ static void t_a_reply_after_a_stored_answer_is_not_answered(ctest_t *test) {
 static void t_a_full_pending_table_raises_nothing_more(ctest_t *test) {
     uint8_t subject[BOOKS_SUBJECT_BYTES];
     CHECK(test, opened_bench());
-    for (uint32_t closes = 0; closes < MONTHCHECK_PENDING_CAP; closes++) {
-        bench_month_subject(subject, "2026-01-01", (uint8_t)closes);
-        CHECK_EQ_I64(test, monthcheck_bench_fold_raise(BOOKS_NOTIFY_CLOSED_CHANGED, subject), EVTEST_OK);
+    for (uint8_t number = 1; number <= MONTHCHECK_PENDING_CAP; number++) {
+        bench_numbered_subject(subject, number <= 16 ? number : number - 16, number <= 16 ? "2026-01-01" : "2026-02-01");
+        CHECK_EQ_I64(test, monthcheck_bench_fold_raise(BOOKS_NOTIFY_STATEMENT_MISSING, subject), EVTEST_OK);
     }
     CHECK_EQ_I64(test, monthcheck_bench_tick(monthcheck_bench_at("2026-12-09")), EVTEST_OK);
     CHECK_EQ_U64(test, monthcheck_bench_outputs(), 0);
     CHECK_EQ_I64(test, monthcheck_bench_fold_raise(BOOKS_NOTIFY_UNMATCHED, november), EVTEST_OK);
     CHECK_EQ_U64(test, monthcheck_bench_raises()->n_pending_full, 1);
-    bench_month_subject(subject, "2026-01-01", 0);
-    CHECK_EQ_I64(test, monthcheck_bench_rejected(BOOKS_NOTIFY_CLOSED_CHANGED, subject), EVTEST_OK);
+    bench_numbered_subject(subject, 1, "2026-01-01");
+    CHECK_EQ_I64(test, monthcheck_bench_rejected(BOOKS_NOTIFY_STATEMENT_MISSING, subject), EVTEST_OK);
     CHECK_EQ_I64(test, monthcheck_bench_tick(monthcheck_bench_at("2026-12-09") + 60), EVTEST_OK);
     CHECK(test, monthcheck_bench_raised_about(BOOKS_NOTIFY_UNMATCHED, november));
 }

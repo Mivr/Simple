@@ -9,13 +9,49 @@ here: they are read from `books.bankbook` and `books.monthend`, and the close ru
 | Part | Content |
 |---|---|
 | module name | `books.monthcheck`; descriptor `monthcheck_module` (`src/monthcheck_glue.c`) |
-| selector | `books.monthcheck_raises`: `monthcheck_raises`, 43,336 bytes (a raised bit per kind and subject, 32 pending raises) |
-| folds | `notify.raise`, `notify.opened`, `notify.rejected` (slot kinds), `books.raise_refused` |
-| handles | `books.clock_tick` (at most one `notify.raise`), `rt.step_refused` (at most one `books.raise_refused`), `books.monthend_close` (`books.monthend_closed` or `books.monthend_rejected`, then `books.answered_status`) |
+| selector | `books.monthcheck_raises`: `monthcheck_raises`, 4,944 bytes (a raised bit per kind and subject of the four rules, 32 pending raises, `wake_s`) |
+| folds | `notify.raise`, `notify.opened`, `notify.rejected` (slot kinds), `books.raise_refused`; `rt.started`, `books.clock_tick` and own `books.clock_wake` for `wake_s` |
+| handles | `books.clock_tick` (at most one `notify.raise`, then the wake), `rt.step_refused` (at most one `books.raise_refused`, then the wake), `books.monthend_close` (`books.monthend_closed` or `books.monthend_rejected`, then `books.answered_status`); `rt.started`, `notify.opened`, `notify.rejected` (the wake); the six `books.answered_*` kinds and 7 kinds of other subsystems that change a read (see "The wake") |
+| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected`; 3 to 9 the facts of `money.ledger_shared` and `money.sales_shared`, bound by Money (`MONTHCHECK_BIND_*`) |
+| state | `monthcheck_state`, 4,944 bytes; a scratch of one `monthcheck_raises` (the book after the step's own record, for the wake) |
 | reads | its raises, `books.book`, `books.months`, `books.matches`, `books.fiscal`, `money.ledger_shared`, `money.invoices`, `money.sales_shared`, `money.venue` |
-| public functions | `monthcheck_check`, `monthcheck_figures`, `monthcheck_first_month`, `monthcheck_month_index`, `monthcheck_raised`, `monthcheck_waiting` |
+| public functions | `monthcheck_check`, `monthcheck_figures`, `monthcheck_first_month`, `monthcheck_month_index`, `monthcheck_month_changed`, `monthcheck_subject_month`, `monthcheck_raised`, `monthcheck_waiting` |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion. Time is the head's: `head->time_us / 1,000,000`, and an unknown time is 0.
+
+## The wake (P744, `perf-ticks.md` K)
+
+`monthcheck_need(world, time)` is the need of rules M2 to M9: none without the raises or any read, with a full pending
+table, or with a time outside 1 to 4,294,967,295 seconds; 60 seconds for an unknown time; 1 when the watch would raise
+now (`monthcheck_next_raise`, the choice the tick makes); else the data time to the next local midnight, at most 3,600
+seconds (every rule is due on a local day). The probe is `monthcheck_clock_probe` on `books.monthcheck_raises`,
+`wake_s`.
+
+- A tick raises what is owed and posts the need of the book after that raise (the scratch copy).
+- `rt.started` posts the need.
+- `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
+  below the pending wake (M9); a rejected or refused raise is owed again and posts 1.
+- Every `books` fact the need reads comes from a request whose last record is a `books.answered_*` (lines, batch,
+  match, status, pnl, devices: the close of this module too); a handler on each posts the need after the step's
+  facts are folded. The text facts (`bankbook_text_set`, `recon_text_set`) are emitted by no module and come only
+  from stored logs.
+- Ruling BM1 for the other subsystems: through slots 3 to 9, bound by Money, `money.ledger_entry_added`,
+  `entry_voided`, `count_recorded` and `money.sales_receipt_set`, `night_totals_set`, `night_totals_dropped`,
+  `taken_up_to` (the cash and fiscal rules read them) have a handler whose only emit is a wake of 1, and nothing behind
+  a pending wake of 1. The invoice facts and the Venue copies enter no rule of this module since the closed-month-changed
+  rule moved to `books.monthchange`; they post nothing here. The `*_rejected` kinds only count and are not bound.
+
+`tests/monthcheck_wake_test.c` covers these rules. The kit (`tests/monthcheck_bench.c`) judges every step against
+`monthcheck_need`, with the 7 BM1 kinds as cross kinds and a foreign catalog that holds the 7 bound entries
+(`tests/monthcheck_foreign.c`); the direct harness (`tests/monthcheck_world_out.c`) keeps wakes apart from outputs.
+
+## The closed-month-changed rule
+
+Lead ruling 2(b) on P744 split the fifth rule (a closed month whose figures differ from those stored at close, raised
+as `BOOKS_NOTIFY_CLOSED_CHANGED`) out of this module into `books.monthchange` (`systems/money/books/monthchange`), so
+that each module stays under 2,000 code lines. This module keeps the four other rules (statement, fiscal report,
+unmatched, month open) and the kinds 4097 to 4100 of the notify facts; `monthcheck_month_changed(inputs, month)` is the
+comparison the rule uses, public so that `monthchange` reads the same figures.
 
 ## The close
 

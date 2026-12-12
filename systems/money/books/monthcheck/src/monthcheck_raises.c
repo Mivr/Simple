@@ -6,16 +6,14 @@
 enum {
     NO_SLOT = MONTHCHECK_PENDING_CAP,
     MONTH_BYTES = 4,
-    CLOSES_AT = 4,
     BYTE_BITS = 8,
     BASE_FISCAL = MONTHCHECK_MONTHS * BOOKS_ACCOUNTS_MAX,
     BASE_UNMATCHED = BASE_FISCAL + MONTHCHECK_MONTHS * BOOKS_DEVICES_MAX,
-    BASE_MONTH_OPEN = BASE_UNMATCHED + MONTHCHECK_MONTHS,
-    BASE_CHANGED = BASE_MONTH_OPEN + MONTHCHECK_MONTHS
+    BASE_MONTH_OPEN = BASE_UNMATCHED + MONTHCHECK_MONTHS
 };
 
 static bool books_kind(uint16_t kind) {
-    return kind >= BOOKS_NOTIFY_STATEMENT_MISSING && kind <= BOOKS_NOTIFY_CLOSED_CHANGED;
+    return kind >= BOOKS_NOTIFY_STATEMENT_MISSING && kind <= BOOKS_NOTIFY_MONTH_OPEN;
 }
 
 static bool zero_from(const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t from) {
@@ -38,11 +36,10 @@ static bool numbered_bit(const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t mo
     return true;
 }
 
-static bool month_bit(const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t base, bool with_closes, uint32_t *bit) {
+static bool month_bit(const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t base, uint32_t *bit) {
     int32_t month = month_at(subject, 0);
-    uint32_t closes = with_closes ? subject[CLOSES_AT] : 0u;
-    if (month < 0 || !zero_from(subject, with_closes ? CLOSES_AT + 1 : CLOSES_AT)) return false;
-    *bit = base + closes * MONTHCHECK_MONTHS + (uint32_t)month;
+    if (month < 0 || !zero_from(subject, MONTH_BYTES)) return false;
+    *bit = base + (uint32_t)month;
     return true;
 }
 
@@ -50,9 +47,8 @@ bool monthcheck_pair_bit(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTE
     *bit = 0;
     if (kind == BOOKS_NOTIFY_STATEMENT_MISSING) return numbered_bit(subject, BOOKS_ACCOUNTS_MAX, 0, bit);
     if (kind == BOOKS_NOTIFY_FISCAL_MISSING) return numbered_bit(subject, BOOKS_DEVICES_MAX, BASE_FISCAL, bit);
-    if (kind == BOOKS_NOTIFY_UNMATCHED) return month_bit(subject, BASE_UNMATCHED, false, bit);
-    if (kind == BOOKS_NOTIFY_MONTH_OPEN) return month_bit(subject, BASE_MONTH_OPEN, false, bit);
-    if (kind == BOOKS_NOTIFY_CLOSED_CHANGED) return month_bit(subject, BASE_CHANGED, true, bit);
+    if (kind == BOOKS_NOTIFY_UNMATCHED) return month_bit(subject, BASE_UNMATCHED, bit);
+    if (kind == BOOKS_NOTIFY_MONTH_OPEN) return month_bit(subject, BASE_MONTH_OPEN, bit);
     return false;
 }
 
@@ -149,4 +145,21 @@ void monthcheck_raises_on_raise_refused(monthcheck_raises *state, const ev_head 
                                         const books_raise_refused *event) {
     (void)head;
     if (pair_of(state, event->kind, event->subject)) release(state, event->kind, event->subject);
+}
+
+void monthcheck_raises_on_started(monthcheck_raises *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void monthcheck_raises_on_clock_tick(monthcheck_raises *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void monthcheck_raises_on_clock_wake(monthcheck_raises *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
 }

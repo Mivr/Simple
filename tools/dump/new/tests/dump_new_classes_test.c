@@ -12,13 +12,13 @@
 
 enum {
     COMPARED_IN_CLUB = 19,
-    DERIVED_IN_CLUB = 10,
+    DERIVED_IN_CLUB = 11,
     STARTING_IN_CLUB = 61,
     NOT_COMPARED_IN_CLUB = 0,
-    SELECTORS_IN_CLUB = 90,
+    SELECTORS_IN_CLUB = 91,
     VENUE_SELECTORS = 24,
     FRONT_SELECTORS = 12,
-    MONEY_SELECTORS = 31,
+    MONEY_SELECTORS = 32,
     OUTSIDE_SELECTORS = 23,
     VENUE_PRINTABLE = 8,
     FRONT_PRINTABLE = 2
@@ -177,7 +177,7 @@ static bool key_of_a_compared_selector(const char *key) {
 }
 
 static bool key_of_a_known_family(const char *key) {
-    static const char *const families[] = {"labour.", "money.venue_", "front.", "payreq.", "watch.", "monthcheck.", "money_venue.",
+    static const char *const families[] = {"labour.", "money.venue_", "front.", "payreq.", "watch.", "monthcheck.", "monthchange.", "money_venue.",
                                            "viva_sync.", "outside_venue.", "outside_money."};
     for (size_t family = 0; family < sizeof families / sizeof families[0]; family++) {
         if (strncmp(key, families[family], strlen(families[family])) == 0) return true;

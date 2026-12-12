@@ -16,6 +16,7 @@
 #include "systems/money/books/bankbook/bankbook.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/fiscal/fiscal.h"
+#include "systems/money/books/monthchange/monthchange.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/monthend/monthend.h"
 #include "systems/money/books/planner/planner.h"
@@ -83,6 +84,7 @@ static recon_state money_recon_object;
 static fiscal_state money_fiscal_object;
 static monthend_state money_monthend_object;
 static monthcheck_state money_monthcheck_object;
+static monthchange_state money_monthchange_object;
 static declare_state money_books_declare_object;
 static call_state money_books_call_object;
 
@@ -148,6 +150,28 @@ static const ev_bind money_payreq_binds[] = {{PAYREQ_BIND_RECEIPT_SET, MONEY_SAL
                                             {PAYREQ_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO},
                                             {PAYREQ_BIND_SALES_REJECTED, MONEY_SALES_REJECTED}};
 
+static const ev_bind money_monthcheck_binds[] = {
+    {MONTHCHECK_BIND_LEDGER_ADDED, MONEY_LEDGER_ENTRY_ADDED},
+    {MONTHCHECK_BIND_LEDGER_VOIDED, MONEY_LEDGER_ENTRY_VOIDED},
+    {MONTHCHECK_BIND_LEDGER_COUNTED, MONEY_LEDGER_COUNT_RECORDED},
+    {MONTHCHECK_BIND_RECEIPT_SET, MONEY_SALES_RECEIPT_SET},
+    {MONTHCHECK_BIND_NIGHT_TOTALS_SET, MONEY_SALES_NIGHT_TOTALS_SET},
+    {MONTHCHECK_BIND_NIGHT_TOTALS_DROPPED, MONEY_SALES_NIGHT_TOTALS_DROPPED},
+    {MONTHCHECK_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO}};
+
+static const ev_bind money_monthchange_binds[] = {
+    {MONTHCHANGE_BIND_LEDGER_ADDED, MONEY_LEDGER_ENTRY_ADDED},
+    {MONTHCHANGE_BIND_LEDGER_VOIDED, MONEY_LEDGER_ENTRY_VOIDED},
+    {MONTHCHANGE_BIND_INVOICE_FILED, INVOICES_FILE_ADDED},
+    {MONTHCHANGE_BIND_INVOICE_READ, INVOICES_READING_SET},
+    {MONTHCHANGE_BIND_INVOICE_CORRECTED, INVOICES_CORRECTED},
+    {MONTHCHANGE_BIND_INVOICE_MARKED, INVOICES_MARKED},
+    {MONTHCHANGE_BIND_INVOICE_PAID, INVOICES_PAYMENT_SET},
+    {MONTHCHANGE_BIND_RECEIPT_SET, MONEY_SALES_RECEIPT_SET},
+    {MONTHCHANGE_BIND_NIGHT_TOTALS_SET, MONEY_SALES_NIGHT_TOTALS_SET},
+    {MONTHCHANGE_BIND_NIGHT_TOTALS_DROPPED, MONEY_SALES_NIGHT_TOTALS_DROPPED},
+    {MONTHCHANGE_BIND_TAKEN_UP_TO, MONEY_SALES_TAKEN_UP_TO}};
+
 static const ev_instance money_bank_instances[MONEY_BANK_INSTANCES] = {
     {.module = &cardpay_module},
     {.module = &wallet_module, .state = &money_wallet_object, .state_bytes = sizeof money_wallet_object},
@@ -177,7 +201,10 @@ static const ev_instance money_books_instances[MONEY_BOOKS_INSTANCES] = {
     {.module = &recon_module, .state = &money_recon_object, .state_bytes = sizeof money_recon_object},
     {.module = &fiscal_module, .state = &money_fiscal_object, .state_bytes = sizeof money_fiscal_object},
     {.module = &monthend_module, .state = &money_monthend_object, .state_bytes = sizeof money_monthend_object},
-    {.module = &monthcheck_module, .state = &money_monthcheck_object, .state_bytes = sizeof money_monthcheck_object},
+    {.module = &monthcheck_module, .state = &money_monthcheck_object, .state_bytes = sizeof money_monthcheck_object,
+     .binds = money_monthcheck_binds, .bind_count = sizeof money_monthcheck_binds / sizeof money_monthcheck_binds[0]},
+    {.module = &monthchange_module, .state = &money_monthchange_object, .state_bytes = sizeof money_monthchange_object,
+     .binds = money_monthchange_binds, .bind_count = sizeof money_monthchange_binds / sizeof money_monthchange_binds[0]},
     {.module = &rules_module},
     {.module = &planner_module},
     {.module = &ask_lines_module},

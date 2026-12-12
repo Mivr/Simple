@@ -13,8 +13,7 @@ enum {
     MONTHCHECK_MICROSECONDS = 1000000,
     MONTHCHECK_WORD_BITS = 64,
     MONTHCHECK_MONTHS_A_YEAR = 12,
-    MONTHCHECK_FIRST_YEAR = 2000,
-    MONTHCHECK_CLOSES_AT = 4
+    MONTHCHECK_FIRST_YEAR = 2000
 };
 
 typedef struct monthcheck_scope {
@@ -30,9 +29,25 @@ typedef struct monthcheck_month_raise {
     int64_t amount_cents;
     int32_t month;
     uint16_t kind;
-    uint8_t closes;
-    uint8_t reserved;
+    uint16_t reserved;
 } monthcheck_month_raise;
+
+typedef struct monthcheck_title {
+    char text[NOTIFY_TITLE_MAX];
+    uint32_t len;
+} monthcheck_title;
+
+typedef struct monthcheck_plan {
+    notify_raise raise;
+    monthcheck_title title;
+} monthcheck_plan;
+
+typedef enum { MONTHCHECK_SCENE_NONE = 0, MONTHCHECK_SCENE_UNKNOWN, MONTHCHECK_SCENE_OPEN } monthcheck_scene_state;
+
+typedef struct monthcheck_scene {
+    monthcheck_world world;
+    int64_t now_s;
+} monthcheck_scene;
 
 typedef struct monthcheck_closing {
     monthcheck_inputs inputs;
@@ -101,10 +116,16 @@ bool monthcheck_pair_bit(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTE
 bool monthcheck_free_pair(const monthcheck_raises *raises, uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);
 bool monthcheck_pending_room(const monthcheck_raises *raises);
 const monthcheck_pending *monthcheck_pending_by_seq(const monthcheck_raises *raises, uint64_t seq);
-void monthcheck_subject_month(uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t offset, int32_t month_day);
 void monthcheck_numbered_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], uint8_t number, int32_t month);
-void monthcheck_month_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], int32_t month, uint8_t closes);
-bool monthcheck_raise_numbered(ev_out *result, uint16_t kind, uint8_t number, int32_t month);
-bool monthcheck_raise_month(ev_out *result, const monthcheck_month_raise *month_raise);
+void monthcheck_month_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], int32_t month);
+bool monthcheck_plan_numbered(monthcheck_plan *plan, uint16_t kind, uint8_t number, int32_t month);
+bool monthcheck_plan_month(monthcheck_plan *plan, const monthcheck_month_raise *month_raise);
+void monthcheck_raise(ev_out *out, const monthcheck_plan *plan);
+
+monthcheck_world monthcheck_world_of(const ev_view *view);
+monthcheck_scene_state monthcheck_scene_of(const monthcheck_world *world, int64_t time_us, monthcheck_scene *scene);
+bool monthcheck_next_raise(const monthcheck_scene *scene, monthcheck_plan *plan);
+monthcheck_raises *monthcheck_book_after(ev_out *out, const monthcheck_raises *raises);
+void monthcheck_post_step(const ev_view *view, const ev_head *head, const monthcheck_raises *after, ev_out *out);
 
 #endif

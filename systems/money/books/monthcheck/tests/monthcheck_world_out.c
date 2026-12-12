@@ -6,12 +6,19 @@
 enum { COPY_BYTES = 256, READS = 9, WORLD_SYSTEM = 2 };
 
 static world_output outputs[WORLD_OUTPUTS];
+static world_output wake_output;
 static uint32_t reserves;
 static uint32_t commits;
+static uint32_t wakes;
+static bool wake_open;
 
 static unsigned char *sink_reserve(ev_out *out, uint16_t kind, uint32_t length) {
-    uint32_t index = reserves++;
+    uint32_t index;
     (void)out;
+    wake_open = kind == BOOKS_CLOCK_WAKE;
+    if (wake_open) return length <= WORLD_OUTPUT_BYTES ? wake_output.bytes : NULL;
+    index = reserves;
+    reserves++;
     if (index >= WORLD_OUTPUTS || length > WORLD_OUTPUT_BYTES) return NULL;
     outputs[index].kind = kind;
     outputs[index].length = length;
@@ -21,7 +28,24 @@ static unsigned char *sink_reserve(ev_out *out, uint16_t kind, uint32_t length) 
 
 static void sink_commit(ev_out *out) {
     (void)out;
+    if (wake_open) {
+        wake_open = false;
+        wakes++;
+        return;
+    }
     commits++;
+}
+
+static void *sink_scratch(ev_out *out, uint32_t *bytes) {
+    static _Alignas(8) unsigned char room[sizeof(monthcheck_raises)];
+    (void)out;
+    memset(room, 0, sizeof room);
+    *bytes = sizeof room;
+    return room;
+}
+
+uint32_t world_wakes(void) {
+    return wakes;
 }
 
 static const ev_handler *handler_of(uint16_t kind) {
@@ -45,11 +69,13 @@ uint32_t world_send(uint16_t kind, const void *payload, uint32_t length) {
     static _Alignas(8) unsigned char copy[COPY_BYTES];
     ev_view_read reads[READS];
     ev_view view = {.reads = reads, .read_count = READS, .system = WORLD_SYSTEM};
-    ev_out out = {.reserve = sink_reserve, .commit = sink_commit};
+    ev_out out = {.reserve = sink_reserve, .commit = sink_commit, .scratch = sink_scratch, .host = NULL};
     ev_head head = {.len = length, .kind = kind, .seq = world_now()->next_seq, .time_us = world_time_us()};
     const ev_handler *handler = handler_of(kind);
     reserves = 0;
     commits = 0;
+    wakes = 0;
+    wake_open = false;
     world_now()->next_seq++;
     if (handler == NULL || length < handler->least || length > sizeof copy) return 0;
     view_reads(reads);

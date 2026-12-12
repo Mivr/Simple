@@ -22,6 +22,11 @@ evtest_rc monthcheck_bench_preset(const char *selector, const void *bytes, uint3
 
 int64_t monthcheck_bench_at(const char *day);
 evtest_rc monthcheck_bench_tick(int64_t now_s);
+evtest_rc monthcheck_bench_step(const evtest_event *event);
+evtest_rc monthcheck_bench_start(int64_t time_us);
+monthcheck_world monthcheck_bench_world(void);
+clockwake_need monthcheck_bench_need(int64_t time_us);
+uint16_t monthcheck_bench_bound_kind(uint16_t bind);
 evtest_rc monthcheck_bench_fold(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc monthcheck_bench_refusal(uint64_t origin_seq, uint16_t origin_system);
 evtest_rc monthcheck_bench_opened(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES]);

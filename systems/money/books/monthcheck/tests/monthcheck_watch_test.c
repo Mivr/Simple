@@ -48,20 +48,15 @@ static void t_each_kind_is_raised_once_in_order_one_per_tick(ctest_t *test) {
     CHECK_EQ_I64(test, raise.amount_cents, 3000 + 450);
     CHECK_EQ_U64(test, tick("2026-12-11", WORLD_NOON + 3), 1);
     check_raise(test, BOOKS_NOTIFY_MONTH_OPEN, subject, "Month 2026-11 not closed");
-    CHECK_EQ_U64(test, tick("2026-12-11", WORLD_NOON + 4), 1);
-    month_bytes(subject, "2026-10-01");
-    subject[4] = 1;
-    check_raise(test, BOOKS_NOTIFY_CLOSED_CHANGED, subject, "Closed month 2026-10 changed");
-    CHECK_EQ_U64(test, strlen(raise.title), 28);
-    CHECK_EQ_U64(test, tick("2026-12-11", WORLD_NOON + 5), 0);
+    CHECK_EQ_U64(test, strlen(raise.title), 24);
+    CHECK_EQ_U64(test, tick("2026-12-11", WORLD_NOON + 4), 0);
     CHECK_EQ_U64(test, tick("2026-12-20", WORLD_NOON), 0);
-    CHECK_EQ_U64(test, world_now()->opened, 5);
+    CHECK_EQ_U64(test, world_now()->opened, 4);
 }
 
 static void t_nothing_is_raised_before_its_day(ctest_t *test) {
     CHECK(test, troubled_world());
-    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON), 1);
-    CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_CLOSED_CHANGED);
+    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON), 0);
     CHECK_EQ_U64(test, tick("2026-12-02", 86399), 0);
     CHECK_EQ_U64(test, tick("2026-12-03", 0), 1);
     CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_STATEMENT_MISSING);
@@ -95,23 +90,7 @@ static void t_waived_subjects_raise_nothing(ctest_t *test) {
     CHECK(test, troubled_world());
     CHECK(test, waive(BOOKS_ITEM_STATEMENTS, 2) && waive(BOOKS_ITEM_FISCAL, 2));
     CHECK(test, waive(BOOKS_ITEM_BANK_MATCHED, 0) && waive(BOOKS_ITEM_CASH, 0));
-    CHECK_EQ_U64(test, tick("2026-12-10", WORLD_NOON), 1);
-    CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_CLOSED_CHANGED);
-    CHECK_EQ_U64(test, tick("2026-12-10", WORLD_NOON + 1), 0);
-}
-
-static void t_a_month_closed_again_is_a_new_subject(ctest_t *test) {
-    CHECK(test, troubled_world());
-    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON), 1);
-    CHECK_EQ_U64(test, raise.subject[4], 1);
-    CHECK(test, world_reopen("2026-10-01", world_utc("2026-12-01", WORLD_NOON + 60)));
-    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 120), 0);
-    CHECK(test, world_close("2026-10-01", world_utc("2026-12-01", WORLD_NOON + 180)));
-    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 240), 0);
-    CHECK(test, monthcheck_world_cash("2026-10-21", LEDGER_SHARED_IN, 300) == 5);
-    CHECK_EQ_U64(test, tick("2026-12-01", WORLD_NOON + 300), 1);
-    CHECK_EQ_U64(test, raise.kind, BOOKS_NOTIFY_CLOSED_CHANGED);
-    CHECK_EQ_U64(test, raise.subject[4], 2);
+    CHECK_EQ_U64(test, tick("2026-12-10", WORLD_NOON), 0);
 }
 
 static void t_months_before_the_books_are_ignored(ctest_t *test) {
@@ -126,5 +105,4 @@ CTEST_SUITE("monthcheck_watch",
             {"nothing_is_raised_before_its_day", t_nothing_is_raised_before_its_day},
             {"nothing_is_raised_for_a_clean_closed_month", t_nothing_is_raised_for_a_clean_closed_month},
             {"waived_subjects_raise_nothing", t_waived_subjects_raise_nothing},
-            {"a_month_closed_again_is_a_new_subject", t_a_month_closed_again_is_a_new_subject},
             {"months_before_the_books_are_ignored", t_months_before_the_books_are_ignored})

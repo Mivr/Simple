@@ -15,14 +15,14 @@ Front (T650d); the placeholder of `apps/club/app/club_placeholders.c` (BN1) is T
 | shared (5) | `money.sales_shared` 819,232 bytes, `money.ledger_shared` 578,592, `money.bank` 868,408, `money.invoices` 2,134,048, `money.venue` 323,624 |
 | instances | 50 in the subsystems (10, 7, 8, 7, 18) and 5 shared; the order of 4.5: domain modules, ask, views, then `declare.rows` and `call.unwrap_2` (`call_2_module`, ruling AP2) |
 | helper libraries | `bank_lines`, `books_labels`, `invoices_lines` (BU1) are libraries of the modules, not instances |
-| binds | none: the slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck` resolve through `money_foreign` |
+| binds | `payreq` (5: the `money.sales_*` facts) and `monthcheck` (7: the ledger and sales facts) and `monthchange` (11: the ledger, invoice and sales facts); the other slots of `call.unwrap_2` and of `payreq`, `watch`, `monthcheck`, `monthchange` resolve through `money_foreign` |
 | initial | five `declare.rows`: `table.tools` = `money_rows` (`MONEY_TOOLS` 11), `pos_rows` (10), `bank_rows` (6), `invoices_rows` (9), `books_rows` (21), `progress.own` {2, 1} to {2, 5} (AT1) |
 | inputs (5) | `clock.tick` of `money`, `pos`, `bank`, `invoices`, `books`; the inbox takes all five each second (`inbox_inputs` 5, ruling CI1, as CG1 for Venue; with 4, `invoices` and `books` ticked every 2 s with `missed` 1) |
 | outlets | none (`rt.step_refused` is not listed) |
 | budgets | `inbox_inputs` 5, `inbox_bytes` 4,096, `step_bytes` 4,194,304 (below) |
 | scratch | `MONEY_SCRATCH_BYTES` 285,040, the largest `scratch_bytes` of any module (`books.ask_lines`); the `ask` modules need 266,240, `books.planner` 53,624, `declare.rows` 32,768 |
 
-The 4.5 limits hold: books has 18 instances (limit 18, no subsystem above 20), no module reads more than 9 selectors (limit 16), 5
+The 4.5 limits hold: books has 19 instances (18 in section 4.5 plus `monthchange`, split out of `monthcheck` by the lead's ruling 2(b); no subsystem above 20), no module reads more than 9 selectors (limit 16), 5
 shared modules (limit 5 for Money, 8 in general). No limit was exceeded, so none was raised.
 
 ## Instances: state, scratch, reads
@@ -54,7 +54,8 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | | `recon` | 3,245,984 (`books.matches`) | 0 | none |
 | | `fiscal` | 74,472 (`books.fiscal`) | 0 | `books.fiscal` |
 | | `monthend` | 182,800 (`books.months`) | 0 | `books.months` |
-| | `monthcheck` | 43,336 (`books.monthcheck_raises`) | 0 | 9 selectors (the five `books.*`, `money.ledger_shared`, `money.invoices`, `money.sales_shared`, `money.venue`) |
+| | `monthcheck` | 4,944 (`books.monthcheck_raises`) | 4,944 | 9 selectors (the five `books.*`, `money.ledger_shared`, `money.invoices`, `money.sales_shared`, `money.venue`) |
+| | `monthchange` | 38,544 (`books.monthchange_raises`) | 38,544 | the same 9 selectors |
 | | `rules` | 0 | 0 | `books.book`, `books.matches`, `money.ledger_shared`, `money.invoices`, `money.bank` |
 | | `planner` | 0 | 53,624 | the three `books.*`, `money.ledger_shared`, `money.invoices`, `money.bank` |
 | | `ask_lines`, `ask_match`, `ask_close` | 0 | 285,040, 266,240, 266,240 | `books.book`, `books.matches` / `books.months` / `books.fiscal`, `money.*` |
@@ -63,20 +64,20 @@ Reads are the selectors a module declares (`money.*` and the shared ones are sys
 | | `call.unwrap_2` | 8 (`call.starts`) | 0 | `call.starts` |
 
 `money_venue` (the copy of Venue's calendar, people and shifts facts) is read by `ask_money`, `view_money`, the cash views,
-`bank.view_requests`, `invoices.view_list`, `view_files`, `monthcheck` and the books views; nothing writes it but its own folds.
+`bank.view_requests`, `invoices.view_list`, `view_files`, `monthcheck`, `monthchange` and the books views; nothing writes it but its own folds.
 
 ## Which inputs and routed kinds reach which module (measured in the plan)
 
 | Kind | Handled or folded by |
 |---|---|
 | `clock.tick` of `money`, `pos` | handled and folded by that subsystem's `declare.rows` alone |
-| `clock.tick` of `bank`, `invoices`, `books` | `declare.rows` and one watch each: `bank.payreq`, `invoices.watch`, `books.monthcheck` |
+| `clock.tick` of `bank`, `invoices`, `books` | `declare.rows` and the watches: `bank.payreq`, `invoices.watch`, `books.monthcheck` and `books.monthchange` |
 | `rt.started` | handled by the five `declare.rows`; folded by them and by the five `call.unwrap_2` |
-| `rt.step_refused` (routed back) | handled by `payreq`, `watch`, `monthcheck` (each answers with its `<sub>.raise_refused`); folded by the five `declare.rows` |
+| `rt.step_refused` (routed back) | handled by `payreq`, `watch`, `monthcheck`, `monthchange` (each answers with its `<sub>.raise_refused`); folded by the five `declare.rows` |
 | `call.request_2` | `call.unwrap_2` of the five subsystems |
 | `endpoints.verdict` | folded by the five `declare.rows` |
 | 5 calendar, 4 people, 5 staff facts | folded by `money.venue` |
-| `notify.opened`, `notify.rejected` | folded by `payreq`, `watch`, `monthcheck`; `notify.raise` (an emit of theirs) is folded by them too |
+| `notify.opened`, `notify.rejected` | folded by `payreq`, `watch`, `monthcheck`, `monthchange`, and handled for the wake by `payreq`, `monthcheck` and `monthchange`; `notify.raise` (an emit of theirs) is folded by them too |
 | `pos.put_item`, `put_item_name`, `put_group`, `pull_complete` | `pos.items` |
 | `pos.put_category`, `put_category_name`, `categories_complete`, `change_done`, `change_refused`, `category_done`, `category_refused` | `pos.changes` |
 | `money.sales_put_receipt`, `sales_put_taken_up_to` | `money.sales` |
@@ -99,19 +100,20 @@ route but the five `declare.row` routes (the known gap, pinned by `a_missing_dec
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_2` | 3,857,240 (the largest) |
-| `rt.started` | 1,314,672 |
+| routed `call.request_2` | 3,868,160 (the largest) |
+| `rt.started` | 1,314,784 |
 | `clock.tick` of `money`, `pos` | 262,976 each |
 | `clock.tick` of `bank` | 263,144 |
-| `clock.tick` of `invoices`, `books` | 263,088 each |
-| routed `rt.step_refused` | 368 |
+| `clock.tick` of `books` | 263,312 |
+| `clock.tick` of `invoices` | 263,088 |
+| routed `rt.step_refused` | 552 |
 | routed pos mirror inputs | 312 to 784 (`pos.put_category` 784, `put_item` 776) |
-| routed `money.sales_put_taken_up_to` | 28,464 |
-| routed `money.sales_put_receipt` | 1,376 |
+| routed `money.sales_put_taken_up_to` | 28,576 |
+| routed `money.sales_put_receipt` | 1,600 |
 | routed `bank.wallet_put_beneficiary` | 1,168 |
 | every other routed kind | 72 to 392 (pinned one by one in `money_bounds_test`) |
 
-The largest bound plus 80 (a refusal) is 3,857,320; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
+The largest bound plus 80 (a refusal) is 3,868,240; `step_bytes` is the next power of two above it, 4,194,304 (ruling AU2), not
 4.8's prediction of 8,388,608 (4.8 says each system declaration task reports its exact bound; the bound passes the budget with
 room, so no doubling). The inbox holds the largest input record (24 bytes, a tick; `inbox_bytes` 4,096).
 
@@ -126,11 +128,11 @@ kind routed into it, so that strict wiring finds every route fed and read; the s
 
 | Test file | Proves |
 |---|---|
-| `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind, the five shared instances |
-| `money_budget_test` | the state sizes pinned, their sum 11,483,688, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `money_instances_test` | five subsystems in slot order with their catalogs, each one's instances in order with `state_bytes` and no bind but the binds of `payreq`, `monthcheck` and `monthchange`, the five shared instances |
+| `money_budget_test` | the state sizes pinned, their sum 11,483,840, no state object shared, the five tick inputs, the five `clock.wake` outlets (P751), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `money_initial_test` | `the_initial_table_equals_<table>` for the five tables (AT1), tools only, own addresses {2, 1} to {2, 5}, no other initial |
 | `money_wiring_test` | `the_system_builds_strict`, bench mode, Money alone only in bench mode, each route removed fails strict (three parts), the declare-row gap, every foreign kind routed, route counts per pair |
-| `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the three raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |
+| `money_plan_test` | `declare_rows_own_address_matches_the_plan` x5, `call.unwrap_2` slots x5, the notify slots of the four raising modules, every selector read declared with its size, the handlers of the ticks, the refusal, the copies |
 | `money_bounds_test` | every bound above, the power of two, the inbox |
 
 ## Left to T650c

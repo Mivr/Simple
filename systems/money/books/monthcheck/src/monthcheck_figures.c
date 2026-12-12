@@ -100,3 +100,8 @@ bool monthcheck_changed(const monthcheck_scope *scope) {
            now.receipts_cents != month->figures.receipts_cents ||
            now.shift_pay_cents != month->figures.shift_pay_cents;
 }
+
+bool monthcheck_month_changed(const monthcheck_inputs *inputs, int32_t month_day) {
+    monthcheck_scope scope;
+    return monthcheck_scope_of(inputs, month_day, &scope) && monthcheck_changed(&scope);
+}

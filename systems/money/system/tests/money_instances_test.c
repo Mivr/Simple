@@ -17,6 +17,7 @@
 #include "systems/money/books/bankbook/bankbook.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/fiscal/fiscal.h"
+#include "systems/money/books/monthchange/monthchange.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/monthend/monthend.h"
 #include "systems/money/books/planner/planner.h"
@@ -59,6 +60,12 @@
 
 enum { PAYREQ_SALES_BINDS = 5 };
 
+static uint64_t binds_of(const ev_module *module) {
+    if (module == &payreq_module) return PAYREQ_SALES_BINDS;
+    if (module == &monthchange_module) return MONTHCHANGE_BIND_COUNT;
+    return module == &monthcheck_module ? MONTHCHECK_BIND_COUNT : 0u;
+}
+
 static const ev_module *const money_order[] = {&sales_module, &forecast_module, &ledger_module, &ask_money_module,
                                                &ask_cash_module, &view_money_module, &view_cash_books_module,
                                                &view_cash_write_module, &declare_module, &call_2_module};
@@ -73,7 +80,7 @@ static const ev_module *const invoices_order[] = {&invoices_module, &watch_modul
                                                   &view_list_module, &view_files_module, &declare_module, &call_2_module};
 
 static const ev_module *const books_order[] = {
-    &bankbook_module, &recon_module, &fiscal_module, &monthend_module, &monthcheck_module, &rules_module,
+    &bankbook_module, &recon_module, &fiscal_module, &monthend_module, &monthcheck_module, &monthchange_module, &rules_module,
     &planner_module, &ask_lines_module, &ask_match_module, &ask_close_module, &view_lines_module, &view_match_module,
     &view_status_module, &view_pnl_module, &view_devices_module, &view_export_module, &declare_module, &call_2_module};
 
@@ -84,7 +91,7 @@ static void check_instances(ctest_t *test, const ev_subsystem *subsystem, const 
         CHECK(test, instance->module == order[index]);
         CHECK_EQ_U64(test, instance->state_bytes, instance->module->state_bytes);
         CHECK_EQ_U64(test, instance->state != NULL, instance->state_bytes != 0);
-        CHECK_EQ_U64(test, instance->bind_count, instance->module == &payreq_module ? PAYREQ_SALES_BINDS : 0u);
+        CHECK_EQ_U64(test, instance->bind_count, binds_of(instance->module));
     }
 }
 

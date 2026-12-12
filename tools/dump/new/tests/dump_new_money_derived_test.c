@@ -13,7 +13,8 @@ enum {
     KIND_CARD_GAP = 3074,
     KIND_INVOICE_UNPAID = 3585,
     KIND_MONTH_FIRST = 4097,
-    KIND_MONTH_LAST = 4101,
+    KIND_MONTH_LAST = 4100,
+    KIND_MONTH_CHANGED = 4101,
     RAISED_IN_FIXTURE = 6
 };
 
@@ -53,6 +54,7 @@ static size_t golden_prefix(const unsigned char *golden, size_t length, const ch
 static raise_family *family_of(raise_family *families, unsigned long kind) {
     if (kind == KIND_PAYMENT_OVERDUE || kind == KIND_CARD_GAP) return &families[0];
     if (kind == KIND_INVOICE_UNPAID) return &families[1];
+    if (kind == KIND_MONTH_CHANGED) return &families[3];
     return kind >= KIND_MONTH_FIRST && kind <= KIND_MONTH_LAST ? &families[2] : NULL;
 }
 
@@ -80,7 +82,8 @@ static size_t raised_records(raise_family *families) {
 static void t_raised_sets_equal_notify_raised_of_the_old_dump(ctest_t *test) {
     dump_new_report report;
     raise_family families[] = {{"payreq.raised", "payreq.counts raised=", 0}, {"watch.raised", "watch.counts raised=", 0},
-                               {"monthcheck.raised", "monthcheck.counts raised=", 0}};
+                               {"monthcheck.raised", "monthcheck.counts raised=", 0},
+                               {"monthchange.raised", "monthchange.counts raised=", 0}};
     CHECK(test, dumpkit_prepare_money());
     CHECK_EQ_I64(test, dumpkit_dump_new(&report), DUMP_NEW_OK);
     CHECK_EQ_U64(test, raised_records(families), RAISED_IN_FIXTURE);

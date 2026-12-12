@@ -12,7 +12,7 @@ void monthcheck_model_reset(model_book *book) {
 }
 
 bool model_books_kind(uint16_t kind) {
-    return kind >= BOOKS_NOTIFY_STATEMENT_MISSING && kind <= BOOKS_NOTIFY_CLOSED_CHANGED;
+    return kind >= BOOKS_NOTIFY_STATEMENT_MISSING && kind <= BOOKS_NOTIFY_MONTH_OPEN;
 }
 
 static bool zero_after(const uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t from) {
@@ -40,7 +40,6 @@ bool model_pair_valid(uint16_t kind, const uint8_t subject[BOOKS_SUBJECT_BYTES])
     if (kind == BOOKS_NOTIFY_UNMATCHED || kind == BOOKS_NOTIFY_MONTH_OPEN) {
         return month_in(subject, 0) && zero_after(subject, CLOSES_AT);
     }
-    if (kind == BOOKS_NOTIFY_CLOSED_CHANGED) return month_in(subject, 0) && zero_after(subject, CLOSES_AT + 1);
     return false;
 }
 

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/money/books/bankbook/bankbook.h"
 #include "systems/money/books/catalog/books_catalog.h"
@@ -17,9 +18,15 @@
 #include "systems/money/shared/money_venue/money_venue.h"
 
 enum {
-    MONTHCHECK_MONTHS = 1200, MONTHCHECK_PENDING_CAP = 32, MONTHCHECK_RAISED_WORDS = 5288, MONTHCHECK_ITEMS = 9,
+    MONTHCHECK_MONTHS = 1200, MONTHCHECK_PENDING_CAP = 32, MONTHCHECK_RAISED_WORDS = 488, MONTHCHECK_ITEMS = 9,
     MONTHCHECK_CLOSE_FROM_DAY = 8, MONTHCHECK_CHANGED_MONTHS = 3, MONTHCHECK_EURO_FROM_DAY = 20485,
-    MONTHCHECK_UTC_OFFSET_S = 7200, MONTHCHECK_RAISES_BYTES = 43336, MONTHCHECK_STATE_BYTES = 43336
+    MONTHCHECK_UTC_OFFSET_S = 7200, MONTHCHECK_RAISES_BYTES = 4944, MONTHCHECK_STATE_BYTES = 4944
+};
+
+enum {
+    MONTHCHECK_BIND_LEDGER_ADDED = 3, MONTHCHECK_BIND_LEDGER_VOIDED = 4, MONTHCHECK_BIND_LEDGER_COUNTED = 5,
+    MONTHCHECK_BIND_RECEIPT_SET = 6, MONTHCHECK_BIND_NIGHT_TOTALS_SET = 7, MONTHCHECK_BIND_NIGHT_TOTALS_DROPPED = 8,
+    MONTHCHECK_BIND_TAKEN_UP_TO = 9, MONTHCHECK_BIND_COUNT = 7
 };
 
 enum {
@@ -59,6 +66,8 @@ typedef struct monthcheck_raises {
     monthcheck_pending pending[MONTHCHECK_PENDING_CAP];
     uint32_t n_ignored;
     uint32_t n_pending_full;
+    uint32_t wake_s;
+    uint32_t reserved;
 } monthcheck_raises;
 
 typedef struct monthcheck_state {
@@ -75,6 +84,11 @@ typedef struct monthcheck_inputs {
     const money_sales_shared_sales *sales;
     const money_venue_venue *venue;
 } monthcheck_inputs;
+
+typedef struct monthcheck_world {
+    const monthcheck_raises *raises;
+    monthcheck_inputs inputs;
+} monthcheck_world;
 
 typedef struct monthcheck_item {
     uint8_t state;
@@ -99,18 +113,23 @@ typedef struct monthcheck_list {
 } monthcheck_list;
 
 _Static_assert(sizeof(monthcheck_pending) == 32, "a pending raise is 32 bytes");
-_Static_assert(offsetof(monthcheck_raises, pending) == 42304, "monthcheck_raises has no implicit padding");
-_Static_assert(sizeof(monthcheck_raises) == MONTHCHECK_RAISES_BYTES, "the raise book is 43,336 bytes");
+_Static_assert(offsetof(monthcheck_raises, pending) == 3904, "monthcheck_raises has no implicit padding");
+_Static_assert(sizeof(monthcheck_raises) == MONTHCHECK_RAISES_BYTES, "the raise book is 4,944 bytes");
 _Static_assert(sizeof(monthcheck_state) == MONTHCHECK_STATE_BYTES, "the module state is the raise book");
 _Static_assert(sizeof(monthcheck_item) == 32, "a checklist item is 32 bytes");
 _Static_assert(sizeof(monthcheck_list) == 304, "the checklist is 9 items of 32 bytes and 16 bytes");
 _Static_assert(offsetof(monthcheck_list, month_day) == 288, "monthcheck_list has no implicit padding");
-_Static_assert(MONTHCHECK_RAISED_WORDS * 64 >= MONTHCHECK_MONTHS * (16 + 8 + 1 + 1 + 256), "every pair has a bit");
+_Static_assert(MONTHCHECK_RAISED_WORDS * 64 >= MONTHCHECK_MONTHS * (16 + 8 + 1 + 1), "every pair has a bit");
 
 extern const ev_module monthcheck_module;
+extern const clockwake_probe monthcheck_clock_probe;
 
 bool monthcheck_check(const monthcheck_inputs *inputs, int32_t month_day, int32_t today, monthcheck_list *result);
 bool monthcheck_figures(const monthcheck_inputs *inputs, int32_t month_day, books_month_figures *result);
+bool monthcheck_month_changed(const monthcheck_inputs *inputs, int32_t month_day);
+void monthcheck_subject_month(uint8_t subject[BOOKS_SUBJECT_BYTES], uint32_t offset, int32_t month_day);
+clockwake_need monthcheck_need(const monthcheck_world *world, int64_t time_us);
+clockwake_need monthcheck_need_view(const ev_view *view, int64_t time_us);
 int32_t monthcheck_first_month(const monthcheck_inputs *inputs);
 int32_t monthcheck_invoice_month(const money_invoices_slice *slice, uint32_t invoice);
 int32_t monthcheck_invoice_month_issued(const money_invoices_slice *slice, uint32_t invoice);

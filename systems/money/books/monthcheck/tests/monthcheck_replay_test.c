@@ -92,7 +92,7 @@ static void t_the_same_ticks_raise_the_same_notifications(ctest_t *test) {
     CHECK(test, busy_world());
     world_replay();
     for (int32_t step = 0; step < 8; step++) CHECK(test, same_tick(WORLD_NOON + step));
-    CHECK_EQ_U64(test, world_at(WORLD_FIRST)->opened, 5);
+    CHECK_EQ_U64(test, world_at(WORLD_FIRST)->opened, 4);
     CHECK(test, memcmp(&world_at(WORLD_FIRST)->mine.raises, &world_at(WORLD_SECOND)->mine.raises,
                        sizeof kept.mine.raises) == 0);
     world_use(WORLD_FIRST);

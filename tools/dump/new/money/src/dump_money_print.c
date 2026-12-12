@@ -13,5 +13,6 @@ void dump_money_print(dump_new_writer *writer) {
     dump_money_monthend(writer);
     dump_money_raises(writer);
     dump_money_monthcheck(writer);
+    dump_money_monthchange(writer);
     dump_money_copy(writer);
 }

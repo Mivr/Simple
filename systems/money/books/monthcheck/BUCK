@@ -10,9 +10,11 @@ c_library(
         "//lib/mod/clock/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//systems/front/notify/catalog:catalog",
+        "//systems/money/foreign:foreign",
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/books/bankbook:bankbook",
         "//systems/money/books/catalog:catalog",
@@ -45,6 +47,7 @@ c_library(
         "//systems/money/foreign:foreign",
     ],
     exported_deps = [":monthcheck"],
+    visibility = ["//systems/money/books/monthchange/..."],
 )
 
 c_test(
@@ -103,8 +106,8 @@ c_test(
 
 c_library(
     name = "bench",
-    srcs = ["tests/monthcheck_bench.c", "tests/monthcheck_bench_out.c"],
-    headers = ["tests/monthcheck_bench.h"],
+    srcs = ["tests/monthcheck_bench.c", "tests/monthcheck_bench_out.c", "tests/monthcheck_foreign.c"],
+    headers = ["tests/monthcheck_bench.h", "tests/monthcheck_foreign.h"],
     exported_deps = [
         ":world",
         "//lib/mod/clock/catalog:catalog",
@@ -118,6 +121,12 @@ c_library(
 c_test(
     name = "monthcheck_raise_test",
     srcs = ["tests/monthcheck_raise_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "monthcheck_wake_test",
+    srcs = ["tests/monthcheck_wake_test.c"],
     deps = [":bench"],
 )
 

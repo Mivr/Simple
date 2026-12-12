@@ -33,6 +33,7 @@ void dump_money_fiscal(dump_new_writer *writer);
 void dump_money_monthend(dump_new_writer *writer);
 void dump_money_raises(dump_new_writer *writer);
 void dump_money_monthcheck(dump_new_writer *writer);
+void dump_money_monthchange(dump_new_writer *writer);
 void dump_money_copy(dump_new_writer *writer);
 
 #endif

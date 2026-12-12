@@ -1,0 +1,48 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "monthchange",
+    srcs = glob(["src/*.c"]),
+    headers = ["monthchange.h"] + glob(["src/*.h"]),
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/foreign:foreign",
+    ],
+    exported_deps = [
+        "//lib/base/core:core",
+        "//lib/mod/clock/catalog:wake",
+        "//lib/rt/evdecl:evdecl",
+        "//systems/money/books/monthcheck:monthcheck",
+    ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "bench",
+    srcs = ["tests/monthchange_bench.c", "tests/monthchange_bench_out.c", "tests/monthchange_world.c"],
+    headers = ["tests/monthchange_bench.h", "tests/monthchange_world.h"],
+    exported_deps = [
+        ":monthchange",
+        "//lib/mod/clock/catalog:catalog",
+        "//lib/rt/evcontract:evcontract",
+        "//lib/rt/evtest:evtest",
+        "//systems/front/notify/catalog:catalog",
+        "//systems/money/books/monthcheck:world",
+        "//systems/money/foreign:foreign",
+    ],
+)
+
+c_test(
+    name = "monthchange_raise_test",
+    srcs = ["tests/monthchange_raise_test.c"],
+    deps = [":bench"],
+)
+
+c_test(
+    name = "monthchange_wake_test",
+    srcs = ["tests/monthchange_wake_test.c"],
+    deps = [":bench"],
+)

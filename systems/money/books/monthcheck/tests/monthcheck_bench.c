@@ -1,8 +1,19 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/money/books/monthcheck/tests/monthcheck_bench.h"
+#include "systems/money/books/monthcheck/tests/monthcheck_foreign.h"
 
-enum { AREA_BYTES = 65536, SCRATCH_BYTES = 8192, STEP_BYTES = 32768, JOURNAL_BYTES = 33554432, MICROS = 1000000 };
+enum {
+    AREA_BYTES = 65536,
+    SCRATCH_BYTES = 65536,
+    STEP_BYTES = 32768,
+    JOURNAL_BYTES = 33554432,
+    MICROS = 1000000,
+    CROSS_COUNT = 7,
+    INPUT_EVENT_REMOVED = 3,
+    INPUT_TAKEN_UP_TO = 4
+};
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -18,6 +29,45 @@ static bankbook_state bankbook_kept;
 static monthend_state monthend_kept;
 static evtest_kit kit;
 static bool refusing;
+static monthcheck_foreign bench_foreign;
+static int64_t step_time_us;
+static uint16_t cross_kinds[CROSS_COUNT];
+static const uint16_t cross_binds[CROSS_COUNT] = {
+    MONTHCHECK_BIND_LEDGER_ADDED, MONTHCHECK_BIND_LEDGER_VOIDED,         MONTHCHECK_BIND_LEDGER_COUNTED,
+    MONTHCHECK_BIND_RECEIPT_SET,  MONTHCHECK_BIND_NIGHT_TOTALS_SET,      MONTHCHECK_BIND_NIGHT_TOTALS_DROPPED,
+    MONTHCHECK_BIND_TAKEN_UP_TO};
+
+static const void *state_of(const char *selector) {
+    return evtest_state(&kit.bench, selector, NULL);
+}
+
+monthcheck_world monthcheck_bench_world(void) {
+    monthcheck_world world = {
+        .raises = state_of("books.monthcheck_raises"),
+        .inputs = {.bank = state_of("books.book"), .months = state_of("books.months"),
+                   .recon = state_of("books.matches"), .fiscal = state_of("books.fiscal"),
+                   .ledger = state_of("money.ledger_shared"), .invoices = state_of("money.invoices"),
+                   .sales = state_of("money.sales_shared"), .venue = state_of("money.venue")}};
+    return world;
+}
+
+clockwake_need monthcheck_bench_need(int64_t time_us) {
+    monthcheck_world world = monthcheck_bench_world();
+    return monthcheck_need(&world, time_us);
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *step_time = context;
+    clockwake_need need = monthcheck_bench_need(time_known ? *step_time : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const evtest_need_config need_config = {
+    .need = bench_need, .context = &step_time_us, .wake_selector = "books.monthcheck_raises",
+    .wake_offset = offsetof(monthcheck_raises, wake_s), .tick_kind = BOOKS_CLOCK_TICK, .wake_kind = BOOKS_CLOCK_WAKE,
+    .cross_kinds = cross_kinds, .cross_count = CROSS_COUNT};
 
 static void refuser_on_raise(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
@@ -70,15 +120,35 @@ static const ev_instance shared[] = {
 static const ev_subsystem subsystem = {.name = "books", .catalog = &books_catalog, .instances = instances,
                                        .instance_count = 6};
 
-static const ev_kind_ref inputs[] = {{BOOKS_CLOCK_TICK, &clock_tick_entry}};
+static ev_kind_ref inputs[] = {
+    {BOOKS_CLOCK_TICK, &clock_tick_entry},
+    {MONEY_FOREIGN_NOTIFY_OPENED, &notify_opened_entry},
+    {MONEY_FOREIGN_NOTIFY_REJECTED, &notify_rejected_entry},
+    {MONEY_FOREIGN_CALENDAR_EVENT_REMOVED, &calendar_event_removed_entry},
+    {0, &money_sales_taken_up_to_entry},
+};
+
+static bool foreign_open(void) {
+    if (!monthcheck_foreign_open(&bench_foreign, &money_foreign)) return false;
+    for (uint16_t index = 0; index < CROSS_COUNT; index++) {
+        cross_kinds[index] = monthcheck_foreign_kind(&bench_foreign, cross_binds[index]);
+    }
+    inputs[INPUT_TAKEN_UP_TO].kind = monthcheck_foreign_kind(&bench_foreign, MONTHCHECK_BIND_TAKEN_UP_TO);
+    return true;
+}
+
+uint16_t monthcheck_bench_bound_kind(uint16_t bind) {
+    return monthcheck_foreign_kind(&bench_foreign, bind);
+}
 
 bool monthcheck_bench_open(void) {
-    evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &money_foreign,
+    evtest_config config = {.system_name = "money", .subsystem = &subsystem, .foreign = &bench_foreign.catalog,
                             .shared = shared, .shared_count = 4, .module = "books.monthcheck", .area = area,
                             .area_bytes = sizeof area, .scratch = scratch, .scratch_bytes = sizeof scratch,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
-                               .inputs = inputs, .input_count = 1};
+                               .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0], .need = &need_config};
+    if (!foreign_open()) return false;
     refusing = false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -130,7 +200,18 @@ evtest_rc monthcheck_bench_tick(int64_t now_s) {
     clock_tick tick = {.missed = 0, .reserved = 0};
     evtest_event event = {.kind = BOOKS_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = now_s * MICROS,
                           .stored = false};
+    step_time_us = event.time_us;
     return evtest_kit_step(&kit, &event);
+}
+
+evtest_rc monthcheck_bench_step(const evtest_event *event) {
+    step_time_us = event->time_us;
+    return evtest_kit_step(&kit, event);
+}
+
+evtest_rc monthcheck_bench_start(int64_t time_us) {
+    step_time_us = time_us;
+    return evtest_kit_start(&kit, 1, time_us);
 }
 
 evtest_rc monthcheck_bench_fold(uint16_t kind, const void *payload, uint32_t length) {

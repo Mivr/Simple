@@ -12,6 +12,7 @@
 #include "systems/money/books/bankbook/bankbook.h"
 #include "systems/money/books/catalog/books_catalog.h"
 #include "systems/money/books/fiscal/fiscal.h"
+#include "systems/money/books/monthchange/monthchange.h"
 #include "systems/money/books/monthcheck/monthcheck.h"
 #include "systems/money/books/monthend/monthend.h"
 #include "systems/money/books/recon/recon.h"
@@ -46,7 +47,8 @@ static void t_the_state_sizes_of_the_domain_modules_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, recon_module.state_bytes, 3245984);
     CHECK_EQ_U64(test, fiscal_module.state_bytes, 74472);
     CHECK_EQ_U64(test, monthend_module.state_bytes, 182800);
-    CHECK_EQ_U64(test, monthcheck_module.state_bytes, 43336);
+    CHECK_EQ_U64(test, monthcheck_module.state_bytes, 4944);
+    CHECK_EQ_U64(test, monthchange_module.state_bytes, 38544);
 }
 
 static void t_the_generic_instances_are_sized_by_their_modules(ctest_t *test) {
@@ -65,7 +67,7 @@ static void t_the_state_of_all_instances_adds_up(ctest_t *test) {
     for (uint16_t sub = 0; sub < money_system.subsystem_count; sub++) {
         total += sum_state(money_system.subsystems[sub].instances, money_system.subsystems[sub].instance_count);
     }
-    CHECK_EQ_U64(test, total, 11483688);
+    CHECK_EQ_U64(test, total, 11483840);
 }
 
 static bool state_seen_before(const ev_instance *instances, uint16_t count, const void *state) {

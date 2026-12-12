@@ -6,11 +6,6 @@
 
 enum { NUMBER_DIGITS = 3, DECIMAL = 10, MONTH_TEXT_BYTES = 7 };
 
-typedef struct monthcheck_title {
-    char text[NOTIFY_TITLE_MAX];
-    uint32_t len;
-} monthcheck_title;
-
 static void title_add(monthcheck_title *title, const char *text, size_t len) {
     size_t room = sizeof title->text - title->len;
     size_t taken = len < room ? len : room;
@@ -39,14 +34,15 @@ static void title_month(monthcheck_title *title, int32_t month) {
     title_add(title, text, len);
 }
 
-static bool raise_with(ev_out *out, notify_raise *raise, const monthcheck_title *title) {
-    unsigned char *tail;
-    raise->title_bytes = (uint16_t)title->len;
-    tail = monthcheck_emit_notify_raise(out, raise, title->len);
-    if (tail == NULL) return true;
-    memcpy(tail, title->text, title->len);
+static void finish(monthcheck_plan *plan) {
+    plan->raise.title_bytes = (uint16_t)plan->title.len;
+}
+
+void monthcheck_raise(ev_out *out, const monthcheck_plan *plan) {
+    unsigned char *tail = monthcheck_emit_notify_raise(out, &plan->raise, plan->title.len);
+    if (tail == NULL) return;
+    memcpy(tail, plan->title.text, plan->title.len);
     ev_commit(out);
-    return true;
 }
 
 void monthcheck_numbered_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], uint8_t number, int32_t month) {
@@ -55,29 +51,31 @@ void monthcheck_numbered_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], uint8_t n
     monthcheck_subject_month(subject, 1, month);
 }
 
-void monthcheck_month_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], int32_t month, uint8_t closes) {
+void monthcheck_month_subject(uint8_t subject[BOOKS_SUBJECT_BYTES], int32_t month) {
     memset(subject, 0, BOOKS_SUBJECT_BYTES);
     monthcheck_subject_month(subject, 0, month);
-    subject[MONTHCHECK_CLOSES_AT] = closes;
 }
 
-bool monthcheck_raise_numbered(ev_out *out, uint16_t kind, uint8_t number, int32_t month) {
-    notify_raise raise = {.kind = kind, .night = 0, .amount_cents = 0};
-    monthcheck_title title = {{0}, 0};
-    monthcheck_numbered_subject(raise.subject, number, month);
-    title_word(&title, kind == BOOKS_NOTIFY_STATEMENT_MISSING ? "Statement " : "Fiscal ");
-    title_number(&title, number);
-    title_word(&title, " ");
-    title_month(&title, month);
-    return raise_with(out, &raise, &title);
+bool monthcheck_plan_numbered(monthcheck_plan *plan, uint16_t kind, uint8_t number, int32_t month) {
+    memset(plan, 0, sizeof *plan);
+    plan->raise.kind = kind;
+    monthcheck_numbered_subject(plan->raise.subject, number, month);
+    title_word(&plan->title, kind == BOOKS_NOTIFY_STATEMENT_MISSING ? "Statement " : "Fiscal ");
+    title_number(&plan->title, number);
+    title_word(&plan->title, " ");
+    title_month(&plan->title, month);
+    finish(plan);
+    return true;
 }
 
-bool monthcheck_raise_month(ev_out *out, const monthcheck_month_raise *month_raise) {
-    notify_raise raise = {.kind = month_raise->kind, .night = 0, .amount_cents = month_raise->amount_cents};
-    monthcheck_title title = {{0}, 0};
-    monthcheck_month_subject(raise.subject, month_raise->month, month_raise->closes);
-    title_word(&title, month_raise->lead);
-    title_month(&title, month_raise->month);
-    title_word(&title, month_raise->rest);
-    return raise_with(out, &raise, &title);
+bool monthcheck_plan_month(monthcheck_plan *plan, const monthcheck_month_raise *month_raise) {
+    memset(plan, 0, sizeof *plan);
+    plan->raise.kind = month_raise->kind;
+    plan->raise.amount_cents = month_raise->amount_cents;
+    monthcheck_month_subject(plan->raise.subject, month_raise->month);
+    title_word(&plan->title, month_raise->lead);
+    title_month(&plan->title, month_raise->month);
+    title_word(&plan->title, month_raise->rest);
+    finish(plan);
+    return true;
 }

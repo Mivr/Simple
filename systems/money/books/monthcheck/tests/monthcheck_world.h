@@ -119,6 +119,7 @@ bool world_figures(const char *month, books_month_figures *figures);
 
 uint32_t world_send(uint16_t kind, const void *payload, uint32_t length);
 const world_output *world_output_at(uint32_t index);
+uint32_t world_wakes(void);
 uint32_t world_tick(int64_t now_s, world_raise *raise);
 uint32_t world_tick_alone(int64_t now_s);
 bool world_deliver(const world_output *output);
