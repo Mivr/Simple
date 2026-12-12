@@ -44,12 +44,12 @@ static bool literal_template(viva_request_work *work, core_buf_t *out, char *roo
     return finished(writer);
 }
 
-static void basic(cred_writer *writer, const char *user, const char *password) {
+static void basic(cred_writer *writer, uint8_t user_kind, const char *user, const char *password) {
     cred_open(writer, CRED_GROUP, 0);
     cred_put_literal(writer, text("Basic "));
     cred_open(writer, CRED_BASE64, 0);
     cred_open(writer, CRED_GROUP, 0);
-    cred_put_name(writer, CRED_SECRET, text(user));
+    cred_put_name(writer, user_kind, text(user));
     cred_put_literal(writer, text(":"));
     cred_put_name(writer, CRED_SECRET, text(password));
     cred_close(writer);
@@ -67,9 +67,9 @@ static bool auth_template(viva_request_work *work) {
         cred_put_name(writer, CRED_TAKEN, text(token_name));
         cred_close(writer);
     } else if (operation == VIVA_OP_TOKEN) {
-        basic(writer, "VIVA_ACCOUNT_CLIENT_ID", "VIVA_ACCOUNT_CLIENT_SECRET");
+        basic(writer, CRED_SECRET, "VIVA_ACCOUNT_CLIENT_ID", "VIVA_ACCOUNT_CLIENT_SECRET");
     } else {
-        basic(writer, "VIVA_MERCHANT_ID", "VIVA_API_KEY");
+        basic(writer, CRED_IDENTITY, "VIVA_MERCHANT_ID", "VIVA_API_KEY");
     }
     return finished(writer);
 }

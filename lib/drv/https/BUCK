@@ -48,6 +48,7 @@ c_library(
         "//lib/sim/simclock:simclock",
         "//lib/sim/simfs:simfs",
     ],
+    visibility = ["//lib/drv/https/...", "//systems/outside/viva/viva_request/..."],
 )
 
 c_library(

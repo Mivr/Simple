@@ -2141,3 +2141,17 @@ CW4 (lead) A marked pace age (`start_fresh`, `ok_fresh`, `failure_fresh`) grows 
 without the tick's own second; before it stayed as it was. With an unknown kid and 61 s since the last start, a key
 fetch is the right behaviour, so `new_access` `scripted_answers_reach_the_key_fetch` is re-pinned: the default keys
 rule is used once (was 0); the scripted answer is still used once and the transcript lines are unchanged.
+
+## CW5 to CW7 (cutover findings, lead, 2026-12-12; written by sint2; CW1 to CW4 are P767's)
+
+CW5 (Viva echo) Viva's transaction list carries `MerchantId` in every row, and the echo check searched every secret held
+for `www.vivapayments.com`, the merchant id included, so the first production sales pull was refused (`answer refused
+(203448 bytes)`) and the sales window never advanced. A new template kind `CRED_IDENTITY` (15) names an identifier the
+service itself sends back: it is filled exactly as `SECRET` from the host's configured secrets, but the driver leaves
+its raw value out of the echo index, and alone it marks no secret form. Everything else stays searched: every other
+held secret (the API key, captured tokens, secrets not sent in that exchange) and every marked form, so the base64 of
+`merchant:key` in the Basic header still refuses an answer. Only Viva's merchant id at `www` is an identity; the account
+client id at `accounts` stays `SECRET`. "Search only the key sent" was rejected: the merchant id is sent in every
+classic call. The class travels in the `outcall.request` event the module writes, so no settings kind, plan pin or
+credentials-file change. Test: `viva_request_echo_test` drives the real Viva templates through the real driver (fails
+on 95c1b267).

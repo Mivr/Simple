@@ -52,6 +52,7 @@ operation's operands, 0 for a leaf) and `bytes` (little-endian `uint16_t`: the p
 | `PERCENT` | 12 | 1 | 0 | none | `url_pct_encode` of `lib/fmt/pct`: `A-Z a-z 0-9 - . _ ~` kept, every other byte `%XX` upper case |
 | `PLAIN_NUMBER` | 13 | 0 | 4 + name | little-endian `uint32_t most`, then a path | capture rules only |
 | `PLAIN_TEXT` | 14 | 0 | 4 + name | little-endian `uint32_t most` (1 to 256), then a path | capture rules only |
+| `IDENTITY` | 15 | 0 | 1 to 64 | a name | as `SECRET`, through `cred_source.identity` when set (else `lookup` with `taken` false): an identifier the service itself returns, such as an account id (ruling CW5). Alone it is not a secret form and adds no span |
 
 A name is 1 to 64 bytes of `A-Z a-z 0-9 _ - .`. A path is a name with at most one `.`, not first or last: `key` or
 `parent.key`. Operations take their operands in prefix order. `cred_check` accepts templates only: a plain segment in a

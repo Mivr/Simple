@@ -193,7 +193,7 @@ static void t_bad_leaves_fail_the_writer(ctest_t *test) {
 
 static void t_bad_operations_fail_the_writer(ctest_t *test) {
     static const uint8_t kinds[] = {CRED_LITERAL, CRED_SECRET, CRED_TAKEN, 0, CRED_PLAIN_NUMBER, CRED_PLAIN_TEXT,
-                                    CRED_PLAIN_TEXT + 1};
+                                    CRED_IDENTITY, CRED_IDENTITY + 1};
     for (size_t index = 0; index < sizeof kinds; index++) {
         start();
         cred_open(&g_writer, kinds[index], 0);

@@ -55,8 +55,7 @@ ends `LOST` at the queue's deadline.
    answered as no secret`. `budget_ms` 0 is 10,000 ms, above 15,000 is 15,000; `answer_max` above 1 MiB is 1 MiB.
 2. **Start-by (AE2).** A request that waited 5,000 ms or more of the driver's monotonic clock since its `take`, or a
    wall clock that is not synced: `TIMEOUT`, `exchanged` 0, no exchange. `start_by_us` and `deadline_us` decide nothing.
-3. **Fills.** The index first takes every value `secrets_for_host_at` gives for the request's host. Then the path,
-   the authorization and the body are filled in that order with `cred_fill_forms`; the lookup gives
+3. **Fills.** The path, the authorization and the body are filled in that order with `cred_fill_forms`; the lookup gives
    `secrets_for_host` or `secrets_taken_for_host` for the request's host and nothing else, so a template that names a
    secret bound to another host, a local `ACCESS_*` value or a missing name fails. A captured value reaches a host other
    than the one it was taken from only through a passage of the credentials file (`lib/drv/secrets`, "Passages"; ruling
@@ -64,6 +63,10 @@ ends `LOST` at the queue's deadline.
    secret forms are added to the index. Any fill failure is `NO_SECRET`, `exchanged` 0, no exchange, `work` and the
    index zeroed, and the line `https: <host>: the <path|authorization|body> could not be filled (<code>); last
    secret asked: <NAME>` (or `; no secret was asked`): the code and a name, never a value or a length.
+   After the three fills the index takes every value `secrets_for_host_at` gives for the request's host, except a value
+   an `IDENTITY` leaf of this request filled (up to 4; ruling CW5): an identifier the service returns, such as Viva's
+   merchant id, is not searched raw, while every other held value and every marked form (its base64 inside a Basic
+   header) still is.
 4. **Exchange.** The index is sealed. One call of the transport with the request's method, host and content type
    as given, the three filled outputs, `deadline_ms` = now + budget on the monotonic clock, the answer area and its
    room: 1 MiB with `to_blob` or `answer_max` of 1 MiB or more, else the larger of `answer_max` and 65,400. Then

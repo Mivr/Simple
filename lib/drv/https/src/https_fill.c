@@ -9,6 +9,7 @@ typedef struct https_lookup {
     const secrets *store;
     core_str_t host;
     https_filled *filled;
+    https *driver;
 } https_lookup;
 
 static const uint32_t REGION_START[HTTPS_OUTPUTS] = {0, HTTPS_PATH_REGION, HTTPS_PATH_REGION + HTTPS_AUTH_REGION};
@@ -23,6 +24,16 @@ static core_str_t lookup_held(const void *context, core_str_t name, bool taken) 
     filled->name_len = (uint8_t)(name.ptr != NULL ? kept : 0u);
     if (taken) return secrets_taken_for_host(lookup->store, name, lookup->host);
     return secrets_for_host(lookup->store, name, lookup->host);
+}
+
+static core_str_t lookup_identity(const void *context, core_str_t name) {
+    https *driver = ((const https_lookup *)context)->driver;
+    core_str_t value = lookup_held(context, name, false);
+    if (value.ptr != NULL && driver->identity_count < HTTPS_IDENTITIES) {
+        driver->identities[driver->identity_count] = value;
+        driver->identity_count++;
+    }
+    return value;
 }
 
 static void add_forms(cred_index *index, const https_output *output) {
@@ -50,12 +61,24 @@ static cred_rc fill_one(https *driver, https_filled *filled, core_str_t template
     return filled_rc;
 }
 
+static bool is_identity(const https *driver, core_str_t value) {
+    for (uint8_t index = 0; index < driver->identity_count && index < HTTPS_IDENTITIES; index++) {
+        if (driver->identities[index].ptr == value.ptr && driver->identities[index].len == value.len) return true;
+    }
+    return false;
+}
+
 static void add_held(https *driver, core_str_t host) {
     for (uint16_t position = 0; position < UINT16_MAX; position++) {
         core_str_t value = secrets_for_host_at(driver->config.secrets, host, position);
         if (value.ptr == NULL || value.len == 0) return;
-        cred_index_add(&driver->index, value);
+        if (!is_identity(driver, value)) cred_index_add(&driver->index, value);
     }
+}
+
+static void forget_identities(https *driver) {
+    https_wipe(driver->identities, sizeof driver->identities);
+    driver->identity_count = 0;
 }
 
 static core_str_t template_of(const https_request *request, uint8_t output) {
@@ -64,14 +87,16 @@ static core_str_t template_of(const https_request *request, uint8_t output) {
 }
 
 cred_rc https_fill(https *driver, const https_request *request, https_filled *filled) {
-    https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled};
-    cred_source source = {.lookup = lookup_held, .context = &lookup};
+    https_lookup lookup = {.store = driver->config.secrets, .host = request->host, .filled = filled, .driver = driver};
+    cred_source source = {.lookup = lookup_held, .context = &lookup, .identity = lookup_identity};
     memset(filled, 0, sizeof *filled);
-    add_held(driver, request->host);
+    forget_identities(driver);
     for (filled->failed = 0; filled->failed < HTTPS_OUTPUTS; filled->failed++) {
         cred_rc filled_rc = fill_one(driver, filled, template_of(request, filled->failed), &source);
         if (filled_rc != CRED_OK) return filled_rc;
     }
+    add_held(driver, request->host);
+    forget_identities(driver);
     cred_index_seal(&driver->index);
     return CRED_OK;
 }

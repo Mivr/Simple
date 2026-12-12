@@ -79,7 +79,8 @@ void cred_put_literal(cred_writer *writer, core_str_t literal) {
 }
 
 void cred_put_name(cred_writer *writer, uint8_t kind, core_str_t name) {
-    bool fits = (kind == CRED_SECRET && cred_name_ok(name)) || (kind == CRED_TAKEN && cred_path_ok(name));
+    bool named = (kind == CRED_SECRET || kind == CRED_IDENTITY) && cred_name_ok(name);
+    bool fits = named || (kind == CRED_TAKEN && cred_path_ok(name));
     if (!usable(writer)) {
         return;
     }

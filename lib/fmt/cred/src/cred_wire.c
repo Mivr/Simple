@@ -16,7 +16,7 @@ bool cred_read_segment(core_str_t bytes, uint64_t offset, cred_segment *segment)
 }
 
 bool cred_is_leaf(uint8_t kind) {
-    return kind == CRED_LITERAL || kind == CRED_SECRET || kind == CRED_TAKEN;
+    return kind == CRED_LITERAL || kind == CRED_SECRET || kind == CRED_TAKEN || kind == CRED_IDENTITY;
 }
 
 bool cred_is_plain(uint8_t kind) {
