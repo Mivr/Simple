@@ -23,6 +23,15 @@ static void t_started_offsets_and_size_are_those_of_the_runtime_catalog(ctest_t 
     CHECK_EQ_U64(test, offsetof(ev_started, starts), 0);
 }
 
+static void t_an_emit_row_that_names_no_group_has_group_zero(ctest_t *test) {
+    const ev_emit row = {.kind = 7, .most = 3, .entry = NULL};
+    CHECK_EQ_U64(test, offsetof(ev_emit, most), 2);
+    CHECK(test, offsetof(ev_emit, entry) < offsetof(ev_emit, group));
+    CHECK_EQ_U64(test, offsetof(ev_emit, group_most), offsetof(ev_emit, group) + 2u);
+    CHECK_EQ_U64(test, row.group, 0);
+    CHECK_EQ_U64(test, row.group_most, 0);
+}
+
 static void t_step_refused_has_no_padding_so_its_bytes_are_all_declared(ctest_t *test) {
     ev_step_refused refused;
     unsigned char image[sizeof refused];
@@ -77,6 +86,7 @@ static void t_scalar_role_border_use_and_tail_enums_have_their_declared_values(c
 }
 
 CTEST_SUITE("evdecl_layout",
+    {"an_emit_row_that_names_no_group_has_group_zero", t_an_emit_row_that_names_no_group_has_group_zero},
     {"step_refused_offsets_and_size_are_those_of_the_runtime_catalog",
      t_step_refused_offsets_and_size_are_those_of_the_runtime_catalog},
     {"started_offsets_and_size_are_those_of_the_runtime_catalog", t_started_offsets_and_size_are_those_of_the_runtime_catalog},

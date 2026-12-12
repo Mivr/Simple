@@ -23,34 +23,71 @@ static evplan_range range_of(const evplan *plan, uint16_t system) {
     return range;
 }
 
-static void tally_emit(const evplan *plan, const evplan_call *call, const ev_emit *emit, evplan_tally *tally) {
+static bool emit_bound(const evplan *plan, const evplan_call *call, const ev_emit *emit, evplan_tally *tally,
+                       uint64_t *bound) {
     uint16_t kind = evplan_emit_kind(call->instance->slots, emit->kind);
     const evplan_kind *target;
-    if (kind == EV_NO_KIND) return;
+    if (kind == EV_NO_KIND) return false;
     target = evplan_kind_row(plan, call->instance->system, kind);
     if (target == NULL) {
         tally->sum = UINT64_MAX;
-        return;
+        return false;
     }
     if (target->pending != 0) {
         tally->unresolved++;
         tally->next = (uint32_t)(target - plan->tables.kinds);
-        return;
+        return false;
     }
-    tally->sum = evplan_add(tally->sum, evplan_times(emit->most, target->bound));
+    *bound = target->bound;
+    return true;
+}
+
+static void tally_emit(const evplan *plan, const evplan_call *call, const ev_emit *emit, evplan_tally *tally) {
+    uint64_t bound = 0;
+    if (!emit_bound(plan, call, emit, tally, &bound)) return;
+    tally->sum = evplan_add(tally->sum, evplan_times(emit->most, bound));
+}
+
+static bool group_seen(const ev_emit *emits, uint16_t row) {
+    for (uint16_t earlier = 0; earlier < row; earlier++) {
+        if (emits[earlier].group == emits[row].group) return true;
+    }
+    return false;
+}
+
+static void tally_group(const evplan *plan, const evplan_call *call, uint16_t emits, uint16_t first,
+                        evplan_tally *tally) {
+    const ev_emit *rows = call->handler->emits;
+    uint64_t largest = 0;
+    for (uint16_t row = first; row < emits; row++) {
+        uint64_t bound = 0;
+        if (rows[row].group != rows[first].group || !emit_bound(plan, call, &rows[row], tally, &bound)) continue;
+        if (bound > largest) largest = bound;
+    }
+    tally->sum = evplan_add(tally->sum, evplan_times(rows[first].group_most, largest));
+}
+
+static void tally_handler(const evplan *plan, const evplan_call *call, evplan_tally *tally) {
+    const ev_emit *rows = call->handler->emits;
+    uint16_t emits = evplan_listed(rows, call->handler->emit_count, EV_MAX_EMITS);
+    for (uint16_t row = 0; row < emits; row++) {
+        if (rows[row].group == 0) {
+            tally_emit(plan, call, &rows[row], tally);
+            continue;
+        }
+        if (!group_seen(rows, row)) tally_group(plan, call, emits, row, tally);
+    }
 }
 
 static evplan_tally tally_row(const evplan *plan, uint16_t system, const evplan_kind *row) {
     evplan_tally tally = {.sum = evplan_record_bytes(row->entry), .unresolved = 0, .next = 0};
     for (uint32_t index = 0; index < row->handler_count; index++) {
         evplan_call call = evplan_call_at(plan, system, row->handlers + index);
-        uint16_t emits;
         if (call.handler == NULL) {
             tally.sum = UINT64_MAX;
             continue;
         }
-        emits = evplan_listed(call.handler->emits, call.handler->emit_count, EV_MAX_EMITS);
-        for (uint16_t emit = 0; emit < emits; emit++) tally_emit(plan, &call, &call.handler->emits[emit], &tally);
+        tally_handler(plan, &call, &tally);
     }
     return tally;
 }

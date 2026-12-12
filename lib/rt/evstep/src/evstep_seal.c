@@ -46,7 +46,7 @@ static bool counted(const evstep_work *work, uint16_t *counts, uint16_t kind) {
     uint16_t row = evstep_emit_row(&work->turn, kind);
     if (row == EVPLAN_NONE) return false;
     counts[row]++;
-    return counts[row] <= work->turn.handler->emits[row].most;
+    return counts[row] <= work->turn.handler->emits[row].most && evstep_group_holds(work->turn.handler, counts, row, 0);
 }
 
 static bool outputs_hold(evstep_work *work, uint16_t *kind) {

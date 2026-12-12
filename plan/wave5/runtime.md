@@ -480,6 +480,8 @@ typedef struct {
     uint16_t kind;
     uint16_t most;
     const ev_entry *entry;
+    uint16_t group;
+    uint16_t group_most;
 } ev_emit;
 
 typedef struct {
@@ -605,7 +607,7 @@ _Static_assert(EV_STEP_REFUSAL_BYTES == EV_RECORD_EVENT_OVERHEAD + 32, "a refusa
 | `ev_entry` | `fixed_bytes` is at most 256 and a multiple of 8 when the entry has a tail; `use = EV_RECORDED_ONLY` exempts the kind from "every emitted kind has a consumer" |
 | `ev_catalog.scope` | 0 for `rt`; 1 to 5, the subsystem's slot in its system, for a subsystem catalog; 15 for a foreign catalog; `EV_SCOPE_LIBRARY` for a library catalog. Part of every stored kind; never changes |
 | `ev_catalog.libraries` | the library catalogs whose entries this subsystem catalog may list; empty for the other forms |
-| `ev_emit` | one handler call emits at most `most` (1 to 64) records of `kind`; `kind` may be a slot |
+| `ev_emit` | one handler call emits at most `most` (1 to 64) records of `kind`; `kind` may be a slot; rows of one handler row with the same `group` (1 to 65,535; 0 is none) emit at most `group_most` (1 to 64, equal on every row of the group) records together (P766, ruling CV) |
 | `ev_handler` | a handler row: the instance handles `kind` (absolute or a slot), whose entry is `entry` and whose least length is `least` (`entry->fixed_bytes`); `handle` is the row's typed thunk; `emits` is everything the call may emit |
 | `ev_fold` | a fold row of a selector: `kind`, `entry`, `least` as above; `fold` is the typed thunk |
 | `ev_read` | a selector the module reads, by name, and the size it expects. Position `k` in the list is index `k` of the view |
@@ -4141,7 +4143,7 @@ pointer.
 |---|---|
 | handler thunk | `static void <module>_thunk_<event>(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out)`: `<entry> event; memcpy(&event, payload, sizeof event); <module>_on_<event>(view, head, &event, out);` |
 | fold thunk | `static void <module>_<selector>_thunk_<event>(void *state, const ev_head *head, const unsigned char *payload)`: the same copy, then the typed fold; for a tail entry it also takes `uint32_t fixed = sizeof event;` and builds `ev_bytes tail = {.bytes = payload + fixed, .len = head->len - fixed};` (exact text below) |
-| emit table per handler | `static const ev_emit <module>_<event>_emits[]`, rows `{.kind, .most, .entry}` |
+| emit table per handler | `static const ev_emit <module>_<event>_emits[]`, rows `{.kind, .most, .entry}`, optionally `.group, .group_most` (P766) |
 | handler table | `static const ev_handler <module>_handlers[]`, rows `{.kind, .least = sizeof(<entry>), .entry = &<entry>_entry, .handle = <thunk>, .emits, .emit_count}` |
 | fold table per selector | `static const ev_fold <module>_<selector>_folds[]`, rows `{.kind, .least, .entry, .fold}` |
 | selector table | `static const ev_selector <module>_selectors[]`, rows `{.name, .offset = offsetof(<module>_state, <member>), .bytes = sizeof(<type>), .folds, .fold_count}`; no folds for a constant selector |

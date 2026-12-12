@@ -82,9 +82,14 @@ A failed build leaves `built` false and every accessor returns NULL, 0 or `EVPLA
 ## The bound (sections 3.6 and 7.2)
 
 `rec(k) = 48 + round8(fixed + tail max)` of the kind's entry. `C(k) = rec(k) + Σ over the handler references of k,
-Σ over the emit rows (j, most) of that handler row, j relocated to its primary kind: most × C(j)`, all in 64 bits
+Σ over the emit rows (j, most) of that handler row, j relocated to its primary kind: most × C(j)`, where the rows
+of one emit group (`group` above 0, P766, ruling CV) count once together as `group_most × max C(j)` over the group's
+rows instead of each row's `most × C(j)`, all in 64 bits
 with saturating sums and products, so the largest counts give `UINT64_MAX` and are refused, never wrapped. The
-graph has an edge k → j for each such emit. It is solved without recursion in passes over the system's kind rows
+graph has an edge k → j for each such emit, grouped or not. A group never adds more than the sum its rows would add
+alone, since each row's `most` is at least 1 and evstep refuses a call's emit past either count; a group of one row
+adds `group_most × C(j)`, today's rule when `group_most` equals the row's `most`. Group 0 is no group, so every table
+without groups has the bound it had before. It is solved without recursion in passes over the system's kind rows
 (Kahn's order, from the sinks back): `pending` is the number of successors not yet solved and 0 when `bound`
 holds `C(k)`; a pass solves every row whose successors are all solved. When a pass solves nothing and a row is
 still pending, there is a cycle; the reported kind is found by walking from the first pending row to a pending
@@ -142,7 +147,9 @@ kind rows per system, W = 64 handler rows + 8 × 64 fold rows per instance, 65 k
 `tests/fixtures` copies the fixture applications of `lib/rt/evreach` (`demo`, `fleet`, `ledger`) and adds `wide`
 (a slot bound to two kinds of two subsystems, an open emit slot bound twice, initial content), `chain` (nine kinds
 each emitting 64 of the next with 65,496-byte tails, the saturating bound) and catalogs with a recorded-only
-foreign entry; `evplan_bound_test.c` adds a bank catalog with a 1,000-byte recorded-only record for a handler of kind 0. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
+foreign entry; `evplan_bound_test.c` adds a bank catalog with a 1,000-byte recorded-only record for a handler of kind 0. Its group tests (P766) put the two fan-out rows of the ledger's paid handler (3 slips, each bounding 280, and 2
+stubs of 56) in one group of 3, which bounds the paid step at 56 + 3 × 280 instead of the sum 56 + 3 × 280 + 2 × 56,
+and a group of the slip row alone, which bounds it as before. `tests/kit.c` deep-copies an application so a test changes one detail; `tests/box.c` builds into
 tables sized by `evplan_need` with guard elements on both sides. `evplan_build_fuzz` mutates rows, emits, routes,
 inputs, sizes, states and binds of four fixtures and checks, in both modes, the guards, that a wiring refusal is
 returned unchanged, that a result is repeatable, and on success the reference counts and every reference.

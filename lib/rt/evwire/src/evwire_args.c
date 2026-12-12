@@ -95,8 +95,29 @@ static bool row_holds(const evwire_row *row) {
     return listed(row->handler_row->emits, row->handler_row->emit_count);
 }
 
+static bool group_elsewhere(const ev_module *module, uint16_t handler, uint16_t group) {
+    for (uint16_t other = 0; other < module->handler_count; other++) {
+        const ev_handler *declared = &module->handlers[other];
+        if (other == handler || !listed(declared->emits, declared->emit_count)) continue;
+        for (uint16_t emit = 0; emit < declared->emit_count; emit++) {
+            if (declared->emits[emit].group == group) return true;
+        }
+    }
+    return false;
+}
+
+static bool group_holds(const ev_module *module, const evwire_row *row) {
+    const ev_emit *emit = row->emit_row;
+    if (emit->group == 0) return emit->group_most == 0;
+    for (uint16_t earlier = 0; earlier < row->index; earlier++) {
+        const ev_emit *other = &row->handler_row->emits[earlier];
+        if (other->group == emit->group && other->group_most != emit->group_most) return false;
+    }
+    return !group_elsewhere(module, row->handler, emit->group);
+}
+
 static evwire_finding row_arg(evwire_walk *walk, const evwire_row *row) {
-    if (row_holds(row)) return EVWIRE_OK;
+    if (row_holds(row) && (row->form != EVWIRE_ROW_EMIT || group_holds(walk->module, row))) return EVWIRE_OK;
     return malformed(walk, row->kind, row->number);
 }
 

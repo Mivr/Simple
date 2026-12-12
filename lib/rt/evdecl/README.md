@@ -41,6 +41,16 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 | `EV_MAX_FOLDS` | 64 | `EV_MAX_SLOTS` | 64 |
 | `EV_MAX_BINDS` | 64 | `EV_MAX_FIELDS` | 64 |
 
+## Emit groups
+
+An `ev_emit` row names `kind`, `most` and `entry`, and may name `group` and `group_most` after them (P766, ruling
+CV). Rows of one handler row that share a `group` above 0 emit at most `group_most` records together in one call,
+besides each row's own `most`; `group` 0 is no group and needs `group_most` 0. A group belongs to one handler row,
+its rows agree on `group_most`, which is 1 to 64 like `most` (`evwire` findings 1 and 2); `evplan` bounds a group by
+`group_most` times its largest record cascade, and `evstep` refuses the emit past `group_most` as
+`EV_REFUSED_TOO_MANY_EMITS`. The two fields sit after `entry`, so a row written `{kind, most, entry}` keeps its
+meaning; the build's `-Wmissing-field-initializers` asks such rows to name all five, so tables use designators.
+
 ## Record overheads
 
 | Constant | Bytes | Meaning |
@@ -73,5 +83,5 @@ largest kind of any scope is one below `EV_SCOPE_KINDS` entries and `EV_NO_KIND`
 | File | Proves |
 |---|---|
 | `tests/evdecl_runtime_rows_test.c` | both rows field by field against the structs, `reason` bounded 1..10 and nothing else bounded, border and use, the catalog |
-| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused` and `ev_started`, no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` still 9 and `EV_REFUSED_BLOB_WINDOWS` 10, the last reason, enum values |
+| `tests/evdecl_layout_test.c` | sizes and offsets of `ev_step_refused` and `ev_started`, an emit row's group fields after its entry and 0 when not named (P766), no padding, reasons numbered, `EV_REFUSED_SEAL_BROKEN` still 9 and `EV_REFUSED_BLOB_WINDOWS` 10, the last reason, enum values |
 | `tests/evdecl_limits_test.c` | `inbox_inputs` and `EV_MAX_INBOX_INPUTS`, every formable kind below `EV_NO_KIND`, the scopes, record overheads against section 8.2, the limits |

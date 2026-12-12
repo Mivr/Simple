@@ -230,7 +230,7 @@ static void t_emit_or_fold_twice_in_one_row_list(ctest_t *test) {
     kit_module *desk = kit_module_named(kit, "desk.desk");
     desk->emits[0][1] = desk->emits[0][0];
     found(test, kit, (expect_report){EVWIRE_HANDLER_TWICE, DEMO_KIOSK, 0, 0, DESK_ANSWER, 0});
-    desk->emits[0][1] = (ev_emit){DESK_WAITING, 1, &evwire_desk_waiting_entry};
+    desk->emits[0][1] = (ev_emit){DESK_WAITING, 1, &evwire_desk_waiting_entry, 0, 0};
     desk->folds[0][2] = desk->folds[0][0];
     found(test, kit, (expect_report){EVWIRE_HANDLER_TWICE, DEMO_KIOSK, 0, 0, DESK_ASK, 5});
     desk->folds[0][2] = (ev_fold){DESK_ANSWER, sizeof(desk_answer), &evwire_desk_answer_entry, fix_fold};
@@ -247,11 +247,11 @@ static void t_internal_kind_of_another_subsystem_folded_or_emitted(ctest_t *test
     found(test, kit, (expect_report){EVWIRE_INTERNAL_CROSSES, 0, 0, 0, BANK_NOTE, 1});
     sales->folds[0][1] = (ev_fold){BANK_PAID, sizeof(fix_mark), &evwire_bank_paid_entry, fix_fold};
     passes(test, kit);
-    sales->emits[0][0] = (ev_emit){BANK_NOTE, 1, &bank_note_entry};
+    sales->emits[0][0] = (ev_emit){BANK_NOTE, 1, &bank_note_entry, 0, 0};
     sales->handlers[0] = (ev_handler){MONEY_SALE, sizeof(fix_mark), &money_sale_entry, fix_handle, sales->emits[0], 1};
     sales->module.handler_count = 1;
     found(test, kit, (expect_report){EVWIRE_INTERNAL_CROSSES, 0, 0, 0, BANK_NOTE, 0});
-    sales->emits[0][0] = (ev_emit){BANK_PAID, 1, &evwire_bank_paid_entry};
+    sales->emits[0][0] = (ev_emit){BANK_PAID, 1, &evwire_bank_paid_entry, 0, 0};
     passes(test, kit);
 }
 

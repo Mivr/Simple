@@ -130,6 +130,8 @@ typedef struct ev_emit {
     uint16_t kind;
     uint16_t most;
     const ev_entry *entry;
+    uint16_t group;
+    uint16_t group_most;
 } ev_emit;
 
 typedef struct ev_handler {

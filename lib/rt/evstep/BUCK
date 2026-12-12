@@ -108,6 +108,8 @@ c_library(
 
 c_test(name = "evstep_bulk_test", srcs = ["tests/evstep_bulk_test.c"], deps = [":evstep", ":bulk"])
 
+c_test(name = "evstep_group_test", srcs = ["tests/evstep_group_test.c"], deps = [":evstep", ":lab"])
+
 c_test(name = "evstep_bulk_steps_test", srcs = ["tests/evstep_bulk_steps_test.c"], deps = [":evstep", ":bulk"])
 
 c_test(name = "evstep_lift_test", srcs = ["tests/evstep_lift_test.c"], deps = [":evstep"])

@@ -82,7 +82,10 @@ static evwire_finding row_caps(evwire_walk *walk, const evwire_row *row) {
     }
     if (row->form == EVWIRE_ROW_FOLD) return EVWIRE_OK;
     detail.bytes = row->emit_row->most;
-    if (row->emit_row->most >= 1 && row->emit_row->most <= EV_MAX_MOST) return EVWIRE_OK;
+    if (detail.bytes >= 1 && detail.bytes <= EV_MAX_MOST && row->emit_row->group != 0) {
+        detail.bytes = row->emit_row->group_most;
+    }
+    if (detail.bytes >= 1 && detail.bytes <= EV_MAX_MOST) return EVWIRE_OK;
     return evwire_fail_detail(walk, EVWIRE_TOO_MANY, &detail);
 }
 

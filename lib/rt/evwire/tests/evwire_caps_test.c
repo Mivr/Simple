@@ -121,6 +121,23 @@ static void t_most_zero_or_past_64(ctest_t *test) {
     over(test, &bulk->application, 0, &place);
 }
 
+static void t_group_most_zero_or_past_64(ctest_t *test) {
+    bulk_parts *bulk = bulk_build();
+    cap_place place = {0, 0, BULK_KIND, 0, 0, 64};
+    bulk->module.handler_count = 1;
+    bulk->handlers[0].emits = bulk->emits;
+    bulk->handlers[0].emit_count = 1;
+    bulk->emits[0].most = 1;
+    bulk->emits[0].group = 1;
+    bulk->emits[0].group_most = 64;
+    expect_passes(test, &bulk->application);
+    bulk->emits[0].group_most = 0;
+    over(test, &bulk->application, 0, &place);
+    bulk->emits[0].group_most = 65;
+    place.bytes = 65;
+    over(test, &bulk->application, 0, &place);
+}
+
 static void t_reads_past_16_and_selectors_past_8(ctest_t *test) {
     bulk_parts *bulk = bulk_build();
     bulk->module.read_count = 16;
@@ -184,6 +201,7 @@ CTEST_SUITE("evwire_caps",
             {"routes_inputs_and_outlets_past_256", t_routes_inputs_and_outlets_past_256},
             {"handlers_past_64_and_emits_past_16", t_handlers_past_64_and_emits_past_16},
             {"most_zero_or_past_64", t_most_zero_or_past_64},
+            {"group_most_zero_or_past_64", t_group_most_zero_or_past_64},
             {"reads_past_16_and_selectors_past_8", t_reads_past_16_and_selectors_past_8},
             {"folds_past_64_in_one_selector", t_folds_past_64_in_one_selector},
             {"slots_and_binds_past_64", t_slots_and_binds_past_64},

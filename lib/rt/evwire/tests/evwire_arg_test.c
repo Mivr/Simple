@@ -168,6 +168,42 @@ static void t_arg_for_emit_without_entry_on_absolute_kind(ctest_t *test) {
     passes(test, kit);
 }
 
+static void group_rows(kit_module *desk, uint16_t handler, uint16_t emit, uint16_t group, uint16_t group_most) {
+    desk->emits[handler][emit].group = group;
+    desk->emits[handler][emit].group_most = group_most;
+}
+
+static void t_arg_for_a_group_in_two_handler_rows(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    group_rows(desk, 0, 0, 1, 2);
+    group_rows(desk, 0, 1, 1, 2);
+    passes(test, kit);
+    group_rows(desk, 1, 0, 1, 2);
+    found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, 0, 0, DESK_ANSWER, 0});
+    group_rows(desk, 1, 0, 2, 1);
+    passes(test, kit);
+}
+
+static void t_arg_for_a_group_whose_rows_disagree_on_its_most(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    group_rows(desk, 0, 0, 1, 2);
+    group_rows(desk, 0, 1, 1, 3);
+    found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, 0, 0, DESK_WAITING, 0});
+    group_rows(desk, 0, 1, 1, 2);
+    passes(test, kit);
+}
+
+static void t_arg_for_a_group_most_without_a_group(ctest_t *test) {
+    kit_app *kit = kit_demo();
+    kit_module *desk = kit_module_named(kit, "desk.desk");
+    group_rows(desk, 0, 1, 0, 2);
+    found(test, kit, (expect_report){EVWIRE_ARG, DEMO_KIOSK, 0, 0, DESK_WAITING, 0});
+    group_rows(desk, 0, 1, 0, 0);
+    passes(test, kit);
+}
+
 static void t_arg_for_fold_row_without_thunk_or_entry(ctest_t *test) {
     kit_app *kit = kit_demo();
     kit_module *desk = kit_module_named(kit, "desk.desk");
@@ -199,5 +235,8 @@ CTEST_SUITE("evwire_arg",
             {"arg_for_selector_and_read_without_names_or_folds", t_arg_for_selector_and_read_without_names_or_folds},
             {"arg_for_handler_row_without_thunk_entry_or_emits", t_arg_for_handler_row_without_thunk_entry_or_emits},
             {"arg_for_emit_without_entry_on_absolute_kind", t_arg_for_emit_without_entry_on_absolute_kind},
+            {"arg_for_a_group_in_two_handler_rows", t_arg_for_a_group_in_two_handler_rows},
+            {"arg_for_a_group_whose_rows_disagree_on_its_most", t_arg_for_a_group_whose_rows_disagree_on_its_most},
+            {"arg_for_a_group_most_without_a_group", t_arg_for_a_group_most_without_a_group},
             {"arg_for_fold_row_without_thunk_or_entry", t_arg_for_fold_row_without_thunk_or_entry},
             {"arg_for_route_without_entry", t_arg_for_route_without_entry})

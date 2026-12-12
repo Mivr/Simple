@@ -260,6 +260,12 @@ class Findings(unittest.TestCase):
                           "package lib/rt/evdecl with 242 code lines", output)
             self.assertIn("2 legacy packages under systems/oldclub, lib/rt/rx not checked; 0 findings", output)
 
+    def test_an_emit_row_may_name_a_shared_group(self):
+        grouped = ROLL_EMIT_LINE.replace("&roll_present_entry}", "&roll_present_entry, .group = 1, .group_most = 1}")
+        self.assertEqual(found([edit(ROLL_GLUE, ROLL_EMIT_LINE, grouped)]), [])
+        self.assertEqual(names(found([edit(ROLL_GLUE, ROLL_EMIT_LINE, grouped.replace(".group =", ".team ="))])),
+                         {"glue-shape"})
+
     def test_a_runtime_package_is_checked_and_a_legacy_one_counted(self):
         self.assertEqual(evborders.place_of("lib/rt/evstep").kind, "runtime")
         self.assertEqual(evborders.place_of("lib/rt/evstep/sub").kind, "runtime")

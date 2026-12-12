@@ -47,6 +47,21 @@ static const ev_entry *entry_of(const evstep_work *work, uint16_t kind) {
     return row == NULL ? NULL : row->entry;
 }
 
+static uint32_t group_count(const ev_handler *handler, const uint16_t *counts, uint16_t row) {
+    uint16_t group = handler->emits[row].group;
+    uint32_t total = 0;
+    if (group == 0) return 0;
+    for (uint16_t other = 0; other < handler->emit_count && other < EV_MAX_EMITS; other++) {
+        if (handler->emits[other].group == group) total += counts[other];
+    }
+    return total;
+}
+
+bool evstep_group_holds(const ev_handler *handler, const uint16_t *counts, uint16_t row, uint32_t more) {
+    if (handler->emits[row].group == 0) return true;
+    return group_count(handler, counts, row) + more <= handler->emits[row].group_most;
+}
+
 static ev_refusal size_refusal(const evstep_work *work, const ev_entry *entry, uint32_t len) {
     if (len < entry->fixed_bytes || (uint64_t)len > (uint64_t)entry->fixed_bytes + entry->tail_max_bytes) {
         return EV_REFUSED_BAD_LENGTH;
@@ -67,7 +82,8 @@ static unsigned char *out_reserve(ev_out *out, uint16_t kind, uint32_t len) {
     row = evstep_emit_row(&work->turn, real);
     entry = entry_of(work, real);
     if (row == EVPLAN_NONE || entry == NULL) return refused(work, EV_REFUSED_UNDECLARED_EMIT, real);
-    if (work->turn.counts[row] >= work->turn.handler->emits[row].most) {
+    if (work->turn.counts[row] >= work->turn.handler->emits[row].most ||
+        !evstep_group_holds(work->turn.handler, work->turn.counts, row, 1)) {
         return refused(work, EV_REFUSED_TOO_MANY_EMITS, real);
     }
     size_fault = size_refusal(work, entry, len);

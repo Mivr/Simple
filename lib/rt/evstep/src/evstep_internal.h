@@ -150,6 +150,7 @@ const evplan_ref *evstep_ref_at(const evplan *plan, uint32_t first, uint32_t ind
 void evstep_out_open(evstep_work *work);
 uint16_t evstep_relocate(const evplan_instance *instance, uint16_t kind);
 uint16_t evstep_emit_row(const evstep_turn *turn, uint16_t kind);
+bool evstep_group_holds(const ev_handler *handler, const uint16_t *counts, uint16_t row, uint32_t more);
 
 void evstep_close_turn(evstep_work *work);
 void evstep_verify_seals(evstep_work *work);
