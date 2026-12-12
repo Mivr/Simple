@@ -1,6 +1,9 @@
+#include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/venue/reservations/resv/tests/resv_bench.h"
+#include "systems/venue/reservations/resv/src/resv_part.h"
 
 enum {
     AREA_BYTES = 65536,
@@ -50,11 +53,46 @@ static const ev_kind_ref inputs[] = {
     {RESERVATIONS_FAIL, &reservations_fail_entry}, {RESERVATIONS_CLOCK_TICK, &clock_tick_entry},
 };
 
+static bool waiting_incomplete(const resv_book *book) {
+    for (uint32_t index = 0; index < RESV_ENTRIES_CAP; index++) {
+        const resv_entry *entry = &book->entries[index];
+        if (entry->state == RESV_ENTRY_WAITING && !resv_texts_complete(book, entry)) return true;
+    }
+    return false;
+}
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const resv_book *book = evtest_state(bench, "reservations.book", NULL);
+    evtest_need need = {.seconds = 0, .data_time = false};
+    (void)context;
+    (void)time_known;
+    if (book != NULL && waiting_incomplete(book)) need.seconds = 1;
+    return need;
+}
+
+static const uint16_t cross_kinds[] = {RESERVATIONS_REQUESTED};
+
+static const evtest_need_config need_config = {
+    .need = bench_need, .wake_selector = "reservations.book", .wake_offset = offsetof(resv_book, wake_s),
+    .tick_kind = RESERVATIONS_CLOCK_TICK, .wake_kind = RESERVATIONS_CLOCK_WAKE, .cross_kinds = cross_kinds,
+    .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
+
+static bool judged = true;
+
+void resv_bench_judge(bool enabled) {
+    judged = enabled;
+}
+
+uint32_t resv_bench_need(void) {
+    return waiting_incomplete(resv_bench_book()) ? 1u : 0u;
+}
+
 static bool open_with(const ev_subsystem *wired) {
     evtest_config config = {.system_name = "venue", .subsystem = wired, .module = "reservations.resv",
                             .area = area, .area_bytes = sizeof area, .system_number = 1};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
-                               .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0]};
+                               .inputs = inputs, .input_count = sizeof inputs / sizeof inputs[0],
+                               .need = judged ? &need_config : NULL};
     refused_kind = 0;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
@@ -110,6 +148,13 @@ evtest_rc bench_fold_stored(uint16_t kind, const void *payload, uint32_t length)
     evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = bench_time_us(BENCH_NOW),
                           .stored = true};
     return evtest_kit_fold(&kit, &event);
+}
+
+evtest_rc bench_wake_after(uint16_t kind, const void *payload, uint32_t length, int64_t time_us) {
+    evtest_event event = {.kind = kind, .len = length, .payload = payload, .time_us = time_us, .stored = true};
+    evtest_rc delivered = evtest_kit_deliver(&kit, &event);
+    if (delivered != EVTEST_OK) return delivered;
+    return evtest_kit_fold_outputs(&kit);
 }
 
 bool resv_bench_refold(void) {

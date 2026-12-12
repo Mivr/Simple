@@ -77,6 +77,7 @@ const resv_record *resv_change_bench_mirror(uint32_t reservation);
 const resv_record *bench_mirror_identity(const uint8_t identity[16]);
 
 uint32_t resv_change_bench_outputs(void);
+uint32_t resv_change_bench_wakes(void);
 uint16_t resv_change_bench_kind(uint32_t index);
 reservations_requested bench_requested(uint32_t index);
 reservations_answered bench_answered(uint32_t index);

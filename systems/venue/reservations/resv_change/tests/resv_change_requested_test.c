@@ -229,6 +229,7 @@ static void t_the_outputs_come_in_order_and_the_answer_is_last(ctest_t *test) {
     CHECK_EQ_I64(test, bench_cancel_request(1, "guest called"), EVTEST_OK);
     CHECK_EQ_U64(test, resv_change_bench_outputs(), 2);
     CHECK_EQ_U64(test, resv_change_bench_kind(0), RESERVATIONS_REQUESTED);
+    CHECK_EQ_U64(test, resv_change_bench_wakes(), 1);
     CHECK_EQ_U64(test, resv_change_bench_kind(1), RESERVATIONS_ANSWERED);
     CHECK_EQ_I64(test, bench_reinstate_request(1), EVTEST_OK);
     CHECK_EQ_U64(test, bench_requested(0).kind, RESERVATIONS_KIND_REINSTATE);

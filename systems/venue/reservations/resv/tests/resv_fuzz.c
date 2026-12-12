@@ -180,6 +180,28 @@ static void check_all(const uint8_t *seed, bool read) {
     if (read) read_all(book, seed);
 }
 
+static uint32_t wakes_posted(void) {
+    uint32_t wakes = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    for (uint32_t index = 0; evtest_output(&resv_bench_kit()->bench, index, &head, &payload); index++) {
+        if (head.kind == RESERVATIONS_CLOCK_WAKE) wakes++;
+    }
+    return wakes;
+}
+
+static void check_owed(void) {
+    uint32_t need = resv_bench_need();
+    uint32_t wake_s = resv_bench_book()->wake_s;
+    if (need > 0) require(wake_s > 0 && wake_s <= need);
+}
+
+static void check_posted(uint16_t kind) {
+    uint32_t expected_wakes = kind == RESERVATIONS_CLOCK_TICK ? resv_bench_need() : 0u;
+    require(wakes_posted() == expected_wakes);
+    check_owed();
+}
+
 static void fold_stored(const uint8_t *seed) {
     fuzz_record record = resv_fuzz_fold_record(seed);
     evtest_event event = {.kind = record.kind, .len = record.len, .payload = resv_fuzz_payload, .stored = true};
@@ -188,6 +210,10 @@ static void fold_stored(const uint8_t *seed) {
     result = evtest_kit_fold(resv_bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
     if (result == EVTEST_OK) model_fold(record.kind, resv_fuzz_payload, record.len);
+    if (result != EVTEST_OK || record.kind != RESERVATIONS_REQUESTED) return;
+    require(bench_wake_after(record.kind, resv_fuzz_payload, record.len, event.time_us) == EVTEST_OK);
+    require(resv_bench_book()->wake_s == 1u);
+    check_owed();
 }
 
 static void fold_outputs(void) {
@@ -206,13 +232,16 @@ static void deliver(const uint8_t *seed) {
     event.time_us = resv_fuzz_time(seed[9], resv_fuzz_u64(seed + 8));
     result = evtest_kit_step(resv_bench_kit(), &event);
     require(result == EVTEST_OK || result == EVTEST_INVALID);
-    if (result == EVTEST_OK) fold_outputs();
+    if (result != EVTEST_OK) return;
+    fold_outputs();
+    check_posted(record.kind);
 }
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
     size_t count = size / FUZZ_OP_BYTES;
     size_t stored = size == 0 ? 0 : data[0] % (STORED_MAX + 1u);
     memset(&expected, 0, sizeof expected);
+    resv_bench_judge(false);
     for (uint8_t slot = 0; slot < FUZZ_IDS; slot++) resv_fuzz_id(slot, known_ids[slot]);
     require(resv_bench_reset());
     if (count > stored + STEP_MAX) count = stored + STEP_MAX;

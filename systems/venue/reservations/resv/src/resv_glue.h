@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "lib/mod/clock/catalog/clock_catalog.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 #include "systems/venue/reservations/resv/resv.h"
@@ -26,6 +27,10 @@ void resv_on_drop(const ev_view *view, const ev_head *head, const reservations_r
 void resv_on_apply(const ev_view *view, const ev_head *head, const reservations_outcome *event, ev_out *out);
 void resv_on_fail(const ev_view *view, const ev_head *head, const reservations_outcome *event, ev_out *out);
 void resv_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void resv_on_started(const ev_view *view, const ev_head *head, const ev_started *event, ev_out *out);
+void resv_on_requested(const ev_view *view, const ev_head *head, const reservations_requested *event, ev_out *out);
+const resv_entry *resv_next_incomplete(const resv_book *book, uint32_t after);
+clockwake_need resv_need_of(bool owed);
 
 void resv_book_on_set(resv_book *state, const ev_head *head, const reservations_core *event, ev_bytes tail);
 void resv_book_on_text_set(resv_book *state, const ev_head *head, const reservations_text_set *event, ev_bytes tail);
@@ -37,5 +42,8 @@ void resv_book_on_applied(resv_book *state, const ev_head *head, const reservati
 void resv_book_on_failed(resv_book *state, const ev_head *head, const reservations_outcome *event);
 void resv_book_on_change_forgotten(resv_book *state, const ev_head *head, const reservations_forgotten *event);
 void resv_book_on_rejected(resv_book *state, const ev_head *head, const reservations_rejected *event);
+void resv_book_on_clock_tick(resv_book *state, const ev_head *head, const clock_tick *event);
+void resv_book_on_started(resv_book *state, const ev_head *head, const ev_started *event);
+void resv_book_on_clock_wake(resv_book *state, const ev_head *head, const clock_wake *event);
 
 #endif

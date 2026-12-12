@@ -39,6 +39,18 @@ static void resv_thunk_clock_tick(const ev_view *view, const ev_head *head, cons
     resv_on_clock_tick(view, head, &event, out);
 }
 
+static void resv_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    resv_on_started(view, head, &event, out);
+}
+
+static void resv_thunk_requested(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    reservations_requested event;
+    memcpy(&event, payload, sizeof event);
+    resv_on_requested(view, head, &event, out);
+}
+
 static void resv_book_thunk_set(void *state, const ev_head *head, const unsigned char *payload) {
     reservations_core event;
     memcpy(&event, payload, sizeof event);
@@ -105,6 +117,24 @@ static void resv_book_thunk_rejected(void *state, const ev_head *head, const uns
     resv_book_on_rejected(state, head, &event);
 }
 
+static void resv_book_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    resv_book_on_clock_tick(state, head, &event);
+}
+
+static void resv_book_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    resv_book_on_started(state, head, &event);
+}
+
+static void resv_book_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    resv_book_on_clock_wake(state, head, &event);
+}
+
 static const ev_emit resv_put_emits[] = {
     {.kind = RESERVATIONS_SET, .most = 1, .entry = &reservations_set_entry},
     {.kind = RESERVATIONS_TEXT_SET, .most = RESV_TEXT_FIELDS, .entry = &reservations_text_set_entry},
@@ -135,6 +165,11 @@ static const ev_emit resv_fail_emits[] = {
 
 static const ev_emit resv_clock_tick_emits[] = {
     {.kind = RESERVATIONS_FAILED, .most = RESV_TICK_FAILS, .entry = &reservations_failed_entry},
+    {.kind = RESERVATIONS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static const ev_emit resv_wake_emits[] = {
+    {.kind = RESERVATIONS_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler resv_handlers[] = {
@@ -156,6 +191,10 @@ static const ev_handler resv_handlers[] = {
     {.kind = RESERVATIONS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = resv_thunk_clock_tick,
      .emits = resv_clock_tick_emits, .emit_count = sizeof resv_clock_tick_emits / sizeof resv_clock_tick_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .handle = resv_thunk_started,
+     .emits = resv_wake_emits, .emit_count = sizeof resv_wake_emits / sizeof resv_wake_emits[0]},
+    {.kind = RESERVATIONS_REQUESTED, .least = sizeof(reservations_requested), .entry = &reservations_requested_entry,
+     .handle = resv_thunk_requested, .emits = resv_wake_emits, .emit_count = sizeof resv_wake_emits / sizeof resv_wake_emits[0]},
 };
 
 static const ev_fold resv_book_folds[] = {
@@ -179,6 +218,12 @@ static const ev_fold resv_book_folds[] = {
      .fold = resv_book_thunk_change_forgotten},
     {.kind = RESERVATIONS_REJECTED, .least = sizeof(reservations_rejected), .entry = &reservations_rejected_entry,
      .fold = resv_book_thunk_rejected},
+    {.kind = RESERVATIONS_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .fold = resv_book_thunk_clock_tick},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .fold = resv_book_thunk_started},
+    {.kind = RESERVATIONS_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = resv_book_thunk_clock_wake},
 };
 
 static const ev_selector resv_selectors[] = {

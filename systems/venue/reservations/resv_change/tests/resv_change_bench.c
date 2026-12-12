@@ -288,14 +288,33 @@ const resv_record *resv_change_bench_mirror(uint32_t reservation) {
     return bench_mirror_identity(identity);
 }
 
+static bool raw_output(uint32_t index, ev_head *head, const unsigned char **payload) {
+    return evtest_output(&kit.bench, index, head, payload);
+}
+
+uint32_t resv_change_bench_wakes(void) {
+    uint32_t wakes = 0;
+    ev_head head;
+    const unsigned char *payload = NULL;
+    for (uint32_t index = 0; raw_output(index, &head, &payload); index++) {
+        if (head.kind == RESERVATIONS_CLOCK_WAKE) wakes++;
+    }
+    return wakes;
+}
+
 uint32_t resv_change_bench_outputs(void) {
-    return evtest_output_count(&kit.bench);
+    return evtest_output_count(&kit.bench) - resv_change_bench_wakes();
 }
 
 static const unsigned char *output_of(uint32_t index, ev_head *head) {
     const unsigned char *payload = NULL;
-    if (!evtest_output(&kit.bench, index, head, &payload)) return NULL;
-    return payload;
+    uint32_t seen = 0;
+    for (uint32_t raw = 0; raw_output(raw, head, &payload); raw++) {
+        if (head->kind == RESERVATIONS_CLOCK_WAKE) continue;
+        if (seen == index) return payload;
+        seen++;
+    }
+    return NULL;
 }
 
 uint16_t resv_change_bench_kind(uint32_t index) {

@@ -83,11 +83,18 @@ static uint32_t requested_payload(const resv_request *request, const bench_texts
     return (uint32_t)sizeof made + used;
 }
 
+static int64_t requested_time(const resv_request *request, bool stored) {
+    if (stored) return bench_time_us(BENCH_NOW);
+    return request->at_utc == INT64_MIN ? INT64_MIN : bench_time_us(request->at_utc);
+}
+
 evtest_rc bench_fold_requested(const resv_request *request, const bench_texts *texts, bool stored) {
     uint32_t length = requested_payload(request, texts);
-    if (stored) return bench_fold_stored(RESERVATIONS_REQUESTED, requested_buffer, length);
-    if (request->at_utc == INT64_MIN) return bench_fold_at(RESERVATIONS_REQUESTED, requested_buffer, length, INT64_MIN);
-    return bench_fold_at(RESERVATIONS_REQUESTED, requested_buffer, length, bench_time_us(request->at_utc));
+    int64_t time_us = requested_time(request, stored);
+    evtest_rc folded = stored ? bench_fold_stored(RESERVATIONS_REQUESTED, requested_buffer, length)
+                              : bench_fold_at(RESERVATIONS_REQUESTED, requested_buffer, length, time_us);
+    if (folded != EVTEST_OK) return folded;
+    return bench_wake_after(RESERVATIONS_REQUESTED, requested_buffer, length, time_us);
 }
 
 uint32_t bench_ask(const resv_request *request, const bench_texts *texts) {

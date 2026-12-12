@@ -111,26 +111,21 @@ void resv_on_fail(const ev_view *view, const ev_head *head, const reservations_o
     if (entry->state == RESV_ENTRY_WAITING) (void)emit_failed(out, entry, event->reason, sizeof event->reason);
 }
 
-static const resv_entry *next_incomplete(const resv_book *book, uint32_t after) {
-    const resv_entry *best = NULL;
-    for (uint32_t index = 0; index < RESV_ENTRIES_CAP; index++) {
-        const resv_entry *entry = &book->entries[index];
-        if (entry->state != RESV_ENTRY_WAITING || entry->request.change <= after) continue;
-        if (best != NULL && entry->request.change >= best->request.change) continue;
-        if (!resv_texts_complete(book, entry)) best = entry;
+static uint32_t fail_incomplete(const resv_book *book, ev_out *out) {
+    uint32_t after = 0;
+    for (uint32_t failures = 0; failures < RESV_TICK_FAILS; failures++) {
+        const resv_entry *entry = resv_next_incomplete(book, after);
+        if (entry == NULL || !emit_failed(out, entry, texts_incomplete, sizeof texts_incomplete - 1u)) return after;
+        after = entry->request.change;
     }
-    return best;
+    return after;
 }
 
 void resv_on_clock_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const resv_book *book = resv_read_book(view);
     uint32_t after = 0;
     (void)head;
-    (void)event;
     if (book == NULL) return;
-    for (uint32_t failures = 0; failures < RESV_TICK_FAILS; failures++) {
-        const resv_entry *entry = next_incomplete(book, after);
-        if (entry == NULL || !emit_failed(out, entry, texts_incomplete, sizeof texts_incomplete - 1u)) return;
-        after = entry->request.change;
-    }
+    after = fail_incomplete(book, out);
+    (void)clockwake_after_tick(out, RESERVATIONS_CLOCK_WAKE, resv_need_of(resv_next_incomplete(book, after) != NULL), event);
 }

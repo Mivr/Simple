@@ -84,7 +84,7 @@ typedef struct resv_book {
     uint32_t used;
     uint32_t n_blobs;
     uint32_t n_refused;
-    uint32_t reserved;
+    uint32_t wake_s;
     uint8_t pool[RESV_POOL_BYTES];
 } resv_book;
 

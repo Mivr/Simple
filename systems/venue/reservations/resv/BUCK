@@ -7,6 +7,7 @@ c_library(
     deps = [
         "//lib/ds/textparts:textparts",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evcontract:evcontract",
     ],
     exported_deps = [
@@ -25,6 +26,7 @@ c_library(
         ":resv",
         "//lib/base/core:core",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evtest:evtest",
         "//systems/venue/reservations/catalog:catalog",
     ],
@@ -95,4 +97,10 @@ c_fuzz(
     name = "resv_fuzz",
     srcs = ["tests/resv_fuzz.c"],
     deps = [":fuzz_records"],
+)
+
+c_test(
+    name = "resv_wake_test",
+    srcs = ["tests/resv_wake_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
 )

@@ -34,6 +34,9 @@ evtest_rc resv_bench_step_at(uint16_t kind, const void *payload, uint32_t length
 uint32_t bench_send(uint16_t kind, const void *payload, uint32_t length);
 evtest_rc bench_fold_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 evtest_rc bench_fold_stored(uint16_t kind, const void *payload, uint32_t length);
+evtest_rc bench_wake_after(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
+void resv_bench_judge(bool enabled);
+uint32_t resv_bench_need(void);
 bool resv_bench_refold(void);
 
 uint32_t resv_bench_outputs(void);

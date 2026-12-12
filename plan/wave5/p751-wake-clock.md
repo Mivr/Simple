@@ -395,3 +395,27 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
 - Fuzz: 200,000 runs pass (149 s, against 121 s for the base at similar load).
 - Pins on top of P738: `CLUB_PLAN_REFS` 962 to 964, venue people tick 283,624 and `rt.started` 1,335,600.
   `small.raw` is byte-identical (the small case's directory fits one batch, so the seed is done at the start).
+
+### reservations.book readings (P740, sb1, on P739)
+
+- `resv_book` keeps 458,784 bytes: its reserved word becomes `wake_s`. New folds: `clock.tick` and `rt.started` clear
+  it, `clock.wake` lowers it.
+- Need: 1 while a waiting change misses a declared text (the tick's "texts incomplete" work), else none. The tick
+  fails at most 2 such changes and posts the need of the rest. A new handler on `rt.started` posts the need.
+- Opening path: only the fold of `reservations.requested` (from `resv_change`, or stored) writes change texts. A
+  handler runs before the fold of its record and cannot see whether the texts landed, because the pool can be full
+  or the tail refused. So a new wake-only handler on `requested` posts 1 whenever the pending wake is not 1 (the
+  BM1 form, `cross_kinds` in the bench). A complete change costs one tick that fails nothing and posts nothing.
+  Predicting the fold inside the handler would copy its pool checks; a scratch copy of the 458,784-byte book per
+  request was rejected for its cost.
+- Bench: the kit judges every step. Injected `requested` folds deliver the handler afterwards
+  (`bench_wake_after`). `resv_change`'s bench, which runs this module too, skips wake records in its output counts
+  and checks that a request carries one wake.
+- Fuzz: with the kit's need hook, 200,000 runs passed the 1,200 s limit. The hook hashes the whole book twice per
+  judged step: 50,000 runs took 61 s, against 16 s for the base. The fuzz now opens the bench without the hook and
+  checks the rules itself: a need means `0 < wake_s <= 1` after every step and stored fold, a tick posts exactly
+  its need, and other steps post none. 50,000 runs take 17 s; the 200,000-run actions of `resv`, `resv_change`,
+  `reservations_ask` and `reservations_view` pass.
+- Pins on top of P739: `CLUB_PLAN_REFS` 964 to 969, Venue bound (routed request) 2,332,792 to 2,333,016 (club wiring,
+  phase3 plan, READMEs), venue reservations tick 263,328 and `rt.started` 1,335,656. The venue README's bound table
+  was stale and now shows the measured values. `small.raw` is byte-identical: the small case has no incomplete change.
