@@ -78,13 +78,13 @@ static void t_calls_together_take_no_more_syncs_in_a_shared_group(ctest_t *test)
     CHECK(test, room.report.calls_counts.fsyncs <= alone);
 }
 
-static void t_four_first_calls_of_a_new_caller_wait_for_a_tick(ctest_t *test) {
+static void t_four_first_calls_are_all_answered_in_the_known_second(ctest_t *test) {
     room.together = 4;
     CHECK_EQ_I64(test, drive_text(four_adds), PERF_OK);
     CHECK_EQ_U64(test, room.report.calls, 4);
     CHECK_EQ_U64(test, room.report.errors, 0);
-    CHECK_EQ_U64(test, room.report.sim_ms, 1000);
-    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 24);
+    CHECK_EQ_U64(test, room.report.sim_ms, 0);
+    CHECK_EQ_U64(test, room.report.calls_counts.fsyncs, 12);
 }
 
 static void t_a_wider_group_takes_the_steps_of_calls_together(ctest_t *test) {
@@ -155,7 +155,7 @@ CTEST_SUITE("perf_drive",
             {"calls_are_answered_without_rest", t_calls_are_answered_without_rest},
             {"calls_posted_together_are_all_answered", t_calls_posted_together_are_all_answered},
             {"calls_together_take_no_more_syncs_in_a_shared_group", t_calls_together_take_no_more_syncs_in_a_shared_group},
-            {"four_first_calls_of_a_new_caller_wait_for_a_tick", t_four_first_calls_of_a_new_caller_wait_for_a_tick},
+            {"four_first_calls_are_all_answered_in_the_known_second", t_four_first_calls_are_all_answered_in_the_known_second},
             {"a_wider_group_takes_the_steps_of_calls_together", t_a_wider_group_takes_the_steps_of_calls_together},
             {"a_group_out_of_range_is_refused", t_a_group_out_of_range_is_refused},
             {"a_disk_left_below_the_push_mark_is_reported", t_a_disk_left_below_the_push_mark_is_reported},

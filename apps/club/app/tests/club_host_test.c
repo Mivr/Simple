@@ -213,10 +213,10 @@ static void t_the_marks_are_computed_from_the_declared_budgets(ctest_t *test) {
 }
 
 static void t_the_marks_differ_from_the_predictions_as_the_readme_lists(ctest_t *test) {
-    CHECK_EQ_U64(test, 24199472u - MARK_F, 8388608);
-    CHECK_EQ_U64(test, 32596312u - MARK_S, 12582912);
-    CHECK_EQ_U64(test, 62914560u - MARK_D, 6291456);
-    CHECK_EQ_U64(test, 95510872u - MARK_P, 18874368);
+    CHECK_EQ_U64(test, 24199472u - MARK_F, 6291456);
+    CHECK_EQ_U64(test, 32596312u - MARK_S, 10485760);
+    CHECK_EQ_U64(test, MARK_D - 62914560u, 4194304);
+    CHECK_EQ_U64(test, 95510872u - MARK_P, 6291456);
 }
 
 static void t_the_group_is_the_largest_step_budget(ctest_t *test) {

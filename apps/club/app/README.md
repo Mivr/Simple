@@ -89,6 +89,10 @@ derived by hand). 4.8's figures are predictions with Money at 8,388,608 and Outs
 | `D` | 67,108,864 | 62,914,560 | 31,457,280 |
 | `P` | 89,219,416 | 95,510,872 | 46,235,992 |
 
+Against 4.8, `F` is 6,291,456 lower, `S` 10,485,760 lower, `D` 4,194,304 higher and `P` 6,291,456 lower
+(`the_marks_differ_from_the_predictions_as_the_readme_lists`; before P766, 8,388,608, 12,582,912 and 18,874,368 lower and
+`D` 6,291,456 lower).
+
 `D` is `evhost_drain_bytes(&club_host)`: Front's `http.closed` may wait (P703, ruling BS2), so Front counts one input more than its 4.
 `P` passes `hostsim`'s default data area (`HOSTSIM_DATA_BYTES`, 48 MiB), so every test here and in `apps/club/clubd` that starts
 the club gives the simulator its own data area from the test kit `:disk` (`tests/club_disk.c`): `hostsim_push_mark` of the
@@ -107,6 +111,7 @@ put the simulator's disk faults on that area (`the_simulated_disk_is_the_push_ma
 | `club_venue_start_test` | the venue settings through a whole start under `hostsim` with synthetic keys (T679a): each configured setting posted once and folded, the log replays the same, the same file twice posts nothing, a changed value posts once, removed keys post the unconfigured value once, no keys post nothing, an invalid value exits 1 and leaves the log |
 | `club_syncs_test` | the loop ticks nothing itself (`tick_count` 0; only the clock slot ticks, 15 bindings; the dead loop tick path stays dead until P724 removes it with dense mode); the group size by value (64); syncs pinned by value: a fresh start 40 (158 with 8 steps a group), a restart 30 (60), a restart after 120 people 24 (42) (42 (168), 32 (68) and 22 (44) before CU3 of P751: the loop no longer sleeps with a tick queued, so a start is calm a second sooner and a tick is stepped in its own run, not in the next input's), with Money and Outside and Money's inbox of five inputs (P753 had 18, 14 and 10 for Venue and Front); that restart's groups reach 64 steps, none above, none closed short while a step fitted (`CLUB_SIM_ROOM` 1,864,248, the group less Venue's largest reservation), and with 8 steps they close short |
 | `club_crash_start_test` | a crash at every file step of a fresh start and of a restart: the file left is a committed prefix of the clean run's records, every HTTPS exchange that left has its `outcall.request` in it, it reopens to the same states as a fold-only replay, and one recovered file replays `SAME`; 80 crash points in a fresh start and 60 in a restart, pinned (84 and 64 before CU3 of P751, two fewer syncs each), the sweeps cut in slices of 24 points to stay within the 10 s a test may take |
+| `club_first_calls_test` | (P766) four `people` adds posted together by a new caller on a fresh club get person ids in arrival order, on the asked clock and on the dense one (dense after a 10 s start, so the declarations are done); the dense case fails on the mcpserve before P766, where the fourth call overtook the parked third |
 | `club_crash_call_test` | `a_reply_never_leaves_before_its_commit`: a crash at every file step of a `people` call; whenever the client got an answer, the file left holds Front's `http.send` |
 | `club_group_fuzz` | `group_fuzz_one` (`lib/rt/evhost`) with `CLUB_GROUP_STEPS` and a literal bound of 64 |
 

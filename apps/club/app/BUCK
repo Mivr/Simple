@@ -216,6 +216,12 @@ c_test(
     deps = [":sim_kit"],
 )
 
+c_test(
+    name = "club_first_calls_test",
+    srcs = ["tests/club_first_calls_test.c", "tests/club_sim.c", "tests/club_sim_run.c"],
+    deps = [":sim_kit"],
+)
+
 c_fuzz(name = "club_group_fuzz", srcs = ["tests/club_group_fuzz.c"], deps = [
     ":group",
     "//lib/rt/evhost:group_fuzz_kit",
