@@ -106,18 +106,18 @@ static void check_rows(ctest_t *test, const stored_row *rows, uint32_t count) {
 }
 
 static void t_a_tools_list_stores_its_measured_bytes(ctest_t *test) {
-    static const stored_row rows[] = {{list_tools, true, 8, 1800}, {initialize, true, 8, 1144}};
+    static const stored_row rows[] = {{list_tools, true, 4, 1576}, {initialize, true, 4, 920}};
     check_rows(test, rows, 2);
 }
 
 static void t_a_counter_call_stores_its_measured_bytes(ctest_t *test) {
     static const stored_row rows[] = {
-        {add, false, 23, 2536}, {add, true, 17, 1976}, {show, true, 17, 1864}, {wrong, true, 16, 1920}};
+        {add, false, 21, 2424}, {add, true, 15, 1864}, {show, true, 15, 1752}, {wrong, true, 14, 1808}};
     check_rows(test, rows, 4);
 }
 
 static void t_a_refused_request_stores_its_measured_bytes(ctest_t *test) {
-    static const stored_row rows[] = {{elsewhere, true, 8, 688}, {fetch, true, 8, 712}, {stranger, true, 7, 1624}};
+    static const stored_row rows[] = {{elsewhere, true, 4, 464}, {fetch, true, 4, 488}, {stranger, true, 3, 1400}};
     check_rows(test, rows, 3);
 }
 

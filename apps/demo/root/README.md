@@ -22,7 +22,7 @@ built by hand from 5.6's rows and texts (`tests/kit_oracle.c`).
 | 1 | `served_test` | `tools_list_equals_todays_answer`, `initialize_equals_todays_answer`, `a_counter_call_equals_todays_answer` (the key fetched from the transport after the start), `a_call_before_the_keys_are_fetched_is_no_keys` |
 | 2, 10 | `table_test` | `every_row_of_5_6s_table_is_served`, `a_new_caller_is_added_once_for_two_parallel_calls` |
 | 3 | `crash_points_1_test` to `crash_points_8_test` | `a_counter_add_has_28_write_points`; a `DIE` at each of the 28 write points of a first counter add, three per target (the last target from 22): one answer or none, never two; the total 0 or 5; at most one member; no key exchange more than once per start; at most one `http.received` and `http.send`; the file replays `SAME` |
-| 4 | `idle_test` | `an_idle_server_appends_only_ticks_and_hourly_fetches` (7,230 s: only `clock.tick` and the fetch's records, two hourly fetches, no spinning wait) |
+| 4 | `idle_test` | `an_idle_server_appends_only_asked_ticks_and_hourly_fetches` (7,230 s: only `clock.tick` and the fetch's records, two hourly fetches, no spinning wait; under the asked clock exactly 7 ticks, Front's at seconds 3,601 to 3,603 and 7,203 to 7,205 around the hourly fetches and Tally's at its 60 s due second, where the dense clock gave at least 2 a second) |
 | 5 | `endpoint_test` | `front_holds_only_declarations`, `a_get_of_mcp_is_405_from_the_endpoint_row`, `a_post_to_another_path_is_404`, `a_query_string_is_served_as_its_path`, `a_front_declaring_other_serves_mcp_there` |
 | 6 | `space_test` | `low_space_takes_no_request_and_loses_none` |
 | 7 | `bytes_test` | the stored bytes per kind of request, below |
@@ -37,19 +37,22 @@ group commits not counted), measured on the simulated host and pinned by `bytes_
 these runs also stores two `clock.wake` records of 56 bytes (three for a new caller's first `counter add`); for a
 checked request `signin` posts 1 as its access-log window opens and 60 at the next tick. Since P737 two more come from
 `signin.fetch`, which posts its period wake at each tick step of the run. Since P738 each `tools/call` stores one more:
-`mcpserve` posts 1 as the call opens.
+`mcpserve` posts 1 as the call opens. Since the asked clock (P751), Front is not ticked during a request when nothing
+is due, so the two `clock.wake` records that each Front tick step re-posts for its pending wakes (in these runs 59 s and
+3,597 s ahead, the hourly fetch's; 112 bytes a tick) are gone: 4 fewer records for the rows the dense clock ticked twice, 2 fewer for the counter
+rows it ticked once. The dense clock (the config fallback) still gives 8, 8, 23, 17, 17, 16, 8, 8 and 7 records.
 
 | Request | Records | Bytes |
 |---|---|---|
-| `tools/list` | 8 | 1,800 |
-| `initialize` | 8 | 1,144 |
-| a new caller's first `counter add` | 23 | 2,536 |
-| `counter add` | 17 | 1,976 |
-| `counter show` | 17 | 1,864 |
-| `counter add` with an argument error | 16 | 1,920 |
-| `POST /other` (404) | 8 | 688 |
-| `GET /mcp` (405) | 8 | 712 |
-| a request without a token | 7 | 1,624 |
+| `tools/list` | 4 | 1,576 |
+| `initialize` | 4 | 920 |
+| a new caller's first `counter add` | 21 | 2,424 |
+| `counter add` | 15 | 1,864 |
+| `counter show` | 15 | 1,752 |
+| `counter add` with an argument error | 14 | 1,808 |
+| `POST /other` (404) | 4 | 464 |
+| `GET /mcp` (405) | 4 | 488 |
+| a request without a token | 3 | 1,400 |
 
 ## Test applications (`tests/variant_*.c`)
 
