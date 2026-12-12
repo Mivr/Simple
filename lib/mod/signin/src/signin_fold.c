@@ -32,9 +32,8 @@ void signin_keys_on_fetched(signin_store *state, const ev_head *head, const sign
 }
 
 void signin_keys_on_tick(signin_store *state, const ev_head *head, const clock_tick *event) {
-    (void)head;
     if (state->age_known != 1u) return;
-    state->age_s = signin_age_after(state->age_s, event->missed);
+    state->age_s = signin_age_next(state, head, event->missed);
 }
 
 void signin_keys_on_started(signin_store *state, const ev_head *head, const ev_started *event) {

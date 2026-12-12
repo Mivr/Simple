@@ -34,12 +34,15 @@ known and below a day (4.5, T544b). So every fold fails closed: a record it cann
 | `signin.issuer` naming another issuer | the whole store is emptied and the new issuer kept: keys fetched for one issuer never stand for another |
 | `signin.keys_fetched` whose `keys_bytes` is above 2,624 or not a multiple of 656, whose two parts exceed the tail, or whose issuer part is not byte-equal to the store's issuer (none held, a store `issuer_bytes` of 0 or above 253, another length, another case) | refused: nothing changes, the age included |
 | `signin.keys_fetched` taken | `store` is replaced whole: zeroed, `n_keys` = `keys_bytes / 656`, the records copied as stored; `store.fetched_utc` is the head time in whole seconds (floor), 0 when the time is unknown or not positive (U3, for people; no decision reads it); `age_s` 0 and `age_known` 1 |
-| `clock.tick` | when `age_known` is 1, `age_s` grows by `1 + missed`, saturating at `UINT32_MAX`; a store of unknown age (`age_known` not 1) is left as it is |
+| `clock.tick` | when `age_known` is 1, `age_s` grows by `1 + missed`, saturating at `UINT32_MAX`; the first tick after a fetch (`age_s` 0) grows it by the whole seconds from `store.fetched_utc` to its own head time instead, at least 1 and at most `1 + missed`, when both times are known (CS2); a store of unknown age (`age_known` not 1) is left as it is |
 | `rt.started` | the whole part is zero: no issuer, no keys, `age_known` 0 |
 
 No mark holds the age back: a fetch taken in any step ages from the next tick, so the age is never below the seconds
-since the fetch and at most one above (3.7). The wall clock is never read: a tick of any time, unknown included,
-counts the same, so a clock set back keeps no old key trusted and a clock set forward ends no trust early. After a
+since the fetch and at most one above (3.7). Under the asked clock that next tick can come long after the fetch, so
+its count would include the stall before the fetch: the first tick after a fetch counts only the seconds since the
+fetch's head time, clamped to between 1 and its own `1 + missed` (CS2, M1 amended). Later ticks never read the wall
+clock: a tick of any time, unknown included, counts the same, so a clock set back keeps no old key trusted and a clock
+set forward ends no trust early; a clock set back between a fetch and its first tick shortens that one count only. After a
 long stall the first tick carries the missed seconds and ages the keys at once. After every start the store is
 empty and of unknown age until the root's `signin.issuer` and the fetch it starts have both been folded (J5).
 
@@ -85,7 +88,7 @@ opens a new window, as a restart of today's process did.
 `signin_need` is the least of two waits. The first is the access-log window: when `lines` and `window_left_s` are
 above 0, it is 1 while the window is `fresh` and `window_left_s` (at most 60) after that. The second is the key age:
 while the age is known and below `SIGNIN_KEYS_MAX_AGE_S` (86,400, the edge's day), it is the seconds left. The key age
-has no mark (BL10): a fetch taken in any step counts from the next tick and is distrusted early, never late.
+has no mark (BL10): a fetch taken in any step counts from the next tick, from the fetch's own second (CS2).
 - A checked `http.received` or `http.refused` posts 1 when the need exists and the pending `wake_s` is 0 or above it
   (M9). A new window posts 1.
 - The new `clock.tick` handler posts the need counted from the tick's `at_s`, computed on copies of both parts after
@@ -112,7 +115,7 @@ computed only for an `exp_utc` within half the `int64_t` range, so no signed ope
 | File | What it proves |
 |---|---|
 | `signin_keys_test.c` | `keys_take_the_fetch_records_time`, `keys_of_another_issuer_change_nothing`, `refuses_keys_not_whole_records` (1, 655, 657, 2,623 bytes, 5 whole records, half a record past the cap), the store replaced whole, the issuer rules, `rt.started` |
-| `signin_age_test.c` | `the_key_age_counts_ticks`, `the_key_age_ignores_the_wall_clock` (set back and forward, unknown, extremes), `keys_after_a_start_are_of_unknown_age`, `a_refused_part_leaves_the_age`, `a_long_stall_ages_the_keys_at_the_first_tick`, saturation, a store of unknown age |
+| `signin_age_test.c` | `the_key_age_counts_ticks`, `the_key_age_ignores_the_wall_clock` (set back and forward, unknown, extremes), `keys_after_a_start_are_of_unknown_age`, `a_refused_part_leaves_the_age`, `a_fetch_during_a_stall_counts_its_age_from_the_fetch`, `the_first_tick_after_a_fetch_never_counts_more_than_its_seconds` (CS2), `a_long_stall_ages_the_keys_at_the_first_tick`, saturation, a store of unknown age |
 | `signin_limiter_test.c` | `the_limiter_window_counts_ticks`, today's ten lines a window, the three clock tests of 6.7 (`a_wall_clock_set_back_does_not_delay_a_deadline`, `a_wall_clock_set_forward_does_not_end_one_early`, `a_long_stall_ends_every_deadline_at_the_first_tick`), stored windows past their length, saturation, a start, handler and fold agreeing after a refold |
 | `signin_line_test.c` | today's lines word for word, both modes, `exp_in`, service tokens, refused requests, kids that are not kids, unknown time, an `exp` past half the range, unknown verdicts, no email or claim |
 | `signin_wanted_test.c` | the two reasons, every other verdict, unchecked and refused requests, keys asked for while lines are suppressed, the order of the two records |

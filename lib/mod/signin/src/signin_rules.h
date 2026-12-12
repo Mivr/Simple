@@ -39,7 +39,7 @@ core_str_t signin_part(const unsigned char *tail, uint32_t tail_bytes, uint32_t 
 bool signin_issuer_readable(const signin_issuer *event, ev_bytes tail);
 bool signin_issuer_held(const signin_store *state, core_str_t issuer);
 bool signin_fetch_taken(const signin_store *state, const signin_keys_fetched *event, ev_bytes tail);
-uint32_t signin_age_after(uint32_t age_s, uint32_t missed);
+uint32_t signin_age_next(const signin_store *keys, const ev_head *head, uint32_t missed);
 int64_t signin_whole_seconds(int64_t time_us);
 bool signin_line_write(const signin_line_input *input, core_buf_t *line);
 

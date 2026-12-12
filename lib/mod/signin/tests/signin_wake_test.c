@@ -15,7 +15,7 @@ static evtest_rc tick_at(uint32_t at_s, uint32_t missed) {
     memset(&record, 0, sizeof record);
     memcpy(record.bytes, &tick, sizeof tick);
     record.length = sizeof tick;
-    return signin_bench_step(SIGNIN_BENCH_TICK, &record, signin_bench_t0 + second, false);
+    return signin_bench_step(SIGNIN_BENCH_TICK, &record, signin_bench_t0 + ((int64_t)missed + 1) * second, false);
 }
 
 static bool woke(uint32_t after_s, uint32_t from_s) {

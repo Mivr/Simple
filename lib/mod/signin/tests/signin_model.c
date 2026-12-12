@@ -47,8 +47,16 @@ static void limiter_ticks(signin_limiter *limiter, uint32_t missed) {
     limiter->wake_s = 0;
 }
 
-static void keys_age(signin_store *keys, uint32_t missed) {
-    uint64_t age = (uint64_t)keys->age_s + (uint64_t)missed + 1u;
+static uint64_t first_step(const signin_store *keys, const ev_head *head, uint64_t step) {
+    int64_t now_s;
+    if (keys->age_s != 0u || keys->store.fetched_utc <= 0 || head->time_us < 1000000) return step;
+    now_s = head->time_us / 1000000;
+    if (now_s - keys->store.fetched_utc < 1) return 1;
+    return (uint64_t)(now_s - keys->store.fetched_utc) < step ? (uint64_t)(now_s - keys->store.fetched_utc) : step;
+}
+
+static void keys_age(signin_store *keys, const ev_head *head, uint32_t missed) {
+    uint64_t age = (uint64_t)keys->age_s + first_step(keys, head, (uint64_t)missed + 1u);
     if (keys->age_known == 1u) keys->age_s = age > UINT32_MAX ? UINT32_MAX : (uint32_t)age;
 }
 
@@ -108,7 +116,7 @@ void signin_model_fold(signin_model *model, const ev_head *head, const unsigned 
     if (head->kind == SIGNIN_BENCH_ISSUER) keys_issuer(&model->state.keys, head, payload);
     if (head->kind == SIGNIN_BENCH_FETCHED) keys_fetched(&model->state.keys, head, payload);
     if (head->kind == SIGNIN_BENCH_TICK) {
-        keys_age(&model->state.keys, missed_in(payload));
+        keys_age(&model->state.keys, head, missed_in(payload));
         limiter_ticks(&model->state.limiter, missed_in(payload));
     }
     if (head->kind == EV_KIND_STARTED) memset(&model->state, 0, sizeof model->state);

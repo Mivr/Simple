@@ -1984,3 +1984,12 @@ posts when a call opens (P751), and its emit rows were already at `EV_MAX_EMITS`
 `send`). The envelope row of system 13 goes from the three handlers; slot 34 stays declared and bound, so no wiring
 changes. A tool of system 13 now gets the internal-failure answer of a system past the slots. No application uses a
 system number above 4, so nothing a user sees changes; raising `EV_MAX_EMITS` would have changed the runtime contract.
+
+CS2 (sint2, 2026-12-12, M1 amended) The key age of `signin` keeps its count by ticks (AF1, BL10), but the first tick
+after a fetch (`age_s` 0) counts the whole seconds from `store.fetched_utc` to its own head time, at least 1 and at
+most its own `1 + missed`, when both times are known; otherwise `1 + missed` as before. Under the asked clock the
+first tick after a fetch can come up to a day later, and its full count made keys fetched 400 s earlier read as a day
+old, so the edge refused every token until the next fetch. The count can only be lowered, and only once per fetch:
+a clock set forward ends no trust early, and a clock set back between a fetch and its first tick keeps the keys at
+most that one interval longer. The state keeps its size: `store.fetched_utc` was already written (U3). Dense mode
+gives the same ages as before (its first tick comes within a second of the fetch).

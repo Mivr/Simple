@@ -50,6 +50,23 @@ static void t_the_key_age_ignores_the_wall_clock(ctest_t *test) {
     CHECK_EQ_I64(test, signin_bench_keys()->store.fetched_utc, signin_bench_t0 / second);
 }
 
+static void t_a_fetch_during_a_stall_counts_its_age_from_the_fetch(ctest_t *test) {
+    open_fetched(test);
+    CHECK_EQ_I64(test, signin_bench_tick(signin_bench_t0 + second, 0), EVTEST_OK);
+    CHECK_EQ_I64(test, signin_bench_fetched(signin_bench_host, 2, signin_bench_t0 + 86000 * second), EVTEST_OK);
+    CHECK_EQ_U64(test, age(), 0);
+    CHECK_EQ_I64(test, signin_bench_tick(signin_bench_t0 + 86400 * second, 86398), EVTEST_OK);
+    CHECK_EQ_U64(test, age(), 400);
+    CHECK_EQ_I64(test, signin_bench_tick(signin_bench_t0 + 86410 * second, 9), EVTEST_OK);
+    CHECK_EQ_U64(test, age(), 410);
+}
+
+static void t_the_first_tick_after_a_fetch_never_counts_more_than_its_seconds(ctest_t *test) {
+    open_fetched(test);
+    CHECK_EQ_I64(test, signin_bench_tick(signin_bench_t0 + 3600 * second, 4), EVTEST_OK);
+    CHECK_EQ_U64(test, age(), 5);
+}
+
 static void t_keys_after_a_start_are_of_unknown_age(ctest_t *test) {
     open_fetched(test);
     CHECK_EQ_I64(test, signin_bench_tick(signin_bench_t0 + second, 0), EVTEST_OK);
@@ -127,7 +144,10 @@ static void t_a_store_of_unknown_age_does_not_count(ctest_t *test) {
     CHECK_EQ_U64(test, signin_bench_keys()->age_known, 2);
 }
 
-CTEST_SUITE("signin_age", {"the_key_age_counts_ticks", t_the_key_age_counts_ticks},
+CTEST_SUITE("signin_age", {"a_fetch_during_a_stall_counts_its_age_from_the_fetch", t_a_fetch_during_a_stall_counts_its_age_from_the_fetch},
+            {"the_first_tick_after_a_fetch_never_counts_more_than_its_seconds",
+             t_the_first_tick_after_a_fetch_never_counts_more_than_its_seconds},
+            {"the_key_age_counts_ticks", t_the_key_age_counts_ticks},
             {"the_key_age_ignores_the_wall_clock", t_the_key_age_ignores_the_wall_clock},
             {"keys_after_a_start_are_of_unknown_age", t_keys_after_a_start_are_of_unknown_age},
             {"a_refused_part_leaves_the_age", t_a_refused_part_leaves_the_age},

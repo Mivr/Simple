@@ -44,7 +44,7 @@ void signin_on_tick(const ev_view *view, const ev_head *head, const clock_tick *
     limiter = *held;
     signin_limiter_on_tick(&limiter, head, event);
     known = keys->age_known == 1u;
-    age_s = known ? signin_age_after(keys->age_s, event->missed) : keys->age_s;
+    age_s = known ? signin_age_next(keys, head, event->missed) : keys->age_s;
     (void)clockwake_after_tick(out, SIGNIN_SLOT_WAKE, signin_need(&limiter, age_s, known), event);
 }
 

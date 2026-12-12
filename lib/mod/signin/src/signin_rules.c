@@ -69,8 +69,17 @@ bool signin_fetch_taken(const signin_store *state, const signin_keys_fetched *ev
     return signin_issuer_held(state, (core_str_t){(const char *)tail.bytes, event->issuer_bytes});
 }
 
-uint32_t signin_age_after(uint32_t age_s, uint32_t missed) {
-    uint64_t aged = (uint64_t)age_s + missed + 1u;
+static uint64_t first_count(const signin_store *keys, const ev_head *head, uint64_t counted) {
+    int64_t now_s = ev_time_known(head) ? signin_whole_seconds(head->time_us) : 0;
+    int64_t passed;
+    if (keys->age_s != 0u || keys->store.fetched_utc <= 0 || now_s <= 0) return counted;
+    passed = now_s - keys->store.fetched_utc;
+    if (passed < 1) return 1;
+    return (uint64_t)passed < counted ? (uint64_t)passed : counted;
+}
+
+uint32_t signin_age_next(const signin_store *keys, const ev_head *head, uint32_t missed) {
+    uint64_t aged = (uint64_t)keys->age_s + first_count(keys, head, (uint64_t)missed + 1u);
     return aged >= UINT32_MAX ? UINT32_MAX : (uint32_t)aged;
 }
 
