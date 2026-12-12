@@ -113,7 +113,7 @@ static const ev_kind_ref outside_inputs[OUTSIDE_INPUT_COUNT] = {
     {VIVA_OUTCALL_ANSWERED, &outcall_answered_entry},  {ICASH_IO_BLOB_STORED, &io_blob_stored_entry},
     {D1_IO_BLOB_STORED, &io_blob_stored_entry},        {VIVA_IO_BLOB_STORED, &io_blob_stored_entry},
     {ICASH_TILLS_SET, &icash_tills_set_entry},         {D1_BRANDS_SET, &d1_brands_set_entry},
-    {VIVA_CONFIG_SET, &viva_config_set_entry},
+    {VIVA_CONFIG_SET, &viva_config_set_entry},         {VIVA_ACCOUNT_SET, &viva_account_set_entry},
 };
 
 static const ev_kind_ref outside_outlets[OUTSIDE_OUTLET_COUNT] = {

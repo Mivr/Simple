@@ -45,7 +45,7 @@ static bool pick_running(const viva_sync_view *look, viva_sync_plan *plan) {
         plan->arg.pass_to_utc = sync->pass_to_utc;
         return sales_window(look, sync->pass_cursor_utc, sync->pass_started_utc, plan);
     }
-    if (sync->account_active != 0 && sync->account_off == 0) {
+    if (sync->account_active != 0 && sync->account_off == 0 && sync->account_keys != 0) {
         return account_page(look, sync->account_from_utc, sync->account_page, plan);
     }
     return false;
@@ -82,6 +82,7 @@ static bool new_pass(const viva_sync_view *look, viva_sync_plan *plan) {
 static bool account_due(const viva_sync_view *look, viva_sync_plan *plan) {
     const viva_sync_sync *sync = look->sync;
     uint32_t step_s = look->clock->step_s;
+    if (sync->account_keys == 0) return false;
     if (sync->account_off != 0 && !viva_sync_count_over(sync, VIVA_SYNC_COUNT_ACCOUNT_OFF, step_s)) return false;
     if (sync->account_wanted == 0 && !viva_sync_count_over(sync, VIVA_SYNC_COUNT_ACCOUNT, step_s)) return false;
     return account_page(look, viva_sync_account_start(look->world->money), 1, plan);

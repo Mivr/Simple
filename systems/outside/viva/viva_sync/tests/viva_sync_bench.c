@@ -100,16 +100,25 @@ static bool bench_open(void) {
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
-bool viva_sync_bench_reset(void) {
-    refusing = false;
-    bench_now_s = BENCH_EVENING;
-    bench_starts = 0;
+bool viva_sync_bench_account_keys(uint8_t keys) {
+    viva_account_set account = {.keys = keys};
+    return viva_sync_bench_fold(VIVA_ACCOUNT_SET, &account, sizeof account, true) == EVTEST_OK;
+}
+
+static bool reopened(void) {
     if (!opened) {
         opened = bench_open();
         return opened;
     }
     kit.journal_used = 0;
     return evtest_kit_refold(&kit) == EVTEST_OK;
+}
+
+bool viva_sync_bench_reset(void) {
+    refusing = false;
+    bench_now_s = BENCH_EVENING;
+    bench_starts = 0;
+    return reopened() && viva_sync_bench_account_keys(1);
 }
 
 evtest_kit *viva_sync_bench_kit(void) {

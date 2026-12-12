@@ -53,6 +53,7 @@ int64_t bench_now(void);
 void viva_sync_bench_refusing(bool enabled);
 
 evtest_rc viva_sync_bench_fold(uint16_t kind, const void *bytes, uint32_t length, bool stored);
+bool viva_sync_bench_account_keys(uint8_t keys);
 evtest_rc viva_sync_bench_deliver(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 evtest_rc viva_sync_bench_step(uint16_t kind, const void *bytes, uint32_t length, bool stored);
 evtest_rc bench_kit_step(uint16_t kind, const void *bytes, uint32_t length);

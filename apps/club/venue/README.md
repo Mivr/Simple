@@ -2,7 +2,7 @@
 
 The club reads the venue's register map, Viva tills and D1 brands from the host's credentials file at every start,
 as the old app did, and hands them to Outside as events (`plan/wave5/decisions.md`, "T679a: venue configuration at
-start"). The rows are `club_settings[4]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
+start"). The rows are `club_settings[5]`, given to the root as `root_config.settings` (`apps/club/clubd/clubd_root.c`);
 the root runs each row's `make` twice: without a state at step 2 (a refusal exits 1 before the open) and after the
 issuer with the folded state of its selector (it posts only when the file's value differs).
 
@@ -12,9 +12,14 @@ issuer with the folded state of its selector (it posts only when the file's valu
 | 1 | `VIVA_TILL_TERMINALS`, `VIVA_SALES_FROM` | `viva.config_set` (72 bytes) | `viva.config` |
 | 2 | `D1_BRAND_1` to `D1_BRAND_8` | `d1.brands_set` (8 bytes, then 96 per brand) | `d1.brands` |
 | 3 | none (fixed, `CLUB_HOLD_SLOTS` 1) | `signin.hold` (8 bytes) to Front | `signin.pace` |
+| 4 | `VIVA_ACCOUNT_CLIENT_ID`, `VIVA_ACCOUNT_CLIENT_SECRET` (presence only) | `viva.account_set` (8 bytes) | `viva.sync` |
 
 Row 3 (P767) reads no key: it sets how many requests may wait for a keys fetch in flight (one), and posts only
 while `signin.pace` `hold_slots` differs.
+
+Row 4 (CW8) reads no value: `keys` is 1 only when both account keys are given for `accounts.vivapayments.com`
+(`secrets_for_host`), and it posts only while `viva.sync` `account_keys` differs. A file without the keys (the venue's
+today) posts nothing on a fresh log, so the account path stays off with no call, no refusal and no status line.
 
 ## Formats and refusals
 
@@ -46,7 +51,7 @@ register, pay type or tip.
 | `club_venue.h` | keys, rules, the refusal, the brands buffer, `club_settings`, the parsers |
 | `src/club_venue_ids.c` | key names, rule texts, the id lists and the tip items |
 | `src/club_venue_icash.c`, `_viva.c`, `_d1.c` | the three parsers |
-| `src/club_venue_settings.c` | the four `make` functions and `club_settings` |
+| `src/club_venue_settings.c` | the five `make` functions and `club_settings` |
 | `tests/club_venue_icash_test.c`, `_viva_test.c`, `_d1_test.c` | every format, edge and refusal by value |
 | `tests/club_venue_settings_test.c` | the rows, posting without a state, nothing posted for an equal state, refusal texts |
 | `tests/venue_old.c`, `venue_parity.c`, `club_venue_parity_test.c` | parity with the old loaders (`icash_map_load`, `viva_terminals_parse`, `viva_start_day`, `d1_config_read` with `d1_session_load`) on synthetic values |

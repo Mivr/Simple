@@ -35,7 +35,8 @@ static bool call_then_give_up(void) {
 }
 
 static void t_starts_empty(ctest_t *test) {
-    static const viva_sync_sync empty;
+    static viva_sync_sync empty;
+    empty.account_keys = 1;
     CHECK(test, viva_sync_bench_reset());
     CHECK_EQ_MEM(test, state(), sizeof empty, &empty, sizeof empty);
     CHECK_EQ_I64(test, viva_sync_bench_start(), EVTEST_OK);

@@ -85,7 +85,7 @@ static int64_t hour_of(uint8_t code) {
 static void seed_flags(viva_sync_sync *sync, uint16_t flags) {
     uint8_t *const places[] = {&sync->not_configured, &sync->account_off, &sync->pass_active, &sync->pass_wanted,
                                &sync->wallets_wanted, &sync->beneficiaries_wanted, &sync->account_active,
-                               &sync->account_wanted, &sync->failing, &sync->night_known};
+                               &sync->account_wanted, &sync->failing, &sync->night_known, &sync->account_keys};
     for (uint32_t index = 0; index < sizeof places / sizeof places[0]; index++) *places[index] = (flags >> index) & 1u;
 }
 
@@ -218,6 +218,7 @@ static void shape_account(uint8_t tie) {
     sync_state.left_s[VIVA_SYNC_COUNT_TOKEN] = MARGIN_NEAR + ((uint32_t)tie >> 3 & 3u);
     sync_state.operation = 0;
     sync_state.account_active = 1;
+    sync_state.account_keys = 1;
     sync_state.account_off = 0;
     sync_state.pass_active = 0;
     sync_state.not_configured = 0;

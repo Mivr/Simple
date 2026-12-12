@@ -47,7 +47,7 @@ LOCK_NB)`; the root calls no `open` of its own.
 `/`; the production opener never creates the credentials directory), the `ACCESS_*` checks with today's texts, then
 `root_config.check` when it is not NULL: false prints `<program>: the tool table is invalid: <problem>` and exits 1
 before any data directory, lock or file is touched. Then each row of `root_config.settings` (at most `ROOT_SETTINGS`
-4, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
+5, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
 `http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`; `root_config.clock_mode`, 0 dense, the default, or `DRVCLOCK_ASKED`) takes three

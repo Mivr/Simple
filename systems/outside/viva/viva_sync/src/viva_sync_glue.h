@@ -67,6 +67,7 @@ void viva_sync_sync_on_clock_tick(viva_sync_sync *state, const ev_head *head, co
 void viva_sync_sync_on_outcall_done(viva_sync_sync *state, const ev_head *head, const outcall_done *event);
 void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, const ev_started *event);
 void viva_sync_sync_on_run_wanted(viva_sync_sync *state, const ev_head *head, const sync_run_wanted *event);
+void viva_sync_sync_on_account_set(viva_sync_sync *state, const ev_head *head, const viva_account_set *event);
 void viva_sync_sync_on_raise(viva_sync_sync *state, const ev_head *head, const notify_raise *event, ev_bytes tail);
 void viva_sync_sync_on_opened(viva_sync_sync *state, const ev_head *head, const notify_opened *event, ev_bytes tail);
 void viva_sync_sync_on_rejected(viva_sync_sync *state, const ev_head *head, const notify_rejected *event);

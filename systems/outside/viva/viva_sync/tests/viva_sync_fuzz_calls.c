@@ -206,8 +206,20 @@ static bool ended_holds(const viva_sync_sync *before, const viva_sync_sync *afte
     return answer_holds(before, after, &ended, time_us);
 }
 
+static bool keys_hold(const viva_sync_sync *before, const viva_sync_sync *after, const unsigned char *payload) {
+    viva_account_set account;
+    memcpy(&account, payload, sizeof account);
+    expected = *before;
+    expected.account_keys = account.keys != 0 ? 1u : 0u;
+    if (expected.account_keys != 0) return memcmp(&expected, after, sizeof expected) == 0;
+    expected.account_active = 0;
+    expected.account_wanted = 0;
+    return memcmp(&expected, after, sizeof expected) == 0;
+}
+
 bool fuzz_calls_hold(const viva_sync_sync *before, const viva_sync_sync *after, const ev_entry *entry,
                      const fuzz_record *record) {
+    if (entry == &viva_account_set_entry) return keys_hold(before, after, record->payload);
     if (entry == &viva_started_entry) return started_holds(before, after, record->payload);
     if (entry == &viva_ended_entry) {
         return ended_holds(before, after, record->payload, record->time_us);

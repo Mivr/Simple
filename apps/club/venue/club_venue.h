@@ -11,7 +11,7 @@
 #include "systems/outside/icash/catalog/icash_catalog.h"
 #include "systems/outside/viva/catalog/viva_catalog.h"
 
-enum { CLUB_SETTINGS = 4, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1 };
+enum { CLUB_SETTINGS = 5, CLUB_VENUE_ICASH_KEYS = 5, CLUB_VENUE_BRAND_KEYS = 8, CLUB_HOLD_SLOTS = 1 };
 
 typedef enum {
     VENUE_KEY_DOOR = 0,

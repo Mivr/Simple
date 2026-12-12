@@ -119,7 +119,8 @@ typedef struct viva_sync_sync {
     uint8_t account_wanted;
     uint8_t failing;
     uint8_t night_known;
-    uint8_t reserved[3];
+    uint8_t account_keys;
+    uint8_t reserved[2];
     viva_sync_asked asked[VIVA_SYNC_ASKED_CAP];
     viva_sync_pending pending[VIVA_SYNC_PENDING_CAP];
     int32_t raised[VIVA_SYNC_RAISED_CAP];

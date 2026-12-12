@@ -30,7 +30,8 @@ typedef struct viva_sync_kept {
     uint32_t n_ignored;
     uint16_t operation;
     uint16_t fresh;
-    uint32_t reserved;
+    uint8_t account_keys;
+    uint8_t reserved[3];
 } viva_sync_kept;
 
 static void keep(const viva_sync_sync *state, viva_sync_kept *kept) {
@@ -41,6 +42,7 @@ static void keep(const viva_sync_sync *state, viva_sync_kept *kept) {
     kept->n_ignored = state->n_ignored;
     kept->operation = state->operation;
     kept->fresh = (uint16_t)(state->fresh & CALL_BIT);
+    kept->account_keys = state->account_keys;
 }
 
 void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, const ev_started *event) {
@@ -53,11 +55,20 @@ void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, co
     state->call = kept.call;
     state->n_raised = kept.n_raised;
     state->n_ignored = kept.n_ignored;
+    state->account_keys = kept.account_keys;
     if (!viva_sync_operation_known(kept.operation)) return;
     state->arg = kept.arg;
     state->operation = kept.operation;
     state->left_s[VIVA_SYNC_COUNT_CALL] = kept.call_left;
     state->fresh = kept.fresh;
+}
+
+void viva_sync_sync_on_account_set(viva_sync_sync *state, const ev_head *head, const viva_account_set *event) {
+    (void)head;
+    state->account_keys = event->keys != 0 ? 1u : 0u;
+    if (state->account_keys != 0) return;
+    state->account_active = 0;
+    state->account_wanted = 0;
 }
 
 void viva_sync_sync_on_run_wanted(viva_sync_sync *state, const ev_head *head, const sync_run_wanted *event) {

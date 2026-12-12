@@ -18,7 +18,7 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
 | binds | slot 0 of `icash.sync`, `d1.sync` and `viva.sync` to `sync.run_wanted` (a fold-only bind to the kind of the `sync` subsystem); no other bind: the slots of `call.unwrap_3` resolve through `outside_foreign` |
 | initial | `declare.rows`: `table.tools` = `sync_rows` (`SYNC_TOOLS` 2), `progress.own` {3, 4}; each `outcall.queue`: `blobs.system` 3 |
-| inputs (13) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `viva.config_set` (T679a, posted by the club's start) |
+| inputs (14) | `clock.tick` of `icash`, `d1`, `viva`, `sync`; `outcall.answered` of `icash`, `d1`, `viva`; `io.blob_stored` of `icash`, `d1`, `viva`; the venue settings `icash.tills_set`, `d1.brands_set`, `viva.config_set` (T679a, posted by the club's start), `viva.account_set` (CW8: whether both Viva account keys are given) |
 | outlets (7) | `outcall.request` of `icash`, `d1`, `viva` (no `io.blob_part` or `io.blob_close`, D46), then the `clock.wake` of `icash`, `d1`, `viva`, `sync` (P751, bound to the clock driver; emitted once the modules post wakes); `rt.step_refused` is not listed |
 | budgets | `inbox_inputs` 4, `inbox_bytes` 196,608, `step_bytes` 1,048,576 (below) |
 | scratch | `OUTSIDE_SCRATCH_BYTES` 262,400, the largest `scratch_bytes` of any module (`sync.ask`) |
@@ -94,7 +94,7 @@ given mode.
 
 | Test file | Proves |
 |---|---|
-| `outside_instances_test` | four subsystems in slot order with their catalogs, each one's instances in order with `state_bytes`, the shared instances, the thirteen inputs, the seven outlets (three requests, four wakes), budgets, `the_scratch_is_the_largest_need_of_any_module` |
+| `outside_instances_test` | four subsystems in slot order with their catalogs, each one's instances in order with `state_bytes`, the shared instances, the fourteen inputs, the seven outlets (three requests, four wakes), budgets, `the_scratch_is_the_largest_need_of_any_module` |
 | `outside_initial_test` | `the_initial_table_equals_sync_table`, own address {3, 4}, each queue's `blobs.system`, no other initial |
 | `outside_wiring_test` | `the_system_builds_strict`, bench mode, Outside alone only in bench mode, each of 74 routes removed fails strict, every foreign kind routed but the two never emitted |
 | `outside_plan_test` | `declare_rows_own_address_matches_the_plan_for_sync`, `call.unwrap_3` slots, the `sync.run_wanted` binds, the outlets (the three requests emitted, none routed) |

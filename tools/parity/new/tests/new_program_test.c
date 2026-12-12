@@ -7,7 +7,7 @@
 #include "tools/parity/new/parity_new_program.h"
 #include "tools/parity/new/tests/seedlog.h"
 
-enum { SLOTS = 15, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
+enum { SLOTS = 17, PATH_BYTES = 1024, READ_BYTES = 1 << 20, REPORT_BYTES = 8192, ARGUMENTS = 6, DIRECTORY_MODE = 0700 };
 
 enum {
     CASE_PATH,
@@ -24,7 +24,9 @@ enum {
     RECORDED_CASE,
     WALLETS,
     RECORDED_FILE,
-    ROUTES
+    ROUTES,
+    PAYEES,
+    SALES
 };
 
 static char paths[SLOTS][PATH_BYTES];
@@ -41,7 +43,8 @@ static const char real_case[] =
 static const char recorded_credentials[] =
     "# invented\nACCESS_ISSUER=https://unused.example\nVIVA_MERCHANT_ID=0b7e3c1a-6d2f-4e8a-9c5b-1a2b3c4d5e6f\n"
     "VIVA_MERCHANT_ID_HOSTS=www.vivapayments.com\nVIVA_API_KEY=Fake/ApiKey+Value-0001\n"
-    "VIVA_API_KEY_HOSTS=www.vivapayments.com\nVIVA_TILL_TERMINALS=16000001\nICASH_KEY=invented-icash-key\n"
+    "VIVA_API_KEY_HOSTS=www.vivapayments.com\nVIVA_TILL_TERMINALS=16000001\nVIVA_SALES_FROM=2026-12-12\n"
+    "ICASH_KEY=invented-icash-key\n"
     "ICASH_KEY_HOSTS=v5.icash.bg\nICASH_SECRET=invented-icash-secret\nICASH_SECRET_HOSTS=v5.icash.bg\nICASH_USER=41\n"
     "ICASH_USER_HOSTS=v5.icash.bg\nICASH_WAREHOUSE=7\nICASH_WAREHOUSE_HOSTS=v5.icash.bg\n"
     "D1_ACCOUNT=a1b2c3d4e5f60718293a4b5c6d7e8f90\nD1_ACCOUNT_HOSTS=api.cloudflare.com\n"
@@ -52,6 +55,13 @@ static const char recorded_credentials[] =
 
 static const char recorded_case[] =
     "case recorded\nat 1797089100\nanswer viva api.wallets 200 parity_new_wallets.json\ncrash\nticks 30\n";
+
+static const char pass_case[] =
+    "case pass\nat 1797089100\nanswer viva api.wallets 200 parity_new_wallets.json\n"
+    "answer viva api.bankaccounts 200 parity_new_payees.json\nanswer viva api.transactions 200 parity_new_sales.json\n"
+    "crash\nticks 300\n";
+
+static const char empty_sales[] = "{\"Transactions\":[],\"ErrorCode\":0,\"ErrorText\":null,\"Success\":true}";
 
 static void place(int slot, const char *name) {
     const char *directory = getenv("TMPDIR");
@@ -206,6 +216,21 @@ static void t_a_recorded_answer_the_driver_refuses_fails(ctest_t *test) {
     CHECK(test, strstr(report_room, "Fake/ApiKey") == NULL);
 }
 
+static void t_without_account_keys_a_whole_pass_asks_no_token(ctest_t *test) {
+    CHECK(test, prepare());
+    CHECK_EQ_I64(test, program(6, "sim", CASE_PATH, SEED_LOG), PARITY_NEW_EXIT_OK);
+    CHECK(test, prepare_recorded("[]"));
+    place(PAYEES, "parity_new_payees.json");
+    place(SALES, "parity_new_sales.json");
+    CHECK(test, write_text(paths[RECORDED_CASE], pass_case) && write_text(paths[PAYEES], "[]"));
+    CHECK(test, write_text(paths[SALES], empty_sales));
+    CHECK_EQ_I64(test, recorded(), PARITY_NEW_EXIT_OK);
+    CHECK(test, strstr(report_room, "recorded: answers left 0, ") != NULL);
+    CHECK(test, strstr(report_room, "accounts.vivapayments.com") == NULL);
+    CHECK(test, strstr(read_text(paths[ROUTES]), " viva api.transactions 200\n") != NULL);
+    CHECK(test, strstr(read_room, "token") == NULL);
+}
+
 static void t_recorded_needs_a_readable_credentials_file(ctest_t *test) {
     CHECK(test, prepare());
     CHECK(test, prepare_recorded("[]"));
@@ -221,4 +246,5 @@ CTEST_SUITE("new_program",
             {"a_bad_command_line_is_refused", t_a_bad_command_line_is_refused},
             {"recorded_answers_meet_the_given_credentials", t_recorded_answers_meet_the_given_credentials},
             {"a_recorded_answer_the_driver_refuses_fails", t_a_recorded_answer_the_driver_refuses_fails},
-            {"recorded_needs_a_readable_credentials_file", t_recorded_needs_a_readable_credentials_file})
+            {"recorded_needs_a_readable_credentials_file", t_recorded_needs_a_readable_credentials_file},
+            {"without_account_keys_a_whole_pass_asks_no_token", t_without_account_keys_a_whole_pass_asks_no_token})

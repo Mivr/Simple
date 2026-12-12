@@ -8,8 +8,9 @@
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
+#include "systems/outside/viva/viva_sync/viva_sync.h"
 
-enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW, HOLD_ROW };
+enum { TILLS_ROW, CONFIG_ROW, BRANDS_ROW, HOLD_ROW, ACCOUNT_ROW };
 
 static const char venue_file[] =
     "ICASH_DOOR_REGISTERS=1,5\nICASH_BAR_REGISTERS=4\nICASH_CASH_PAY_TYPES=1\nICASH_CARD_PAY_TYPES=3,7\n"
@@ -226,6 +227,50 @@ static void t_the_key_and_rule_numbers_are_fixed(ctest_t *test) {
     CHECK_EQ_U64(test, CLUB_VENUE_BRAND_KEYS, 8);
 }
 
+static const char account_keys[] =
+    "VIVA_ACCOUNT_CLIENT_ID=invented-client\nVIVA_ACCOUNT_CLIENT_ID_HOSTS=accounts.vivapayments.com\n"
+    "VIVA_ACCOUNT_CLIENT_SECRET=invented-secret\nVIVA_ACCOUNT_CLIENT_SECRET_HOSTS=accounts.vivapayments.com\n";
+
+static const char client_only[] =
+    "VIVA_ACCOUNT_CLIENT_ID=invented-client\nVIVA_ACCOUNT_CLIENT_ID_HOSTS=accounts.vivapayments.com\n";
+
+static const char keys_for_another_host[] =
+    "VIVA_ACCOUNT_CLIENT_ID=invented-client\nVIVA_ACCOUNT_CLIENT_ID_HOSTS=www.vivapayments.com\n"
+    "VIVA_ACCOUNT_CLIENT_SECRET=invented-secret\nVIVA_ACCOUNT_CLIENT_SECRET_HOSTS=www.vivapayments.com\n";
+
+static int account_posted(const char *text, const viva_sync_sync *state) {
+    viva_account_set account;
+    uint32_t length = 0;
+    uint8_t verdict;
+    if (kit_load(text) != SECRETS_OK) return -1;
+    verdict = run(ACCOUNT_ROW, state, &length);
+    if (verdict == ROOT_SETTING_SAME) return 2;
+    if (verdict != ROOT_SETTING_POST || length != sizeof account) return -1;
+    memcpy(&account, payload, sizeof account);
+    return account.keys;
+}
+
+static void t_the_account_row_posts_to_viva_sync(ctest_t *test) {
+    CHECK_EQ_STR(test, club_settings[ACCOUNT_ROW].selector, "viva.sync");
+    CHECK_EQ_U64(test, club_settings[ACCOUNT_ROW].system, 2);
+    CHECK_EQ_U64(test, club_settings[ACCOUNT_ROW].kind, 12305);
+    CHECK_EQ_U64(test, club_settings[ACCOUNT_ROW].state_bytes, sizeof(viva_sync_sync));
+}
+
+static void t_the_account_keys_are_on_only_when_both_reach_accounts(ctest_t *test) {
+    static viva_sync_sync off;
+    static viva_sync_sync given;
+    given.account_keys = 1;
+    CHECK_EQ_I64(test, account_posted(venue_file, NULL), 0);
+    CHECK_EQ_I64(test, account_posted(venue_file, &off), 2);
+    CHECK_EQ_I64(test, account_posted(venue_file, &given), 0);
+    CHECK_EQ_I64(test, account_posted(account_keys, NULL), 1);
+    CHECK_EQ_I64(test, account_posted(account_keys, &off), 1);
+    CHECK_EQ_I64(test, account_posted(account_keys, &given), 2);
+    CHECK_EQ_I64(test, account_posted(client_only, &off), 2);
+    CHECK_EQ_I64(test, account_posted(keys_for_another_host, &off), 2);
+}
+
 CTEST_SUITE("club_venue_settings",
             {"the_venue_rows_name_outside_selectors_and_kinds", t_the_venue_rows_name_outside_selectors_and_kinds},
             {"the_hold_row_posts_one_slot_to_front_until_the_pace_holds_it",
@@ -238,4 +283,7 @@ CTEST_SUITE("club_venue_settings",
             {"a_long_problem_keeps_the_pieces_that_fit", t_a_long_problem_keeps_the_pieces_that_fit},
             {"a_payload_room_too_small_is_a_refusal", t_a_payload_room_too_small_is_a_refusal},
             {"the_names_of_unknown_keys_and_rules_are_safe", t_the_names_of_unknown_keys_and_rules_are_safe},
-            {"the_key_and_rule_numbers_are_fixed", t_the_key_and_rule_numbers_are_fixed})
+            {"the_key_and_rule_numbers_are_fixed", t_the_key_and_rule_numbers_are_fixed},
+            {"the_account_row_posts_to_viva_sync", t_the_account_row_posts_to_viva_sync},
+            {"the_account_keys_are_on_only_when_both_reach_accounts",
+             t_the_account_keys_are_on_only_when_both_reach_accounts})

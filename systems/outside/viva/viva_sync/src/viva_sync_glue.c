@@ -134,6 +134,12 @@ static void viva_sync_sync_thunk_rt_started(void *state, const ev_head *head, co
     viva_sync_sync_on_rt_started(state, head, &event);
 }
 
+static void viva_sync_sync_thunk_account_set(void *state, const ev_head *head, const unsigned char *payload) {
+    viva_account_set event;
+    memcpy(&event, payload, sizeof event);
+    viva_sync_sync_on_account_set(state, head, &event);
+}
+
 static void viva_sync_sync_thunk_run_wanted(void *state, const ev_head *head, const unsigned char *payload) {
     sync_run_wanted event;
     memcpy(&event, payload, sizeof event);
@@ -241,6 +247,8 @@ static const ev_fold viva_sync_sync_folds[] = {
      .fold = viva_sync_sync_thunk_opened},
     {.kind = OUTSIDE_FOREIGN_NOTIFY_REJECTED, .least = sizeof(notify_rejected), .entry = &notify_rejected_entry,
      .fold = viva_sync_sync_thunk_rejected},
+    {.kind = VIVA_ACCOUNT_SET, .least = sizeof(viva_account_set), .entry = &viva_account_set_entry,
+     .fold = viva_sync_sync_thunk_account_set},
 };
 
 static const ev_selector viva_sync_selectors[] = {

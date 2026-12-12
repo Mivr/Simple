@@ -20,6 +20,7 @@ c_library(
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//apps/club/app:app",
         "//systems/outside/viva/viva_parse:viva_parse",
+        "//systems/outside/viva/viva_sync:viva_sync",
     ],
     exported_deps = [
         "//lib/drv/rootsetup:rootsetup",
@@ -61,6 +62,7 @@ c_test(
         "//systems/outside/d1/d1_parse:d1_parse",
         "//systems/outside/icash/icash_parse_receipts:icash_parse_receipts",
         "//systems/outside/viva/viva_parse:viva_parse",
+        "//systems/outside/viva/viva_sync:viva_sync",
     ],
 )
 

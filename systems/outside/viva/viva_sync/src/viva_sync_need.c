@@ -78,11 +78,11 @@ static viva_sync_wait account_work(const viva_sync_sync *sync) {
 static viva_sync_wait work_of(const viva_sync_sync *sync, const viva_sync_world *reads) {
     viva_sync_wait work;
     if (sync->pass_active != 0 && sync->pass_cursor_utc < sync->pass_to_utc) return plain(0);
-    if (sync->account_active != 0 && sync->account_off == 0) return plain(0);
+    if (sync->account_active != 0 && sync->account_off == 0 && sync->account_keys != 0) return plain(0);
     work = left_or_wanted(sync, sync->wallets_wanted, VIVA_SYNC_COUNT_WALLETS);
     work = smaller(work, left_or_wanted(sync, sync->beneficiaries_wanted, VIVA_SYNC_COUNT_BENEFICIARIES));
     work = smaller(work, pass_work(sync, reads, outside_money_card_taken_up_to(reads->money)));
-    return smaller(work, account_work(sync));
+    return sync->account_keys != 0 ? smaller(work, account_work(sync)) : work;
 }
 
 static viva_sync_wait gate_of(const viva_sync_sync *sync) {

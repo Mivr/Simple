@@ -21,12 +21,19 @@ static int64_t sale_at;
 static bool configured;
 static bool account_keys;
 
+static void module_keys(uint8_t keys) {
+    viva_account_set account = {.keys = keys};
+    viva_sync_scene_fold(&viva_account_set_entry, &account, 0);
+}
+
 static bool open_scene(int64_t from_utc, bool keys) {
     sales_from = from_utc;
     sale_at = 0;
     configured = true;
     account_keys = keys;
-    return viva_sync_scene_open();
+    if (!viva_sync_scene_open()) return false;
+    module_keys(keys ? 1u : 0u);
+    return true;
 }
 
 static void mark_after(const scene_call *call, const viva_ended *ended) {
@@ -197,9 +204,29 @@ static void t_a_restart_asks_wallets_payees_a_pass_then_transactions(ctest_t *te
     CHECK_EQ_I64(test, scene_nth(2)->arg.from_utc, NOON - DAY);
     CHECK_EQ_U64(test, scene_nth(2)->arg.flags & VIVA_ARG_FIRST_WINDOW, VIVA_ARG_FIRST_WINDOW);
     viva_sync_scene_run(EVENING + 8, EVENING + MINUTE, 2, viva_answers);
-    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_TOKEN, 0, INT64_MAX), 1);
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_TOKEN, 0, INT64_MAX), 0);
     CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_ACCOUNT_TXNS, 0, INT64_MAX), 0);
-    CHECK_EQ_U64(test, viva_sync_scene_state()->account_off, 1);
+    CHECK_EQ_U64(test, viva_sync_scene_state()->account_off, 0);
+    CHECK_EQ_U64(test, viva_sync_scene_state()->failing, 0);
+}
+
+static void t_a_restart_keeps_the_account_keys(ctest_t *test) {
+    ev_started restart = {0};
+    CHECK(test, open_scene(0, true) && bench_mark(NOON - DAY));
+    viva_sync_scene_fold(&ev_rt_started_entry, &restart, EVENING - 1);
+    CHECK_EQ_U64(test, viva_sync_scene_state()->account_keys, 1);
+    viva_sync_scene_run(EVENING, EVENING + MINUTE, 2, viva_answers);
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_TOKEN, 0, INT64_MAX), 1);
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_ACCOUNT_TXNS, 0, INT64_MAX), 1);
+}
+
+static void t_without_account_keys_a_day_asks_no_token(ctest_t *test) {
+    CHECK(test, open_scene(NOON - DAY, false));
+    viva_sync_scene_run(NOON, NOON + DAY + 2 * HOUR, MINUTE, viva_answers);
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_TOKEN, 0, INT64_MAX), 0);
+    CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_ACCOUNT_TXNS, 0, INT64_MAX), 0);
+    CHECK_EQ_U64(test, viva_sync_scene_state()->account_off, 0);
+    CHECK_EQ_U64(test, viva_sync_scene_state()->last_outcome, OUTCALL_OUTCOME_OK);
     CHECK_EQ_U64(test, viva_sync_scene_state()->failing, 0);
 }
 
@@ -269,6 +296,7 @@ static void t_not_configured_raises_nothing(ctest_t *test) {
 
 static void t_account_off_raises_nothing(ctest_t *test) {
     CHECK(test, open_scene(NOON - DAY, false));
+    module_keys(1);
     viva_sync_scene_run(NOON, NOON + DAY + 2 * HOUR, MINUTE, viva_answers);
     CHECK(test, viva_sync_scene_between(VIVA_OP_TOKEN, 0, INT64_MAX) >= 4);
     CHECK_EQ_U64(test, viva_sync_scene_between(VIVA_OP_ACCOUNT_TXNS, 0, INT64_MAX), 0);
@@ -297,4 +325,6 @@ CTEST_SUITE("viva_sync_scene",
              t_the_transaction_pull_runs_once_the_account_keys_exist},
             {"a_rate_limit_waits_its_retry_after", t_a_rate_limit_waits_its_retry_after},
             {"not_configured_raises_nothing", t_not_configured_raises_nothing},
-            {"account_off_raises_nothing", t_account_off_raises_nothing})
+            {"account_off_raises_nothing", t_account_off_raises_nothing},
+            {"a_restart_keeps_the_account_keys", t_a_restart_keeps_the_account_keys},
+            {"without_account_keys_a_day_asks_no_token", t_without_account_keys_a_day_asks_no_token})

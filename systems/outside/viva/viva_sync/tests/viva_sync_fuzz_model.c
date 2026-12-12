@@ -52,6 +52,7 @@ static bool wake_holds(const viva_sync_sync *before, const viva_sync_sync *after
 
 static bool restart_holds(const viva_sync_sync *before, const viva_sync_sync *after) {
     memset(&expected, 0, sizeof expected);
+    expected.account_keys = before->account_keys;
     memcpy(expected.asked, before->asked, sizeof expected.asked);
     memcpy(expected.pending, before->pending, sizeof expected.pending);
     memcpy(expected.raised, before->raised, sizeof expected.raised);

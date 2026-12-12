@@ -26,10 +26,11 @@ enum {
     VIVA_OUTCALL_ANSWERED = VIVA_SCOPE * EV_SCOPE_KINDS + 13,
     VIVA_PARSE_SLICE = VIVA_SCOPE * EV_SCOPE_KINDS + 14,
     VIVA_CLOCK_WAKE = VIVA_SCOPE * EV_SCOPE_KINDS + 15,
-    VIVA_CONFIG_SET = VIVA_SCOPE * EV_SCOPE_KINDS + 16
+    VIVA_CONFIG_SET = VIVA_SCOPE * EV_SCOPE_KINDS + 16,
+    VIVA_ACCOUNT_SET = VIVA_SCOPE * EV_SCOPE_KINDS + 17
 };
 
-enum { VIVA_ENTRY_COUNT = 17, VIVA_OWN_COUNT = 6, VIVA_LIBRARY_COUNT = 3, VIVA_APPENDED_COUNT = 3 };
+enum { VIVA_ENTRY_COUNT = 18, VIVA_OWN_COUNT = 6, VIVA_LIBRARY_COUNT = 3, VIVA_APPENDED_COUNT = 4 };
 
 enum {
     VIVA_ARG_BYTES = OUTCALL_ARG_BYTES,
@@ -44,7 +45,9 @@ enum {
     VIVA_PARSE_SLICE_BYTES = 56,
     VIVA_CONFIG_SET_BYTES = 72,
     VIVA_CONFIG_TERMINALS = 16,
-    VIVA_CONFIG_RESERVED_BYTES = 2
+    VIVA_CONFIG_RESERVED_BYTES = 2,
+    VIVA_ACCOUNT_SET_BYTES = 8,
+    VIVA_ACCOUNT_RESERVED_BYTES = 7
 };
 
 enum {
@@ -186,6 +189,11 @@ typedef struct viva_config_set {
     uint8_t reserved[VIVA_CONFIG_RESERVED_BYTES];
 } viva_config_set;
 
+typedef struct viva_account_set {
+    uint8_t keys;
+    uint8_t reserved[VIVA_ACCOUNT_RESERVED_BYTES];
+} viva_account_set;
+
 _Static_assert(sizeof(viva_arg) == VIVA_ARG_BYTES, "viva_arg is 56 bytes");
 _Static_assert(offsetof(viva_arg, pass_to_utc) == 32, "viva_arg.pass_to_utc is at 32");
 _Static_assert(offsetof(viva_arg, wallet) == 40, "viva_arg.wallet is at 40");
@@ -242,6 +250,8 @@ _Static_assert(offsetof(viva_config_set, start_day) == 64, "viva_config_set.star
 _Static_assert(offsetof(viva_config_set, terminal_count) == 68, "viva_config_set.terminal_count is at 68");
 _Static_assert(offsetof(viva_config_set, start_set) == 69, "viva_config_set.start_set is at 69");
 _Static_assert(offsetof(viva_config_set, reserved) == 70, "viva_config_set.reserved is at 70");
+_Static_assert(sizeof(viva_account_set) == VIVA_ACCOUNT_SET_BYTES, "viva.account_set is 8 bytes");
+_Static_assert(offsetof(viva_account_set, reserved) == 1, "viva_account_set.reserved is at 1");
 
 extern const ev_entry viva_started_entry;
 extern const ev_entry viva_ended_entry;
@@ -251,6 +261,7 @@ extern const ev_entry viva_unsure_entry;
 extern const ev_entry viva_raise_refused_entry;
 extern const ev_entry viva_parse_slice_entry;
 extern const ev_entry viva_config_set_entry;
+extern const ev_entry viva_account_set_entry;
 extern const ev_catalog viva_catalog;
 
 bool viva_done_token_valid(const viva_done_token *done);

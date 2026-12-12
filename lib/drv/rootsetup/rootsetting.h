@@ -5,7 +5,7 @@
 
 #include "lib/drv/secrets/secrets.h"
 
-enum { ROOT_SETTINGS = 4, ROOT_SETTING_BYTES = 1024 };
+enum { ROOT_SETTINGS = 5, ROOT_SETTING_BYTES = 1024 };
 
 typedef enum { ROOT_SETTING_SAME = 0, ROOT_SETTING_POST, ROOT_SETTING_REFUSED } root_setting_verdict;
 

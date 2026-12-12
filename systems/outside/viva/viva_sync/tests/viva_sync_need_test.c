@@ -153,6 +153,21 @@ static void t_need_waits_for_the_soonest_list_pass_or_account(ctest_t *test) {
     CHECK(test, acts_first_at(400));
 }
 
+static void t_without_account_keys_the_account_count_wakes_nothing(ctest_t *test) {
+    CHECK(test, quiet_image());
+    image.left_s[VIVA_SYNC_COUNT_ACCOUNT] = 0;
+    image.left_s[VIVA_SYNC_COUNT_PASS_IDLE] = 200;
+    image.account_wanted = 1;
+    image.account_active = 1;
+    image.account_keys = 0;
+    CHECK(test, viva_sync_bench_preset(&image));
+    CHECK_EQ_U64(test, need_now(true), 200);
+    CHECK_EQ_U64(test, bench_picked_in(199), VIVA_OP_NONE);
+    image.account_keys = 1;
+    CHECK(test, viva_sync_bench_preset(&image));
+    CHECK_EQ_U64(test, need_now(true), 1);
+}
+
 static void t_need_waits_for_the_pass_period_running_or_idle(ctest_t *test) {
     CHECK(test, quiet_image());
     image.left_s[VIVA_SYNC_COUNT_PASS_RUNNING] = 100;
@@ -190,5 +205,7 @@ CTEST_SUITE("viva_sync_need",
             {"need_waits_for_the_config_count_when_not_configured",
              t_need_waits_for_the_config_count_when_not_configured},
             {"need_waits_for_the_soonest_list_pass_or_account", t_need_waits_for_the_soonest_list_pass_or_account},
+            {"without_account_keys_the_account_count_wakes_nothing",
+             t_without_account_keys_the_account_count_wakes_nothing},
             {"need_waits_for_the_pass_period_running_or_idle", t_need_waits_for_the_pass_period_running_or_idle},
             {"need_wakes_for_an_event_about_to_open", t_need_wakes_for_an_event_about_to_open})

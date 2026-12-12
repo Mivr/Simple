@@ -159,6 +159,14 @@ and the sales start day in the host's credentials file differ from the folded `v
 terminal ids, the start day (`int32_t`, days since 1970-01-01), the terminal count (0..16), `start_set` (0..1) and 2
 reserved bytes.
 
+## `viva.account_set`
+
+`viva.account_set` (`VIVA_ACCOUNT_SET` 12305, index 17) is appended after `viva.config_set` (CW8), so no kind listed
+before it moves and the lock grows by one line. It is internal and consumed: the club's start posts it when whether
+the host's credentials file gives both Viva account keys to `accounts.vivapayments.com` differs from the folded
+`viva.sync`. It is 8 bytes: `keys` (0..1) and 7 reserved bytes. Without the keys the sync module never plans a token or
+account call, as the old binary never made one.
+
 ## Files
 
 | File | Content |

@@ -12,7 +12,7 @@ the folds.
 | module | `viva.sync`; descriptor `viva_sync_module`; C prefix `viva_sync` |
 | selector | `viva.sync` (`viva_sync_sync`, 552 bytes), the one member of `viva_sync_state` |
 | handlers | `clock.tick` → `viva.started` + `outcall.want`, or `viva.ended` (give-up); `outcall.done` → `viva.ended` (+ `notify.raise`); `rt.step_refused` → `viva.raise_refused`; each of these, `rt.started`, `viva.pull_again`, `notify.opened` and `notify.rejected` also posts its own `clock.wake` (see The wake); the slot `sync.run_wanted`, `bank.cardpay_sale_set`, `bank.cardpay_taken_up_to`, `calendar.event_set` and `calendar.event_removed` post only a wake of 1 |
-| folds | `viva.started`, `viva.ended`, `viva.pull_again`, `viva.raise_refused`, `clock.tick`, own `clock.wake`, `outcall.done`, `rt.started`, the slot `sync.run_wanted`, `notify.raise`, `notify.opened`, `notify.rejected` |
+| folds | `viva.started`, `viva.ended`, `viva.pull_again`, `viva.raise_refused`, `clock.tick`, own `clock.wake`, `outcall.done`, `rt.started`, the slot `sync.run_wanted`, `notify.raise`, `notify.opened`, `notify.rejected`, `viva.account_set` |
 | reads | `viva.sync`, `outside.money` (card mark and newest sale, primary EUR wallet, newest wallet transaction), `outside.venue` (calendar) |
 | slot | `sync.run_wanted` (fold, and a wake-only handler) |
 
@@ -30,6 +30,12 @@ table is full (`never_more_than_four_viva_calls_in_flight`; the parser's go tabl
    while a calendar event is open, from 1 h before its start to 1 h after its end; 1,800 s otherwise). Without a mark
    the first call is a start-only pass (`FIRST|LAST`, from 0);
 5. the account transactions from the newest wallet transaction less a day, page 1, every 1,800 s, up to 20 pages.
+
+Steps 2 and 5 run only while `account_keys` is set (CW8): the club's start posts `viva.account_set` with `keys` 1 only
+when the credentials give both `VIVA_ACCOUNT_CLIENT_ID` and `VIVA_ACCOUNT_CLIENT_SECRET` for `accounts.vivapayments.com`.
+Without them no token or account call is planned and the account counts wake nothing, as the old binary never called
+without the keys; a fold of keys 0 also ends an open account pull. `rt.started` keeps `account_keys`
+(`without_account_keys_a_day_asks_no_token`, `without_account_keys_no_account_call_is_picked`).
 
 ## The token
 

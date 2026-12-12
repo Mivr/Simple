@@ -130,8 +130,8 @@ static void t_the_state_sizes_are_those_of_the_modules(ctest_t *test) {
 static void t_the_inputs_are_ticks_answers_blob_notices_and_settings(ctest_t *test) {
     const uint16_t kinds[] = {ICASH_CLOCK_TICK, D1_CLOCK_TICK, VIVA_CLOCK_TICK, SYNC_CLOCK_TICK, ICASH_OUTCALL_ANSWERED,
                               D1_OUTCALL_ANSWERED, VIVA_OUTCALL_ANSWERED, ICASH_IO_BLOB_STORED, D1_IO_BLOB_STORED,
-                              VIVA_IO_BLOB_STORED, 4114, 8207, 12304};
-    CHECK_EQ_U64(test, OUTSIDE_INPUT_COUNT, 13);
+                              VIVA_IO_BLOB_STORED, 4114, 8207, 12304, 12305};
+    CHECK_EQ_U64(test, OUTSIDE_INPUT_COUNT, 14);
     CHECK_EQ_U64(test, outside_system.input_count, OUTSIDE_INPUT_COUNT);
     for (uint16_t index = 0; index < outside_system.input_count && index < OUTSIDE_INPUT_COUNT; index++) {
         CHECK_EQ_U64(test, outside_system.inputs[index].kind, kinds[index]);
@@ -140,9 +140,14 @@ static void t_the_inputs_are_ticks_answers_blob_notices_and_settings(ctest_t *te
     CHECK(test, outside_system.inputs[0].entry == &clock_tick_entry);
     CHECK(test, outside_system.inputs[4].entry == &outcall_answered_entry);
     CHECK(test, outside_system.inputs[9].entry == &io_blob_stored_entry);
+}
+
+static void t_the_last_inputs_are_the_venue_settings(ctest_t *test) {
+    CHECK_EQ_U64(test, outside_system.input_count, 14);
     CHECK(test, outside_system.inputs[10].entry == &icash_tills_set_entry);
     CHECK(test, outside_system.inputs[11].entry == &d1_brands_set_entry);
     CHECK(test, outside_system.inputs[12].entry == &viva_config_set_entry);
+    CHECK(test, outside_system.inputs[13].entry == &viva_account_set_entry);
 }
 
 static void t_the_outlets_are_the_three_requests_and_the_four_wakes(ctest_t *test) {
@@ -191,6 +196,7 @@ CTEST_SUITE("outside_instances",
             {"the_shared_instances_are_venue_money_status", t_the_shared_instances_are_venue_money_status},
             {"the_state_sizes_are_those_of_the_modules", t_the_state_sizes_are_those_of_the_modules},
             {"the_inputs_are_ticks_answers_blob_notices_and_settings", t_the_inputs_are_ticks_answers_blob_notices_and_settings},
+            {"the_last_inputs_are_the_venue_settings", t_the_last_inputs_are_the_venue_settings},
             {"the_outlets_are_the_three_requests_and_the_four_wakes",
              t_the_outlets_are_the_three_requests_and_the_four_wakes},
             {"the_budgets_are_measured_not_4_8s", t_the_budgets_are_measured_not_4_8s},

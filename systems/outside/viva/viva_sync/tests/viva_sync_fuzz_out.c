@@ -37,7 +37,8 @@ static bool may_start(const viva_sync_sync *sync, uint32_t step, int64_t time_us
 
 static bool arg_holds(const viva_sync_sync *sync, uint16_t operation, const viva_arg *arg, uint32_t step) {
     bool due = fuzz_left_after(sync, VIVA_SYNC_COUNT_TOKEN, step) <= MARGIN;
-    if (operation == VIVA_OP_TOKEN || operation == VIVA_OP_ACCOUNT_TXNS) return due == (operation == VIVA_OP_TOKEN);
+    bool account = operation == VIVA_OP_TOKEN || operation == VIVA_OP_ACCOUNT_TXNS;
+    if (account) return sync->account_keys != 0 && due == (operation == VIVA_OP_TOKEN);
     if (operation != VIVA_OP_SALES) return true;
     if (arg->from_utc == 0 && arg->to_utc == 0) return arg->flags == (VIVA_ARG_FIRST_WINDOW | VIVA_ARG_LAST_WINDOW);
     if (arg->to_utc <= arg->from_utc || arg->to_utc > arg->pass_to_utc) return false;

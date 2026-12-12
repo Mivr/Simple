@@ -289,6 +289,34 @@ static void t_account_off_waits_six_hours(ctest_t *test) {
     CHECK_EQ_U64(test, bench_picked_in(10), VIVA_OP_ACCOUNT_TXNS);
 }
 
+static void t_without_account_keys_no_account_call_is_picked(ctest_t *test) {
+    CHECK(test, open_at(NOON) && bench_mark(NOON) && viva_sync_bench_account_keys(0));
+    take();
+    all_quiet();
+    image.left_s[VIVA_SYNC_COUNT_ACCOUNT] = 0;
+    image.left_s[VIVA_SYNC_COUNT_TOKEN] = 0;
+    image.account_wanted = 1;
+    CHECK(test, put());
+    CHECK_EQ_U64(test, bench_picked_in(VIVA_SYNC_ACCOUNT_OFF_S), VIVA_OP_NONE);
+    CHECK(test, bench_run_wanted(SYNC_ADAPTER_VIVA));
+    CHECK_EQ_U64(test, bench_picked_in(10), VIVA_OP_WALLETS);
+    CHECK_EQ_U64(test, viva_sync_bench_sync()->account_keys, 0);
+}
+
+static void t_account_keys_turned_off_end_an_open_account_pull(ctest_t *test) {
+    CHECK(test, open_at(NOON) && bench_mark(NOON));
+    take();
+    all_quiet();
+    image.account_active = 1;
+    image.account_page = 3;
+    image.left_s[VIVA_SYNC_COUNT_ACCOUNT] = 0;
+    CHECK(test, put() && viva_sync_bench_account_keys(0));
+    CHECK_EQ_U64(test, viva_sync_bench_sync()->account_active, 0);
+    CHECK_EQ_U64(test, bench_picked_in(10), VIVA_OP_NONE);
+    CHECK(test, viva_sync_bench_account_keys(1));
+    CHECK_EQ_U64(test, bench_picked_in(10), VIVA_OP_ACCOUNT_TXNS);
+}
+
 static void t_calls_are_spaced_two_seconds(ctest_t *test) {
     viva_started started;
     CHECK(test, open_at(NOON) && bench_call(VIVA_OP_WALLETS));
@@ -393,6 +421,8 @@ CTEST_SUITE("viva_sync_pick",
             {"the_transaction_pull_waits_its_half_hour_or_a_request",
              t_the_transaction_pull_waits_its_half_hour_or_a_request},
             {"account_off_waits_six_hours", t_account_off_waits_six_hours},
+            {"without_account_keys_no_account_call_is_picked", t_without_account_keys_no_account_call_is_picked},
+            {"account_keys_turned_off_end_an_open_account_pull", t_account_keys_turned_off_end_an_open_account_pull},
             {"calls_are_spaced_two_seconds", t_calls_are_spaced_two_seconds},
             {"not_configured_waits_fifteen_minutes_or_a_request", t_not_configured_waits_fifteen_minutes_or_a_request},
             {"a_back_off_holds_every_call", t_a_back_off_holds_every_call},

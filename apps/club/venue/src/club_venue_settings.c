@@ -10,6 +10,11 @@
 #include "systems/outside/d1/d1_parse/d1_parse.h"
 #include "systems/outside/icash/icash_parse_receipts/icash_parse_receipts.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
+#include "systems/outside/viva/viva_sync/viva_sync.h"
+
+static const char account_host[] = "accounts.vivapayments.com";
+static const char account_client[] = "VIVA_ACCOUNT_CLIENT_ID";
+static const char account_secret[] = "VIVA_ACCOUNT_CLIENT_SECRET";
 
 static core_str_t value_of(const root_setting_job *job, uint32_t key) {
     return secrets_local(job->store, core_str_from_cstr(club_venue_key_name(key)));
@@ -75,6 +80,21 @@ static uint8_t make_hold(root_setting_job *job) {
     return posted(job, &hold, sizeof hold, pace != NULL && pace->hold_slots == hold.slots);
 }
 
+static bool account_given(const secrets *store) {
+    core_str_t host = core_str_from_cstr(account_host);
+    core_str_t client = secrets_for_host(store, core_str_from_cstr(account_client), host);
+    core_str_t secret = secrets_for_host(store, core_str_from_cstr(account_secret), host);
+    return client.len > 0 && secret.len > 0;
+}
+
+static uint8_t make_account(root_setting_job *job) {
+    viva_account_set account;
+    const viva_sync_sync *sync = job->state;
+    memset(&account, 0, sizeof account);
+    account.keys = account_given(job->store) ? 1u : 0u;
+    return posted(job, &account, sizeof account, sync != NULL && sync->account_keys == account.keys);
+}
+
 const root_setting club_settings[CLUB_SETTINGS] = {
     {.make = make_tills, .selector = "icash.tills", .state_bytes = sizeof(icash_parse_receipts_tills),
      .system = CLUB_OUTSIDE, .kind = ICASH_TILLS_SET},
@@ -84,4 +104,6 @@ const root_setting club_settings[CLUB_SETTINGS] = {
      .system = CLUB_OUTSIDE, .kind = D1_BRANDS_SET},
     {.make = make_hold, .selector = "signin.pace", .state_bytes = sizeof(signin_pace),
      .system = CLUB_FRONT, .kind = MCP_SIGNIN_HOLD},
+    {.make = make_account, .selector = "viva.sync", .state_bytes = sizeof(viva_sync_sync),
+     .system = CLUB_OUTSIDE, .kind = VIVA_ACCOUNT_SET},
 };

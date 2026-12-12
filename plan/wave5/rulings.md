@@ -2186,3 +2186,22 @@ case seconds shows POS with a successful pull and `last failure none` (a receipt
 behind the six vanished ones), and Viva has a successful pull. On 95c1b267 it fails both ways with the real
 credentials file: `answer refused (407 bytes)` at `www.vivapayments.com`, POS `refused by the outside system`, 4
 answers never asked for.
+
+CW8 (Viva account keys mean feature off) The venue's credentials file, here and on the VM, has no
+`VIVA_ACCOUNT_CLIENT_ID` or `VIVA_ACCOUNT_CLIENT_SECRET`. The old binary refused an account call at build without both
+keys (`vivawire` `account_on`), so it never reached `accounts.vivapayments.com`. The new binary planned the token call
+once a sales pass finished, wrote `outcall.request`, and the driver refused it unfilled ("the authorization could not
+be filled (no secret)"), then switched the account off for 6 h and tried again after every start and every 6 h. Cutover
+parity (lead, 2026-12-12): a missing optional key means the feature is off, with no failed request, no refusal, no
+notification and no sync-status failure. As built: `viva.account_set` (12305, 8 bytes, `keys` 0..1) is appended to the
+Viva catalog (one lock line, head of eighteen) and to Outside's inputs (fourteen); `viva_sync` folds it into
+`account_keys` (a reserved byte of `viva.sync`, still 552 bytes, kept across `rt.started`), and neither the pick, nor
+the need, nor an open account pull goes on without it. The club's venue settings gain row 4 (`ROOT_SETTINGS` and
+`CLUB_SETTINGS` 5): `keys` 1 only when both keys are given for `accounts.vivapayments.com`, posted only when that
+differs from the fold, so the venue's start posts nothing and its event stream is unchanged. The club plan grows by one
+kind and one reference (509, 975). Tests: `parity_new` `without_account_keys_a_whole_pass_asks_no_token` (a whole Viva
+pass in recorded mode with a credentials file without the account keys: no `accounts.vivapayments.com` line, every
+answer used; fails before the fix), the viva_sync scene and pick tests, and the settings row on four credentials
+files. Rehearsal step 8: an answer line starting `[NAME]` is used only when the credentials give NAME, so the real file
+expects no account answers and the synthetic file (with invented account keys) still drives the token and account
+search.
