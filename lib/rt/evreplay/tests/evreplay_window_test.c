@@ -10,10 +10,10 @@ enum { PAYLOAD_AT = 48, TOTAL_AT = PAYLOAD_AT + 8 };
 
 static evreplay_report report;
 
-static evreplay_rc replay_window(uint64_t from, uint64_t to) {
+static evreplay_rc replay_window(uint64_t from, uint64_t end) {
     evreplay_config config = evreplay_kit_config(&replay_app);
     config.verify_from = from;
-    config.verify_to = to;
+    config.verify_to = end;
     return replay_kit_replay(&config, &report);
 }
 

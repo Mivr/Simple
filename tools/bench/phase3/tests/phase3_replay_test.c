@@ -12,8 +12,7 @@ enum {
     PREFIX_BYTES = 260000,
     PREFIX_RECORDS = 471,
     PREFIX_TAIL_FROM = 240000,
-    ROUND_2_FROM = 136000,
-    ROUND_3_FROM = 272000,
+    ROUNDS = 5,
     LINE_BYTES = 256,
     DAMAGE_AT = 20000,
     COPY_BYTES = 524288
@@ -39,16 +38,25 @@ static core_str_t small_prefix(void) {
     return (core_str_t){(const char *)phase3_small_raw, PREFIX_BYTES};
 }
 
-static bool verified_between(uint64_t from, uint64_t to, core_str_t file) {
+static bool verified_between(uint64_t from, uint64_t end, core_str_t file) {
     room.verify_from = from;
-    room.verify_to = to;
+    room.verify_to = end;
     return phase3_replay_run(&room, file, PHASE3_VERIFY, 1) && room.result == (int)EVREPLAY_SAME;
 }
 
-static void t_round_1_of_3_verifies_the_first_third_of_a_club_file(ctest_t *test) {
-    CHECK(test, verified_between(0, ROUND_2_FROM, small_file()));
+static const uint64_t round_from[ROUNDS] = {0, 200000, 290000, 340000, 375000};
+
+static void verify_round(ctest_t *test, uint64_t round) {
+    uint64_t from = round_from[round];
+    uint64_t end = round + 1u < ROUNDS ? round_from[round + 1u] : 0;
+    CHECK(test, from < phase3_small_raw_len);
+    CHECK(test, verified_between(from, end, small_file()));
     CHECK_EQ_U64(test, room.bytes, phase3_small_raw_len);
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
+}
+
+static void t_round_1_of_5_verifies_bytes_0_to_200000_of_a_club_file(ctest_t *test) {
+    verify_round(test, 0);
     CHECK(test, core_str_eq(printed(), core_str_from_cstr("replay verify rounds 1 bytes 407848 records 1628 result 0\n")));
     room.verify_from = 0;
     room.verify_to = 0;
@@ -56,15 +64,20 @@ static void t_round_1_of_3_verifies_the_first_third_of_a_club_file(ctest_t *test
     CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
 }
 
-static void t_round_2_of_3_verifies_the_second_third(ctest_t *test) {
-    CHECK(test, verified_between(ROUND_2_FROM, ROUND_3_FROM, small_file()));
-    CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
+static void t_round_2_of_5_verifies_bytes_200000_to_290000(ctest_t *test) {
+    verify_round(test, 1);
 }
 
-static void t_round_3_of_3_verifies_the_rest(ctest_t *test) {
-    CHECK(test, ROUND_3_FROM < phase3_small_raw_len);
-    CHECK(test, verified_between(ROUND_3_FROM, 0, small_file()));
-    CHECK_EQ_U64(test, room.records, SMALL_RECORDS);
+static void t_round_3_of_5_verifies_bytes_290000_to_340000(ctest_t *test) {
+    verify_round(test, 2);
+}
+
+static void t_round_4_of_5_verifies_bytes_340000_to_375000(ctest_t *test) {
+    verify_round(test, 3);
+}
+
+static void t_round_5_of_5_verifies_from_byte_375000_to_the_end(ctest_t *test) {
+    verify_round(test, ROUNDS - 1u);
 }
 
 static void t_a_cut_file_replays_to_its_last_whole_commit_twice_in_one_room(ctest_t *test) {
@@ -121,9 +134,11 @@ static void t_too_many_rounds_are_refused(ctest_t *test) {
 }
 
 CTEST_SUITE("phase3_replay",
-            {"round_1_of_3_verifies_the_first_third_of_a_club_file", t_round_1_of_3_verifies_the_first_third_of_a_club_file},
-            {"round_2_of_3_verifies_the_second_third", t_round_2_of_3_verifies_the_second_third},
-            {"round_3_of_3_verifies_the_rest", t_round_3_of_3_verifies_the_rest},
+            {"round_1_of_5_verifies_bytes_0_to_200000_of_a_club_file", t_round_1_of_5_verifies_bytes_0_to_200000_of_a_club_file},
+            {"round_2_of_5_verifies_bytes_200000_to_290000", t_round_2_of_5_verifies_bytes_200000_to_290000},
+            {"round_3_of_5_verifies_bytes_290000_to_340000", t_round_3_of_5_verifies_bytes_290000_to_340000},
+            {"round_4_of_5_verifies_bytes_340000_to_375000", t_round_4_of_5_verifies_bytes_340000_to_375000},
+            {"round_5_of_5_verifies_from_byte_375000_to_the_end", t_round_5_of_5_verifies_from_byte_375000_to_the_end},
             {"a_cut_file_replays_to_its_last_whole_commit_twice_in_one_room",
              t_a_cut_file_replays_to_its_last_whole_commit_twice_in_one_room},
             {"a_fold_only_replay_reads_every_record", t_a_fold_only_replay_reads_every_record},

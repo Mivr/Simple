@@ -231,5 +231,6 @@ uint64_t hostsim_push_mark(const root_config *root);
 const void *hostsim_state(const hostsim *sim, uint16_t system, const char *name, uint32_t *bytes);
 rawfile_rc hostsim_records(hostsim *sim, rawfile_visit_fn visit, void *context);
 evreplay_rc hostsim_replay(hostsim *sim, evreplay_report *report);
+evreplay_rc hostsim_replay_between(hostsim *sim, uint64_t from, uint64_t end, evreplay_report *report);
 
 #endif

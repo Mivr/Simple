@@ -65,10 +65,11 @@ The load average is written beside every timed figure into `<work>/load.txt`.
   are pinned again in the replay tests. With Money and Outside (T650c) it went from 131,392 bytes and 450 records to
   406,800 bytes and 1,611 records (1,610 folded); the embed bound `max_bytes` and the damage test's copy room went from
   262,144 to 524,288. With Money's inbox of five inputs (ruling CI1) it was written again: 407,848 bytes, 1,628 records
-  (1,627 folded). With the iCash request session of 80 bytes (T677a) it was written again: the same size and records, 117 bytes changed. The whole file is verified once (ruling CI3) in three rounds, one test each (P764: one verifying test of the whole
-file took 3.9 s of CPU in san, too near ctest's 10 s): `round_1_of_3_...`, `round_2_of_3_...` and `round_3_of_3_...`
-verify the steps that begin in bytes 0 to 136,000, 136,000 to 272,000 and from 272,000 to the end (evreplay's
-`verify_from` and `verify_to`; the rest of the file is folded), each over the whole file with its record count pinned,
+  (1,627 folded). With the iCash request session of 80 bytes (T677a) it was written again: the same size and records, 117 bytes changed. The whole file is verified once (ruling CI3) in five rounds, one test each (P764: one verifying test of the whole
+file took 3.9 s of CPU in san, too near ctest's 10 s): `round_1_of_5_...` to `round_5_of_5_...` verify the steps that
+begin in bytes 0 to 200,000, 200,000 to 290,000, 290,000 to 340,000, 340,000 to 375,000 and from 375,000 to the end, cut
+where each round takes about the same time (the late steps cost the most; each round about 0.9 s of user
+time alone in san), with evreplay's `verify_from` and `verify_to` (the rest of the file is folded), each over the whole file with its record count pinned,
 so no round can stop covering the file; round 1 also pins the printed line and a fold-only replay's count. The
 same-twice check, `a_cut_file_replays_to_its_last_whole_commit_twice_in_one_room`, replays the file's first 260,000
 bytes twice in one room, verifying the steps from byte 240,000: a cut inside a group, so the replay stops at the last

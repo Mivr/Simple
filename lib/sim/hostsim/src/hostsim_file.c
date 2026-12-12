@@ -130,9 +130,15 @@ static void replay_config(hostsim *sim, evreplay_config *config) {
 }
 
 evreplay_rc hostsim_replay(hostsim *sim, evreplay_report *report) {
+    return hostsim_replay_between(sim, 0, 0, report);
+}
+
+evreplay_rc hostsim_replay_between(hostsim *sim, uint64_t from, uint64_t end, evreplay_report *report) {
     evreplay_config config;
     if (sim == NULL || sim->running || report == NULL) return EVREPLAY_ARG;
     replay_config(sim, &config);
+    config.verify_from = from;
+    config.verify_to = end;
     sim->guard.poisoned = false;
     return evreplay_run(&sim->replay, &config, report);
 }

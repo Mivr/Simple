@@ -99,7 +99,8 @@ free space the root's host will need to take requests, known before any start: `
 with the space reserve `evhost_drain_bytes`, as `root_start` computes it (`the_push_mark_is_known_before_the_start`
 compares it with the running host's); `perf_bench sim` sizes its simulated data directory from it. `hostsim_state` reads a selector of
 the running host. With no process running, `hostsim_records` visits the event file read-only and `hostsim_replay`
-runs `evreplay` over it; both use the template's memory and tables, which only a running host uses.
+runs `evreplay` over it (`hostsim_replay_between` re-runs only the steps in a byte window, evreplay's `verify_from` and
+`verify_to`, for a test too slow to verify a whole file in one go); both use the template's memory and tables, which only a running host uses.
 
 ## Choices where the contract is silent
 

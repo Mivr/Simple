@@ -119,8 +119,9 @@ bool club_sim_recovered(void) {
     return states_equal();
 }
 
-bool club_sim_replays_same(void) {
+uint64_t club_sim_steps_verified(uint64_t from, uint64_t end) {
     evreplay_report report;
     memset(&report, 0, sizeof report);
-    return hostsim_replay(&club_sim_host, &report) == EVREPLAY_SAME;
+    if (hostsim_replay_between(&club_sim_host, from, end, &report) != EVREPLAY_SAME) return 0;
+    return report.steps;
 }
