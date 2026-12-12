@@ -66,10 +66,9 @@ void viva_sync_raise_if_due(const viva_sync_sync *sync, uint8_t note, const outc
     if (tail == NULL) return;
     memcpy(tail, failing_title, raise.title_bytes);
     ev_commit(out);
-    viva_sync_after_raise(out, &raise, (ev_bytes){.bytes = tail, .len = raise.title_bytes});
 }
 
-void viva_sync_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+void viva_sync_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
     const viva_sync_sync *sync = viva_sync_read_sync(view);
     viva_raise_refused refused;
     (void)head;
@@ -80,7 +79,7 @@ void viva_sync_refused_decide(const ev_view *view, const ev_head *head, const ev
         memset(&refused, 0, sizeof refused);
         refused.kind = VIVA_NOTIFY_ADAPTER_FAILING;
         viva_sync_failing_subject(pending->night, refused.subject);
-        if (viva_sync_emit_raise_refused(out, &refused)) viva_sync_after_refused(out, &refused);
+        (void)viva_sync_emit_raise_refused(out, &refused);
         return;
     }
 }

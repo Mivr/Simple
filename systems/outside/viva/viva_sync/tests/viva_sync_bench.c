@@ -1,5 +1,4 @@
 #include <stdbool.h>
-#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -9,7 +8,6 @@ enum { BENCH_AREA_BYTES = 65536, BENCH_JOURNAL_BYTES = 4194304, MICROS = 1000000
 
 static _Alignas(8) unsigned char bench_area[BENCH_AREA_BYTES];
 static _Alignas(8) unsigned char bench_journal[BENCH_JOURNAL_BYTES];
-static _Alignas(8) unsigned char bench_scratch[VIVA_SYNC_SCRATCH_BYTES];
 static viva_sync_state bench_sync_state;
 static outside_money_state bench_money_state;
 static outside_venue_state bench_venue_state;
@@ -63,24 +61,6 @@ static const ev_kind_ref bench_inputs[] = {
     {BENCH_RUN_WANTED, &sync_run_wanted_entry},
 };
 
-static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
-    const int64_t *now_s = context;
-    clockwake_need need = viva_sync_need(&bench_sync_state.sync, &bench_money_state.money, &bench_venue_state.venue,
-                                         time_known ? *now_s * MICROS : INT64_MIN);
-    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
-    (void)bench;
-    return judged;
-}
-
-static const uint16_t bench_cross_kinds[] = {BENCH_RUN_WANTED, OUTSIDE_FOREIGN_BANK_CARDPAY_SALE_SET,
-                                             OUTSIDE_FOREIGN_BANK_CARDPAY_TAKEN_UP_TO, OUTSIDE_FOREIGN_CALENDAR_EVENT_SET,
-                                             OUTSIDE_FOREIGN_CALENDAR_EVENT_REMOVED};
-
-static const evtest_need_config bench_need_config = {
-    .need = bench_need, .context = &bench_now_s, .wake_selector = "viva.sync",
-    .wake_offset = offsetof(viva_sync_sync, wake_s), .tick_kind = VIVA_CLOCK_TICK, .wake_kind = VIVA_CLOCK_WAKE,
-    .cross_kinds = bench_cross_kinds, .cross_count = sizeof bench_cross_kinds / sizeof bench_cross_kinds[0]};
-
 static bool fill_foreign(void) {
     if (outside_foreign.entry_count + 1u != BENCH_FOREIGN_COUNT) return false;
     memcpy(bench_foreign_entries, outside_foreign.entries, outside_foreign.entry_count * sizeof bench_foreign_entries[0]);
@@ -91,11 +71,9 @@ static bool fill_foreign(void) {
 static bool bench_open(void) {
     evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &bench_foreign,
                             .shared = bench_shared, .shared_count = 2, .module = "viva.sync", .area = bench_area,
-                            .area_bytes = sizeof bench_area, .scratch = bench_scratch,
-                            .scratch_bytes = sizeof bench_scratch, .system_number = BENCH_SYSTEM};
+                            .area_bytes = sizeof bench_area, .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
-                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
-                               .need = &bench_need_config};
+                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
     if (!fill_foreign()) return false;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }

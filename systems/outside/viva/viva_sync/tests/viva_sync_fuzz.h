@@ -33,7 +33,6 @@ void fuzz_host_world(uint8_t choice);
 const viva_sync_world *fuzz_host_reads(int64_t now_utc);
 bool fuzz_host_deliver(const viva_sync_sync *sync, uint16_t kind, const fuzz_record *record, bool stored);
 uint32_t fuzz_outputs(void);
-uint32_t fuzz_wakes(clock_wake *first);
 uint16_t fuzz_output_kind(uint32_t index);
 bool viva_sync_fuzz_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
 bool fuzz_output(uint16_t kind, void *into, uint32_t length);

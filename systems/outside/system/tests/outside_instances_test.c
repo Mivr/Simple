@@ -122,7 +122,7 @@ static void t_the_state_sizes_are_those_of_the_modules(ctest_t *test) {
     CHECK_EQ_U64(test, outside_status_module.state_bytes, 160);
     CHECK_EQ_U64(test, icash_sync_module.state_bytes, 4528);
     CHECK_EQ_U64(test, d1_sync_module.state_bytes, 592);
-    CHECK_EQ_U64(test, viva_sync_module.state_bytes, 552);
+    CHECK_EQ_U64(test, viva_sync_module.state_bytes, 544);
     CHECK_EQ_U64(test, outcall_module.state_bytes, 1656);
     CHECK_EQ_U64(test, d1_request_module.state_bytes + viva_request_module.state_bytes + sync_ask_module.state_bytes, 0);
 }

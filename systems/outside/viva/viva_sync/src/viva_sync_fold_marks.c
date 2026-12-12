@@ -7,7 +7,6 @@ enum { CALL_BIT = 1u << VIVA_SYNC_COUNT_CALL };
 
 void viva_sync_sync_on_clock_tick(viva_sync_sync *state, const ev_head *head, const clock_tick *event) {
     (void)head;
-    state->wake_s = 0;
     viva_sync_count_down(state, viva_sync_step_of(event->missed));
 }
 
@@ -49,7 +48,6 @@ void viva_sync_sync_on_rt_started(viva_sync_sync *state, const ev_head *head, co
     (void)event;
     keep(state, &kept);
     memset(state, 0, offsetof(viva_sync_sync, asked));
-    state->wake_s = 0;
     state->call = kept.call;
     state->n_raised = kept.n_raised;
     state->n_ignored = kept.n_ignored;
@@ -72,9 +70,4 @@ void viva_sync_sync_on_run_wanted(viva_sync_sync *state, const ev_head *head, co
     if (state->last_outcome == OUTCALL_OUTCOME_LIMITED) return;
     state->left_s[VIVA_SYNC_COUNT_RETRY] = 0;
     state->fail_streak = 0;
-}
-
-void viva_sync_sync_on_clock_wake(viva_sync_sync *state, const ev_head *head, const clock_wake *event) {
-    (void)head;
-    state->wake_s = clockwake_fold(state->wake_s, event);
 }

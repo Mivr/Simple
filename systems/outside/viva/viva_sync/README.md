@@ -10,11 +10,11 @@ the folds.
 | Part | Content |
 |---|---|
 | module | `viva.sync`; descriptor `viva_sync_module`; C prefix `viva_sync` |
-| selector | `viva.sync` (`viva_sync_sync`, 552 bytes), the one member of `viva_sync_state` |
-| handlers | `clock.tick` → `viva.started` + `outcall.want`, or `viva.ended` (give-up); `outcall.done` → `viva.ended` (+ `notify.raise`); `rt.step_refused` → `viva.raise_refused`; each of these, `rt.started`, `viva.pull_again`, `notify.opened` and `notify.rejected` also posts its own `clock.wake` (see The wake); the slot `sync.run_wanted`, `bank.cardpay_sale_set`, `bank.cardpay_taken_up_to`, `calendar.event_set` and `calendar.event_removed` post only a wake of 1 |
-| folds | `viva.started`, `viva.ended`, `viva.pull_again`, `viva.raise_refused`, `clock.tick`, own `clock.wake`, `outcall.done`, `rt.started`, the slot `sync.run_wanted`, `notify.raise`, `notify.opened`, `notify.rejected` |
+| selector | `viva.sync` (`viva_sync_sync`, 544 bytes), the one member of `viva_sync_state` |
+| handlers | `clock.tick` → `viva.started` + `outcall.want`, or `viva.ended` (give-up); `outcall.done` → `viva.ended` (+ `notify.raise`); `rt.step_refused` → `viva.raise_refused` |
+| folds | `viva.started`, `viva.ended`, `viva.pull_again`, `viva.raise_refused`, `clock.tick`, `outcall.done`, `rt.started`, the slot `sync.run_wanted`, `notify.raise`, `notify.opened`, `notify.rejected` |
 | reads | `viva.sync`, `outside.money` (card mark and newest sale, primary EUR wallet, newest wallet transaction), `outside.venue` (calendar) |
-| slot | `sync.run_wanted` (fold, and a wake-only handler) |
+| slot | `sync.run_wanted` (fold only) |
 
 ## The pass plan
 
@@ -81,29 +81,13 @@ set outside a tick step has its `fresh` bit, and the next tick does not lower it
 Data times: `pass_*_utc` (the pass window, from the tick that chose it), `account_from_utc`, `viva_arg.now_utc`, and
 the reads' card mark, newest sale, newest wallet transaction and event times.
 
-`viva_sync_need(state, money, venue, time_us)` returns the seconds until the tick handler could next act, and whether they are a data time (`viva_sync_need_s(state, reads, time_known)` is its seconds): 1 for a fresh
+`viva_sync_need_s(state, reads, time_known)` returns the seconds until the tick handler could next act: 1 for a fresh
 mark or a continuation (a running pass or account page), the give-up count while a call is in flight, none without
 reads or with four calls in flight, 60 while the time is unknown, otherwise the largest gate (`SPACING`, `RETRY`,
 `CONFIG` when not configured) against the soonest work (the list counts, the account count and hold, the pass period
 or a data time capped at 3,600: the settled night, the mark, an event's opening). Tests `viva_sync_need_test.c` (one
 per gate), `a_scene_woken_by_need_matches_one_ticked_every_second`, and the fuzz (no tick sooner than `need_s` acts).
-
-## The wake (P751, `perf-ticks.md` K)
-
-The state ends with `wake_s`, the ask still pending (552 bytes). The folds of `clock.tick` and `rt.started` clear it; the
-fold of the module's own `clock.wake` keeps the least (`clockwake_fold`). The probe is `viva_sync_clock_probe` on
-`viva.sync`, `wake_s`, with `viva_sync_need_view`.
-
-- Each handler computes the need on a scratch copy of the state (`VIVA_SYNC_SCRATCH_BYTES`, 1,024) with its input folded and
-  then every record it emits (`viva.started`, `viva.ended`, `notify.raise`, `viva.raise_refused`) folded in order, so the
-  need is that of the state the step leaves. Without a scratch the handler still decides and posts no wake.
-- A tick posts one wake of the need from its `at_s` (M2); `rt.started` posts the need (M7).
-- `outcall.done`, `rt.step_refused`, `viva.pull_again`, `notify.opened` and `notify.rejected` post only when the need fell
-  below the pending wake: the seconds of a data time, else 1 (M9).
-- `sync.run_wanted` (BK4) and the routed kinds that change what the need reads (ruling BM1: the card sale and mark of
-  `outside.money`, the calendar events of `outside.venue`) post a wake of 1, and nothing when the pending wake is 1. Wallet
-  balances and transactions feed only the tick's choice of an account call, never the need, and are not bound.
-- Tests: `viva_sync_wake_test.c`; every bench step is judged by the kit's need hook (P, M9, the tick and start rules).
+The module does not emit `clock.wake`.
 
 | Record that opens a wait or lifts a gate | From |
 |---|---|
@@ -149,11 +133,10 @@ fold of the module's own `clock.wake` keeps the least (`clockwake_fold`). The pr
 | `src/viva_sync_pick.c`, `_window.c`, `_tick.c` | the choice of the next call; the tick handler |
 | `src/viva_sync_done.c`, `_raise.c` | the done handler; the raise and the refusal |
 | `src/viva_sync_fold_call.c`, `_fold_marks.c`, `_end.c`, `_again.c`, `_book.c` | the folds |
-| `src/viva_sync_count.c`, `_need.c`, `_part.h` | counts and helpers; the need |
-| `src/viva_sync_wake.c` | the handlers that post `clock.wake`, the scratch copy, the probe |
+| `src/viva_sync_count.c`, `_need.c`, `_part.h` | counts and helpers; `need_s` |
 | `tests/viva_sync_bench*.c`, `.h` | the kit bench, records, Money and venue fixtures, the scene host |
-| `tests/viva_sync_*_test.c` | 14 test files, 160 tests |
-| `tests/viva_sync_fuzz*.c`, `.h` | `viva_sync_fuzz`: a compact state (counts near their boundaries, flags, tables tied to the call and the failing night) or a raw one, up to 12 stored records with extreme fields (some tied to the state's call, operation, pending raises or night) through every fold row, then one tick, done or routed refusal to its handler over one of three worlds, each fold and the outputs checked against independent models; then the wake: a tick posts one wake of the need of the state it leaves from its `at_s` (none without a need), any other step one wake only when that need is below the pending wake (its seconds for a data time, else 1), and after the wake folds `wake_s` holds P; or a tick sooner than `need_s`, which must emit nothing but its wake. Some inputs shape the state toward an account call near the token margin, or a quiet state near the end of an event, so the boundaries are reached within the standard run |
+| `tests/viva_sync_*_test.c` | 13 test files, 149 tests |
+| `tests/viva_sync_fuzz*.c`, `.h` | `viva_sync_fuzz`: a compact state (counts near their boundaries, flags, tables tied to the call and the failing night) or a raw one, up to 12 stored records with extreme fields (some tied to the state's call, operation, pending raises or night) through every fold row, then one tick, done or routed refusal to its handler over one of three worlds, each fold and the outputs checked against independent models; or a tick sooner than `need_s`, which must emit nothing. Some inputs shape the state toward an account call near the token margin, or a quiet state near the end of an event, so the boundaries are reached within the standard run |
 
 The fuzz calls the handlers through a small host of its own (the view's three reads, an `ev_out` that holds the
 handler to its emit table and checks each output's layout and values), as `icash_sync`'s does; the kit path is the

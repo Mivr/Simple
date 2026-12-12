@@ -186,15 +186,3 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   the process's last stamp is more than one second past its bound; otherwise it was pending and passes.
 - A stamp that goes back makes the whole process unsure. Its stamp-placed obligations are skipped with a line, and
   one still open at a restart fails L3.
-
-**`viva_sync` readings (sb1, 2026-12-12).**
-- `wake_s` is appended (544 to 552 bytes): the record had only three reserved bytes. Nothing pins the record outside
-  the package and `systems/outside/system`.
-- The handlers keep their deciding code. A wrapper takes a scratch copy (`VIVA_SYNC_SCRATCH_BYTES`, 1,024), folds the
-  input into it, and each emit site folds its record into the copy right after the emit (the glue stays in its 5.2
-  shape). Without a scratch the handler still decides and posts no wake.
-- BM1 reads: the need reads the card sale and mark of `outside.money` and the calendar events of `outside.venue`, so
-  `bank.cardpay_sale_set`, `cardpay_taken_up_to`, `calendar.event_set` and `event_removed` get wake-only handlers
-  (a wake of 1, nothing behind a wake of 1). Wallet rows feed only the choice of an account call, never the need.
-- `sync.run_wanted` takes the same wake-only form (BK4). `outside_plan_test` now expects one handler on it; the D1 and
-  iCash tasks raise that to three.

@@ -43,7 +43,7 @@ static void end_call(const viva_sync_sync *sync, const outcall_done *done, uint8
                                                                                   : OUTCALL_RETRY_AFTER_MAX);
     ended.commands = done->commands;
     copy_answer(sync->operation, done, &ended);
-    if (viva_sync_emit_ended(out, &ended)) viva_sync_after_ended(out, &ended);
+    (void)viva_sync_emit_ended(out, &ended);
 }
 
 static bool answers_the_open_call(const viva_sync_sync *sync, const outcall_done *done) {
@@ -51,7 +51,7 @@ static bool answers_the_open_call(const viva_sync_sync *sync, const outcall_done
     return done->call == sync->call && done->operation == sync->operation;
 }
 
-void viva_sync_done_decide(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
+void viva_sync_on_outcall_done(const ev_view *view, const ev_head *head, const outcall_done *event, ev_out *out) {
     const viva_sync_sync *sync = viva_sync_read_sync(view);
     uint8_t note;
     (void)head;

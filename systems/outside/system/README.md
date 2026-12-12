@@ -14,7 +14,7 @@ the budgets. The BUCK target is `system`. It does not wire Outside into the club
 | shared (3) | `outside.venue` 520,752 bytes, `outside.money` 248,784, `outside.status` 160, each with its state object |
 | `icash` (5) | `icash.sync` 4,528 bytes, `icash.request` 72 (scratch 6,672), `icash.parse_menu` 624 (scratch 7,168), `icash.parse_receipts` 848 (scratch 7,168), `outcall.queue` 1,656 |
 | `d1` (4) | `d1.sync` 592, `d1.request` (stateless, scratch 40,728), `d1.parse` 1,440 (scratch 13,872), `outcall.queue` |
-| `viva` (4) | `viva.sync` 552 (scratch 1,024), `viva.request` (stateless, scratch 1,248), `viva.parse` 736 (scratch 25,688), `outcall.queue` |
+| `viva` (4) | `viva.sync` 544, `viva.request` (stateless, scratch 1,248), `viva.parse` 736 (scratch 25,688), `outcall.queue` |
 | `sync` (4) | `sync.ask` (stateless, scratch 262,400), `sync.view` (stateless), `declare.rows` 21,616 (scratch 32,768), `call.unwrap_3` (`call_3_module`, 8) |
 | binds | slot 0 of `icash.sync`, `d1.sync` and `viva.sync` to `sync.run_wanted` (a fold-only bind to the kind of the `sync` subsystem); no other bind: the slots of `call.unwrap_3` resolve through `outside_foreign` |
 | initial | `declare.rows`: `table.tools` = `sync_rows` (`SYNC_TOOLS` 2), `progress.own` {3, 4}; each `outcall.queue`: `blobs.system` 3 |

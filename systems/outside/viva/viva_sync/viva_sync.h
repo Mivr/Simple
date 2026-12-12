@@ -5,7 +5,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
 #include "systems/outside/shared/outside_money/outside_money.h"
@@ -52,7 +51,6 @@ enum {
     VIVA_SYNC_SUBJECT_NIGHT_AT = 4,
     VIVA_SYNC_SUBJECT_USED_BYTES = 8,
     VIVA_SYNC_DATA_WAIT_MAX_S = 3600,
-    VIVA_SYNC_SCRATCH_BYTES = 1024,
     VIVA_SYNC_UNKNOWN_TIME_WAIT_S = 60,
     VIVA_SYNC_NEED_NONE = 0
 };
@@ -123,8 +121,6 @@ typedef struct viva_sync_sync {
     viva_sync_asked asked[VIVA_SYNC_ASKED_CAP];
     viva_sync_pending pending[VIVA_SYNC_PENDING_CAP];
     int32_t raised[VIVA_SYNC_RAISED_CAP];
-    uint32_t wake_s;
-    uint32_t wake_reserved;
 } viva_sync_sync;
 
 typedef struct viva_sync_state {
@@ -153,9 +149,8 @@ _Static_assert(offsetof(viva_sync_sync, last_outcome) == 176, "viva_sync_sync ha
 _Static_assert(offsetof(viva_sync_sync, asked) == 192, "viva_sync_sync has no implicit padding");
 _Static_assert(offsetof(viva_sync_sync, pending) == 224, "viva_sync_sync has no implicit padding");
 _Static_assert(offsetof(viva_sync_sync, raised) == 288, "viva_sync_sync has no implicit padding");
-_Static_assert(offsetof(viva_sync_sync, wake_s) == 544, "viva_sync_sync has no implicit padding");
-_Static_assert(sizeof(viva_sync_sync) == 552, "the sync selector is 552 bytes");
-_Static_assert(sizeof(viva_sync_state) == 552, "the module state is the selector");
+_Static_assert(sizeof(viva_sync_sync) == 544, "the sync selector is 544 bytes");
+_Static_assert(sizeof(viva_sync_state) == 544, "the module state is the selector");
 _Static_assert(VIVA_SYNC_COUNTS < 16, "every count and the age have a fresh bit");
 
 extern const ev_module viva_sync_module;
@@ -170,10 +165,5 @@ void viva_sync_failing_subject(int32_t night, uint8_t subject[NOTIFY_SUBJECT_BYT
 bool viva_sync_raised(const viva_sync_sync *sync, int32_t night);
 uint32_t viva_sync_in_flight(const viva_sync_sync *sync);
 uint32_t viva_sync_need_s(const viva_sync_sync *sync, const viva_sync_world *reads, bool time_known);
-clockwake_need viva_sync_need(const viva_sync_sync *sync, const outside_money_money *money, const outside_venue_venue *venue,
-                              int64_t time_us);
-clockwake_need viva_sync_need_view(const ev_view *view, int64_t time_us);
-
-extern const clockwake_probe viva_sync_clock_probe;
 
 #endif
