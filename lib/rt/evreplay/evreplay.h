@@ -46,6 +46,8 @@ typedef struct evreplay_config {
     uint32_t window_bytes;
     evstep_blob_fn blobs;
     void *blob_context;
+    uint64_t verify_from;
+    uint64_t verify_to;
     bool fold_only;
 } evreplay_config;
 

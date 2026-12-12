@@ -69,6 +69,8 @@ static void replay_config(phase3_replay_room *room) {
     config->group_bytes = club_host.group_bytes;
     config->window_bytes = club_host.window_bytes;
     config->fold_only = room->pass == PHASE3_FOLD_ONLY;
+    config->verify_from = room->verify_from;
+    config->verify_to = room->verify_to;
 }
 
 static void host_config(phase3_replay_room *room) {

@@ -59,6 +59,8 @@ typedef struct phase3_replay_room {
     uint32_t rounds;
     uint64_t bytes;
     uint64_t drain;
+    uint64_t verify_from;
+    uint64_t verify_to;
     uint64_t records;
     int result;
     _Alignas(16) unsigned char storage[PHASE3_STORAGE_BYTES];

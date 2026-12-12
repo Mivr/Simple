@@ -112,6 +112,13 @@ With `fold_only`, every record is treated as imported: checked, folded, never re
 ends with are the states a host recovers, so `fold_only` answers "what does this file hold" for files replay
 cannot judge yet.
 
+`verify_from` and `verify_to` (file offsets; 0 and 0 verify the whole file) bound which steps are re-run: a step whose
+first record lies in a group that begins before `verify_from`, or at or after a nonzero `verify_to`, is folded like an
+imported record, every other step is re-run and compared. Every record is still checked for system, layout and `seq`,
+and `evlink` still runs in replay mode over the whole file, so a changed record outside the window fails its link
+(`LINK`), not the comparison. Windows that meet end to end re-run every step once between them; a test that is too
+slow to verify a whole file in one go splits it into such rounds (P764). `evreplay_window_test` holds the cases.
+
 ## The difference report
 
 On `DIFFERENT` (and on every failure of a record) the report names:

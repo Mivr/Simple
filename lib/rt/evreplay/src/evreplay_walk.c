@@ -53,6 +53,11 @@ static evreplay_rc fold_unrouted(evreplay *replay, const rawfile_record *record)
     return evreplay_fold_unrouted(replay, record);
 }
 
+static bool outside_window(const evreplay *replay, const rawfile_record *record) {
+    const evreplay_config *config = &replay->config;
+    return record->group < config->verify_from || (config->verify_to != 0 && record->group >= config->verify_to);
+}
+
 static evreplay_rc take_record(evreplay *replay, const rawfile_record *record) {
     bool stream = is_stream(record);
     evreplay_rc result = stream ? evreplay_check_stored(replay, record) : EVREPLAY_SAME;
@@ -62,7 +67,9 @@ static evreplay_rc take_record(evreplay *replay, const rawfile_record *record) {
     replay->unrouted_step = false;
     result = evreplay_link(replay, record);
     if (result != EVREPLAY_SAME || !stream) return result;
-    if (replay->config.fold_only || evreplay_in_range(replay)) return evreplay_fold_stored(replay, record);
+    if (replay->config.fold_only || evreplay_in_range(replay) || outside_window(replay, record)) {
+        return evreplay_fold_stored(replay, record);
+    }
     return evreplay_start(replay, record);
 }
 
