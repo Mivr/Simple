@@ -5,6 +5,7 @@
 
 #include "apps/club/app/tests/club_sim.h"
 #include "apps/club/venue/club_venue.h"
+#include "lib/drv/clock/drvclock.h"
 #include "systems/front/mcp/catalog/mcp_catalog.h"
 
 enum { BATCH = 16, BODY_BYTES = 1024, FIELD_BYTES = 160 };
@@ -28,7 +29,8 @@ const root_config *club_sim_root(uint16_t group_steps) {
                            .keys_selector = "signin.keys",
                            .endpoints_selector = "endpoints.table",
                            .settings = club_settings,
-                           .setting_count = CLUB_SETTINGS};
+                           .setting_count = CLUB_SETTINGS,
+                           .clock_mode = DRVCLOCK_ASKED};
     return &chosen;
 }
 
@@ -66,7 +68,7 @@ bool club_sim_people(uint32_t count) {
         for (uint32_t index = 0; index < batch; index++) {
             if (!add_person(added + index + 1u)) return false;
         }
-        if (hostsim_quiesce(&club_sim_host) != HOSTSIM_RUNNING || !batch_answered(batch)) return false;
+        if (hostsim_settle(&club_sim_host) != HOSTSIM_RUNNING || !batch_answered(batch)) return false;
         added += batch;
     }
     return true;
@@ -75,7 +77,7 @@ bool club_sim_people(uint32_t count) {
 
 static bool crash_before(uint64_t point) {
     if (point > 0 && !club_sim_die_at(point)) return false;
-    if (hostsim_start(&club_sim_host) == HOSTSIM_RUNNING) (void)hostsim_quiesce(&club_sim_host);
+    if (hostsim_start(&club_sim_host) == HOSTSIM_RUNNING) (void)hostsim_settle(&club_sim_host);
     return true;
 }
 

@@ -30,7 +30,7 @@ static const root_config *served_root(uint16_t group_steps) {
 }
 
 static bool started(void) {
-    return hostsim_start(&sim) == HOSTSIM_RUNNING && hostsim_quiesce(&sim) == HOSTSIM_RUNNING;
+    return hostsim_start(&sim) == HOSTSIM_RUNNING && hostsim_settle(&sim) == HOSTSIM_RUNNING;
 }
 
 static uint64_t syncs_of_a_fresh_start(uint16_t group_steps) {

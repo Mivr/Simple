@@ -28,7 +28,7 @@ bool club_sim_fresh(const root_config *config) {
 }
 
 bool club_sim_again(void) {
-    return hostsim_start(&club_sim_host) == HOSTSIM_RUNNING && hostsim_quiesce(&club_sim_host) == HOSTSIM_RUNNING;
+    return hostsim_start(&club_sim_host) == HOSTSIM_RUNNING && hostsim_settle(&club_sim_host) == HOSTSIM_RUNNING;
 }
 
 bool club_sim_stopped(void) {

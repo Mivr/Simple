@@ -30,7 +30,7 @@ bool kit_serving(const root_config *config) {
 }
 
 bool kit_quiet(void) {
-    return hostsim_quiesce(&kit_sim) == HOSTSIM_RUNNING;
+    return hostsim_settle(&kit_sim) == HOSTSIM_RUNNING;
 }
 
 bool kit_stopped(void) {
