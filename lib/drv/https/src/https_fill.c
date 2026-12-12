@@ -27,7 +27,8 @@ static core_str_t lookup_held(const void *context, core_str_t name, bool taken) 
 }
 
 static core_str_t lookup_identity(const void *context, core_str_t name) {
-    https *driver = ((const https_lookup *)context)->driver;
+    const https_lookup *lookup = context;
+    https *driver = lookup->driver;
     core_str_t value = lookup_held(context, name, false);
     if (value.ptr != NULL && driver->identity_count < HTTPS_IDENTITIES) {
         driver->identities[driver->identity_count] = value;

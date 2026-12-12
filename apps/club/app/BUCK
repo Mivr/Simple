@@ -220,3 +220,9 @@ c_fuzz(name = "club_group_fuzz", srcs = ["tests/club_group_fuzz.c"], deps = [
     ":group",
     "//lib/rt/evhost:group_fuzz_kit",
 ])
+
+c_test(
+    name = "club_viva_echo_test",
+    srcs = ["tests/club_viva_echo_test.c"],
+    deps = ["//lib/drv/https:https_kit", "//systems/outside/viva/viva_request:bench"],
+)
