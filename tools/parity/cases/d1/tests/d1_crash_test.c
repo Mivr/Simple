@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "tools/parity/cases/d1/d1case_new.h"
 
-enum { FIRST = -15, POINTS = 6 };
+enum { FIRST = -15, CHECK_FIRST = -12, POINTS = 6 };
 
 typedef struct crash_row {
     const char *early;
@@ -12,13 +12,14 @@ typedef struct crash_row {
     const char *operation;
     const char *kept;
     uint32_t most;
+    int64_t first;
     bool writes;
 } crash_row;
 
-static const crash_row read_row = {"crash_read", NULL, "query.select.changed", "Todor Example | active | in sync", 8, false};
-static const crash_row check_row = {"crash_update_early", NULL, "query.select.check", "table: K9", 2, false};
-static const crash_row update_row = {"crash_update_early", "crash_update_late", "query.update", "table: K9", 1, true};
-static const crash_row book_row = {"crash_book_early", "crash_book_late", "query.insert", "Guest Alpha | active | in sync", 1, true};
+static const crash_row read_row = {"crash_read", NULL, "query.select.changed", "Todor Example | active | in sync", 8, FIRST, false};
+static const crash_row check_row = {"crash_update_early", NULL, "query.select.check", "table: K9", 2, CHECK_FIRST, false};
+static const crash_row update_row = {"crash_update_early", "crash_update_late", "query.update", "table: K9", 1, FIRST, true};
+static const crash_row book_row = {"crash_book_early", "crash_book_late", "query.insert", "Guest Alpha | active | in sync", 1, FIRST, true};
 
 static d1case_new_work work;
 
@@ -45,31 +46,32 @@ static void check_point(ctest_t *test, const crash_row *row, uint64_t served, ui
     CHECK(test, has(row->kept));
 }
 
-static void sweep(ctest_t *test, const crash_row *row, int64_t first) {
+static void sweep(ctest_t *test, const crash_row *row, int64_t nth) {
     uint64_t served = served_at(row);
-    CHECK(test, served > (uint64_t)-FIRST);
-    if (served <= (uint64_t)-FIRST) return;
+    int64_t first = row->first + nth * POINTS;
+    CHECK(test, served > (uint64_t)-row->first);
+    if (served <= (uint64_t)-row->first) return;
     for (int64_t offset = first; offset < first + POINTS; offset++) {
         check_point(test, row, served, (uint64_t)((int64_t)served + offset));
     }
 }
 
-static void t_read_first(ctest_t *test) { sweep(test, &read_row, FIRST); }
-static void t_read_second(ctest_t *test) { sweep(test, &read_row, FIRST + POINTS); }
-static void t_read_third(ctest_t *test) { sweep(test, &read_row, FIRST + 2 * POINTS); }
-static void t_read_last(ctest_t *test) { sweep(test, &read_row, FIRST + 3 * POINTS); }
-static void t_check_first(ctest_t *test) { sweep(test, &check_row, FIRST); }
-static void t_check_second(ctest_t *test) { sweep(test, &check_row, FIRST + POINTS); }
-static void t_check_third(ctest_t *test) { sweep(test, &check_row, FIRST + 2 * POINTS); }
-static void t_check_last(ctest_t *test) { sweep(test, &check_row, FIRST + 3 * POINTS); }
-static void t_update_first(ctest_t *test) { sweep(test, &update_row, FIRST); }
-static void t_update_second(ctest_t *test) { sweep(test, &update_row, FIRST + POINTS); }
-static void t_update_third(ctest_t *test) { sweep(test, &update_row, FIRST + 2 * POINTS); }
-static void t_update_last(ctest_t *test) { sweep(test, &update_row, FIRST + 3 * POINTS); }
-static void t_book_first(ctest_t *test) { sweep(test, &book_row, FIRST); }
-static void t_book_second(ctest_t *test) { sweep(test, &book_row, FIRST + POINTS); }
-static void t_book_third(ctest_t *test) { sweep(test, &book_row, FIRST + 2 * POINTS); }
-static void t_book_last(ctest_t *test) { sweep(test, &book_row, FIRST + 3 * POINTS); }
+static void t_read_first(ctest_t *test) { sweep(test, &read_row, 0); }
+static void t_read_second(ctest_t *test) { sweep(test, &read_row, 1); }
+static void t_read_third(ctest_t *test) { sweep(test, &read_row, 2); }
+static void t_read_last(ctest_t *test) { sweep(test, &read_row, 3); }
+static void t_check_first(ctest_t *test) { sweep(test, &check_row, 0); }
+static void t_check_second(ctest_t *test) { sweep(test, &check_row, 1); }
+static void t_check_third(ctest_t *test) { sweep(test, &check_row, 2); }
+static void t_check_last(ctest_t *test) { sweep(test, &check_row, 3); }
+static void t_update_first(ctest_t *test) { sweep(test, &update_row, 0); }
+static void t_update_second(ctest_t *test) { sweep(test, &update_row, 1); }
+static void t_update_third(ctest_t *test) { sweep(test, &update_row, 2); }
+static void t_update_last(ctest_t *test) { sweep(test, &update_row, 3); }
+static void t_book_first(ctest_t *test) { sweep(test, &book_row, 0); }
+static void t_book_second(ctest_t *test) { sweep(test, &book_row, 1); }
+static void t_book_third(ctest_t *test) { sweep(test, &book_row, 2); }
+static void t_book_last(ctest_t *test) { sweep(test, &book_row, 3); }
 
 CTEST_SUITE("d1_crash", {"read_first", t_read_first}, {"read_second", t_read_second}, {"read_third", t_read_third},
             {"read_last", t_read_last}, {"check_first", t_check_first}, {"check_second", t_check_second},

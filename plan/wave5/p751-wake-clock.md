@@ -475,3 +475,17 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   677,392, iCash answered 128,904 to 128,960, routed refusal 1,344 to 1,400. The d1 tick (697,016) is still the
   largest, so the system bound, the Front bound and `DEMO_SERVED_PLAN_REFS` stay the same. `small.raw` is byte-identical
   (424,464 bytes, 1,924 records, prefix 517: the small case has no receipts walk).
+
+## Switch trial re-baselines (P751)
+
+### d1_crash check_first (sint2, on 7ac33cdd)
+
+The check row's sweep starts 12 write points before the check's serving, not 15. Each point assumes the update call
+is already committed (the venue holds K9 before the check asks). Under the asked clock the steps between that commit
+and the check's sending are only the ones the wake rule asks for: the request's own steps, `d1_sync`'s 1-second
+`clock.wake` when the outbound change lands (M9), Outside's one answering tick, and the check's `outcall.go`. Dense
+mode also wrote each other binding's tick for every second in between, so the commit lay more than 15 points back.
+Measured at 7ac33cdd, served at the check's first sending: points -12 to 0 serve the check once and keep K9. Points -13
+to -15 die before the call's request is durable: the client's call gets no answer (`http 0`), nothing is sent and the
+venue keeps K7. That is the lost call of `club_crash_call_test`, not a crash during the check, so those points are
+left out. The read, update and booking rows keep -15.
