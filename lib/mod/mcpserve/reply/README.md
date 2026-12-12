@@ -48,8 +48,10 @@ restart (`rt.started` empties the table) all end without a second answer.
 | `full` | 32 | 4 |
 | `reserved` | 36 | 4 |
 | `calls[4]` | 40 | 4 x 65,544 = 262,176 |
+| `wake_s` | 262,216 | 4 |
+| `held_timeouts` | 262,220 | 4 |
 
-`reply_calls` is 262,216 bytes.
+`reply_calls` is 262,224 bytes.
 
 | `reply_call` field | Offset | Bytes |
 |---|---|---|

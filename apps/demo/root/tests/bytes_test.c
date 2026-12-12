@@ -112,7 +112,7 @@ static void t_a_tools_list_stores_its_measured_bytes(ctest_t *test) {
 
 static void t_a_counter_call_stores_its_measured_bytes(ctest_t *test) {
     static const stored_row rows[] = {
-        {add, false, 22, 2480}, {add, true, 16, 1920}, {show, true, 16, 1808}, {wrong, true, 15, 1864}};
+        {add, false, 23, 2536}, {add, true, 17, 1976}, {show, true, 17, 1864}, {wrong, true, 16, 1920}};
     check_rows(test, rows, 4);
 }
 

@@ -37,6 +37,9 @@ typedef struct mcpserve_work {
     core_buf_t id_text;
     mcpwrap_out wrap;
     uint64_t conn;
+    uint32_t moved;
+    uint8_t moved_sent;
+    uint8_t opened;
 } mcpserve_work;
 
 typedef struct mcpserve_parts {
@@ -117,6 +120,9 @@ void mcpserve_take_call(mcpserve_work *work, const http_received *event, const m
                         const mcp_in_t *request);
 bool mcpserve_answer_stored(mcpserve_work *work, const mcpserve_call *call, uint8_t failed, core_str_t text);
 void mcpserve_resume(mcpserve_work *work, uint32_t index, uint32_t person);
+void mcpserve_post_opened(const mcpserve_work *work);
+void mcpserve_post_known(const mcpserve_work *work, core_str_t email);
+void mcpserve_post_tick(const mcpserve_work *work, const clock_tick *tick);
 uint32_t mcpserve_person_of(const mcpserve_directory *directory, core_str_t email);
 
 #endif

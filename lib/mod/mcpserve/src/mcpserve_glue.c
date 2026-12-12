@@ -28,6 +28,12 @@ static void mcpserve_thunk_tick(const ev_view *view, const ev_head *head, const 
     mcpserve_on_tick(view, head, &event, out);
 }
 
+static void mcpserve_thunk_step_refused(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_step_refused event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_on_step_refused(view, head, &event, out);
+}
+
 static void mcpserve_calls_thunk_received(void *state, const ev_head *head, const unsigned char *payload) {
     http_received event;
     memcpy(&event, payload, sizeof event);
@@ -92,6 +98,12 @@ static void mcpserve_calls_thunk_step_refused(void *state, const ev_head *head, 
     mcpserve_calls_on_step_refused(state, head, &event);
 }
 
+static void mcpserve_calls_thunk_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    mcpserve_calls_on_wake(state, head, &event);
+}
+
 static void mcpserve_calls_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
     ev_started event;
     memcpy(&event, payload, sizeof event);
@@ -134,6 +146,7 @@ static const ev_entry *const mcpserve_slots[] = {
     NULL,
     NULL,
     NULL,
+    &clock_wake_entry,
 };
 
 static const ev_emit mcpserve_received_emits[] = {
@@ -149,10 +162,10 @@ static const ev_emit mcpserve_received_emits[] = {
     {.kind = MCPSERVE_SLOT_ENVELOPE_10, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_11, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_12, .most = 1, .entry = NULL},
-    {.kind = MCPSERVE_SLOT_ENVELOPE_13, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_PENDING, .most = 1, .entry = &mcpserve_pending_entry},
     {.kind = MCPSERVE_SLOT_ASK, .most = 1, .entry = &caller_ask_entry},
     {.kind = MCPSERVE_SLOT_SEND, .most = MCPSERVE_PARTS_MAX, .entry = &http_send_entry},
+    {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit mcpserve_known_emits[] = {
@@ -168,9 +181,9 @@ static const ev_emit mcpserve_known_emits[] = {
     {.kind = MCPSERVE_SLOT_ENVELOPE_10, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_11, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_12, .most = 1, .entry = NULL},
-    {.kind = MCPSERVE_SLOT_ENVELOPE_13, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_RESUMED, .most = 1, .entry = &mcpserve_resumed_entry},
     {.kind = MCPSERVE_SLOT_SEND, .most = 1, .entry = &http_send_entry},
+    {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit mcpserve_tick_emits[] = {
@@ -186,14 +199,18 @@ static const ev_emit mcpserve_tick_emits[] = {
     {.kind = MCPSERVE_SLOT_ENVELOPE_10, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_11, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_ENVELOPE_12, .most = 1, .entry = NULL},
-    {.kind = MCPSERVE_SLOT_ENVELOPE_13, .most = 1, .entry = NULL},
     {.kind = MCPSERVE_SLOT_RESUMED, .most = 1, .entry = &mcpserve_resumed_entry},
     {.kind = MCPSERVE_SLOT_SEND, .most = 1, .entry = &http_send_entry},
+    {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit mcpserve_refused_emits[] = {
     {.kind = MCPSERVE_SLOT_SEND, .most = MCPSERVE_CALLS_MAX, .entry = &http_send_entry},
     {.kind = MCPSERVE_SLOT_RESUMED, .most = MCPSERVE_CALLS_MAX, .entry = &mcpserve_resumed_entry},
+};
+
+static const ev_emit mcpserve_step_refused_emits[] = {
+    {.kind = MCPSERVE_SLOT_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_handler mcpserve_handlers[] = {
@@ -209,6 +226,9 @@ static const ev_handler mcpserve_handlers[] = {
     {.kind = MCPSERVE_SLOT_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = mcpserve_thunk_tick, .emits = mcpserve_tick_emits,
      .emit_count = sizeof mcpserve_tick_emits / sizeof mcpserve_tick_emits[0]},
+    {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry,
+     .handle = mcpserve_thunk_step_refused, .emits = mcpserve_step_refused_emits,
+     .emit_count = sizeof mcpserve_step_refused_emits / sizeof mcpserve_step_refused_emits[0]},
 };
 
 static const ev_fold mcpserve_calls_folds[] = {
@@ -233,6 +253,7 @@ static const ev_fold mcpserve_calls_folds[] = {
     {.kind = MCPSERVE_SLOT_REQUEST_12, .least = sizeof(call_request), .entry = &call_request_12_entry, .fold = mcpserve_calls_thunk_request},
     {.kind = MCPSERVE_SLOT_REQUEST_13, .least = sizeof(call_request), .entry = &call_request_13_entry, .fold = mcpserve_calls_thunk_request},
     {.kind = EV_KIND_STEP_REFUSED, .least = sizeof(ev_step_refused), .entry = &ev_rt_step_refused_entry, .fold = mcpserve_calls_thunk_step_refused},
+    {.kind = MCPSERVE_SLOT_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = mcpserve_calls_thunk_wake},
     {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry, .fold = mcpserve_calls_thunk_started},
 };
 

@@ -32,7 +32,8 @@ enum {
     BENCH_GONE = 4123,
     BENCH_CALLER_REFUSED = 4124,
     BENCH_PENDING = 4125,
-    BENCH_RESUMED = 4126
+    BENCH_RESUMED = 4126,
+    BENCH_WAKE = 4127
 };
 
 enum { BENCH_FRONT = 3, BENCH_REFUSE_PENDING = 1, BENCH_REFUSE_RESUMED = 2, BENCH_REFUSE_ASK = 4 };
@@ -84,6 +85,7 @@ uint32_t bench_pack(const bench_http *http, unsigned char *payload, uint32_t roo
 evtest_rc bench_step_http(const bench_http *http);
 evtest_rc bench_step_at(uint16_t kind, const void *payload, uint32_t length, int64_t time_us);
 evtest_rc mcpserve_bench_fold(uint16_t kind, const void *payload, uint32_t length);
+evtest_rc mcpserve_bench_route(const ev_step_refused *refused);
 evtest_rc bench_known(uint64_t conn, uint32_t person, const char *email);
 evtest_rc bench_caller_refused(uint64_t conn, uint8_t reason, const char *email);
 evtest_rc mcpserve_bench_tick(uint32_t missed, int64_t time_us);

@@ -37,4 +37,5 @@ void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_r
         return;
     }
     serve_request(&work, event, &parts);
+    mcpserve_post_opened(&work);
 }

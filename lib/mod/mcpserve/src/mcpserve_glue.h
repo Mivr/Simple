@@ -51,7 +51,8 @@ enum {
     MCPSERVE_SLOT_ENVELOPE_10 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 31,
     MCPSERVE_SLOT_ENVELOPE_11 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 32,
     MCPSERVE_SLOT_ENVELOPE_12 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 33,
-    MCPSERVE_SLOT_ENVELOPE_13 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 34
+    MCPSERVE_SLOT_ENVELOPE_13 = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 34,
+    MCPSERVE_SLOT_WAKE = EV_SCOPE_SLOT * EV_SCOPE_KINDS + 35
 };
 
 const endpoints_state *mcpserve_read_table(const ev_view *view);
@@ -69,6 +70,7 @@ void mcpserve_on_received(const ev_view *view, const ev_head *head, const http_r
 void mcpserve_on_known(const ev_view *view, const ev_head *head, const caller_known *event, ev_out *out);
 void mcpserve_on_refused(const ev_view *view, const ev_head *head, const caller_refused *event, ev_out *out);
 void mcpserve_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out);
+void mcpserve_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out);
 
 void mcpserve_calls_on_received(mcpserve_calls *state, const ev_head *head, const http_received *event, ev_bytes tail);
 void mcpserve_calls_on_closed(mcpserve_calls *state, const ev_head *head, const http_closed *event);
@@ -79,6 +81,7 @@ void mcpserve_calls_on_pending(mcpserve_calls *state, const ev_head *head, const
 void mcpserve_calls_on_resumed(mcpserve_calls *state, const ev_head *head, const mcpserve_resumed *event);
 void mcpserve_calls_on_request(mcpserve_calls *state, const ev_head *head, const call_request *event, ev_bytes tail);
 void mcpserve_calls_on_step_refused(mcpserve_calls *state, const ev_head *head, const ev_step_refused *event);
+void mcpserve_calls_on_wake(mcpserve_calls *state, const ev_head *head, const clock_wake *event);
 void mcpserve_calls_on_started(mcpserve_calls *state, const ev_head *head, const ev_started *event);
 
 #endif

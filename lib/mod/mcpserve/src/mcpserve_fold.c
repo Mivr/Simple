@@ -24,6 +24,9 @@ void mcpserve_calls_on_received(mcpserve_calls *state, const ev_head *head, cons
 
 void mcpserve_calls_on_closed(mcpserve_calls *state, const ev_head *head, const http_closed *event) {
     (void)head;
+    if (event->reason == HTTP_CLOSED_TIMEOUT && mcpserve_call_of(state, event->conn) < MCPSERVE_CALLS_MAX) {
+        count(&state->held_timeouts);
+    }
     close_call(state, event->conn);
 }
 
@@ -35,6 +38,7 @@ void mcpserve_calls_on_send(mcpserve_calls *state, const ev_head *head, const ht
 
 void mcpserve_calls_on_tick(mcpserve_calls *state, const ev_head *head, const clock_tick *event) {
     (void)head;
+    state->wake_s = 0;
     for (uint32_t index = 0; index < MCPSERVE_CALLS_MAX; index++) {
         mcpserve_call *call = &state->calls[index];
         if (call->used != 1u) continue;
@@ -137,8 +141,15 @@ void mcpserve_calls_on_step_refused(mcpserve_calls *state, const ev_head *head, 
     }
 }
 
+void mcpserve_calls_on_wake(mcpserve_calls *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}
+
 void mcpserve_calls_on_started(mcpserve_calls *state, const ev_head *head, const ev_started *event) {
+    uint32_t held_timeouts = state->held_timeouts;
     (void)head;
     memset(state, 0, sizeof *state);
     state->starts = event->starts;
+    state->held_timeouts = held_timeouts;
 }

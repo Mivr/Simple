@@ -361,3 +361,24 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   - `CLUB_PLAN_REFS` 957 to 960 and `DEMO_SERVED_PLAN_REFS` 122 to 125. The Front bound 2,047,328 to 2,048,784.
   - Demo stored bytes per request: each row gains the fetch's wakes (see `apps/demo/root/README.md`).
   - `small.raw`: 424,296 bytes, 1,921 records (22 wakes), and the 260,000-byte prefix still holds 517.
+
+### mcpserve readings (P738, sint, on P737)
+
+- `mcpserve.calls` grows from 262,216 to 262,224 bytes: `wake_s` and `held_timeouts` follow the calls, and
+  `mcpserve.reply`'s mirror `reply_calls` grows the same (layout test and README table).
+- The need covers reply's work: 1 for a refused or fresh call, 1 for a parked call whose email `caller.emails` holds,
+  else `left_s`. Tick posts it from `at_s` on the table the step leaves (the call it resumed moved on or closed). A
+  request that opens a call posts 1, a known that leaves another parked call able to resume posts 1, and a routed
+  refusal that marks a call posts 1 (new handler); all under M9. No scratch copy: the handlers know which call their
+  own records touch.
+- Ruling CS1: the `http.received` handler was at `EV_MAX_EMITS`, so system 13's envelope row goes and the module
+  serves systems 1 to 12.
+- `held_timeouts` counts `http.closed {TIMEOUT}` on an open call and survives `rt.started`. The checks that read it
+  (parity, benches, exit checks) come with the switch.
+- In Front a reply answers refused calls at the tick, so a refused call costs one extra tick there (early, never late).
+- Bench: single poster, the kit judges every step against `mcpserve_need`; routed refusals in the wake test go through
+  `mcpserve_bench_route` (handler, then folds). Fuzz 300 s each, clean: `mcpserve_fuzz` 1,671,190 runs, `mcpserve_pair_fuzz` 3,243,951, `reply_fuzz` 2,622,610.
+- Pins on top of P737:
+  - `CLUB_PLAN_REFS` 960 to 962 and `DEMO_SERVED_PLAN_REFS` 125 to 127. The Front bound 2,048,784 to 2,048,840.
+  - Demo stored bytes: each `tools/call` row gains one wake (56 bytes).
+  - `small.raw`: 424,464 bytes, 1,924 records (3 wakes), and the 260,000-byte prefix still holds 517.

@@ -53,5 +53,6 @@ bool mcpserve_emit_call(mcpserve_work *work, const mcpserve_pending *pending, co
         tail += parts[part].len;
     }
     ev_commit(work->out);
+    work->opened = 1;
     return true;
 }

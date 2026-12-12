@@ -1977,3 +1977,10 @@ The conformance script in managed mode against the wave 5 `clubd` (loopback only
 
 ## CR (T692a, sint for the lead, 2026-12-11)
 CR1 the read sweep (T692a) on the fill chain differs only in the text room that a "nearly full" warning prints (`... and <N> bytes of text`): the new cash ledger and invoice text pools are the smaller pools of ruling BF1 (262,144 and 524,288 bytes; the old 1,048,576 and 1,572,864), and both sides have used the same bytes. This is BF1's accepted capacity difference as it shows in a reply, not a new one: accepted, and the sweep's comparison masks that one figure (`(voids|IBANs) and [0-9]+ bytes of text`). Every other byte of the 13,658 answers is equal. A warning that the old application would not have printed (a pool nearly full only in the new) would be a separate difference; none occurred.
+
+## CS (P738, sint, 2026-12-12)
+CS1 `mcpserve.serve` serves systems 1 to 12, not 13: its `http.received` handler must declare the `clock.wake` it
+posts when a call opens (P751), and its emit rows were already at `EV_MAX_EMITS` (13 envelopes, `pending`, `ask`,
+`send`). The envelope row of system 13 goes from the three handlers; slot 34 stays declared and bound, so no wiring
+changes. A tool of system 13 now gets the internal-failure answer of a system past the slots. No application uses a
+system number above 4, so nothing a user sees changes; raising `EV_MAX_EMITS` would have changed the runtime contract.

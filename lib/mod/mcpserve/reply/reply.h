@@ -46,6 +46,8 @@ typedef struct reply_calls {
     uint32_t full;
     uint32_t reserved;
     reply_call calls[REPLY_CALLS_MAX];
+    uint32_t wake_s;
+    uint32_t held_timeouts;
 } reply_calls;
 
 typedef struct reply_scratch {
@@ -69,13 +71,15 @@ _Static_assert(offsetof(reply_call, fresh) == 73, "reply_call.fresh is at 73");
 _Static_assert(offsetof(reply_call, refused) == 74, "reply_call.refused is at 74");
 _Static_assert(offsetof(reply_call, reserved) == 75, "reply_call.reserved is at 75");
 _Static_assert(offsetof(reply_call, tail) == 80, "reply_call.tail is at 80");
-_Static_assert(sizeof(reply_calls) == 262216, "the call table is 262,216 bytes, as mcpserve_calls");
+_Static_assert(sizeof(reply_calls) == 262224, "the call table is 262,224 bytes, as mcpserve_calls");
 _Static_assert(offsetof(reply_calls, stash_conn) == 8, "reply_calls.stash_conn is at 8");
 _Static_assert(offsetof(reply_calls, stash_seq) == 16, "reply_calls.stash_seq is at 16");
 _Static_assert(offsetof(reply_calls, ignored) == 24, "reply_calls.ignored is at 24");
 _Static_assert(offsetof(reply_calls, damaged) == 28, "reply_calls.damaged is at 28");
 _Static_assert(offsetof(reply_calls, full) == 32, "reply_calls.full is at 32");
 _Static_assert(offsetof(reply_calls, calls) == 40, "reply_calls.calls is at 40");
+_Static_assert(offsetof(reply_calls, wake_s) == 262216, "reply_calls.wake_s is at 262,216");
+_Static_assert(offsetof(reply_calls, held_timeouts) == 262220, "reply_calls.held_timeouts is at 262,220");
 _Static_assert(sizeof(mcpwrap_server) == 25600, "the server view is 25,600 bytes");
 _Static_assert(sizeof(reply_scratch) == 1697024, "the scratch is 1,697,024 bytes, as mcpserve_scratch");
 

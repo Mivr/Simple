@@ -54,7 +54,7 @@ static const ev_entry *const bench_entries[] = {
     &call_request_12_entry, &call_request_13_entry, &call_request_14_entry, &call_request_15_entry,
     &call_request_16_entry, &call_asked_entry,      &call_reply_entry,      &declare_row_entry,
     &endpoints_verdict_entry, &caller_ask_entry,    &caller_known_entry,    &caller_gone_entry,
-    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry};
+    &caller_refused_entry,  &mcpserve_pending_entry, &mcpserve_resumed_entry, &clock_wake_entry};
 
 static const ev_catalog *const bench_libraries[] = {&clock_library,     &http_library,   &call_library,
                                                     &declare_library,   &endpoints_library, &caller_library,
@@ -187,6 +187,21 @@ static const ev_instance bench_instances[] = {
 static const ev_subsystem bench_subsystem = {.name = "mcp", .catalog = &bench_catalog, .instances = bench_instances,
                                              .instance_count = sizeof bench_instances / sizeof bench_instances[0]};
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const mcpserve_calls *calls = evtest_state(bench, "mcpserve.calls", NULL);
+    const mcpserve_directory *emails = evtest_state(bench, "caller.emails", NULL);
+    evtest_need judged = {.seconds = 0, .data_time = false};
+    (void)context;
+    (void)time_known;
+    if (calls == NULL) return judged;
+    judged.seconds = mcpserve_need(calls, emails).seconds;
+    return judged;
+}
+
+static const evtest_need_config bench_need_config = {.need = bench_need, .wake_selector = "mcpserve.calls",
+                                                     .wake_offset = offsetof(mcpserve_calls, wake_s),
+                                                     .tick_kind = BENCH_TICK, .wake_kind = BENCH_WAKE};
+
 static const ev_kind_ref bench_inputs[] = {
     {BENCH_RECEIVED, &http_received_entry}, {BENCH_CLOSED, &http_closed_entry}, {BENCH_TICK, &clock_tick_entry},
     {BENCH_KNOWN, &caller_known_entry},     {BENCH_GONE, &caller_gone_entry},   {BENCH_CALLER_REFUSED, &caller_refused_entry},
@@ -197,7 +212,8 @@ bool bench_open_with(const endpoints_state *table) {
                             .area = area, .area_bytes = sizeof area, .scratch = scratch,
                             .scratch_bytes = sizeof scratch, .system_number = BENCH_FRONT};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .step_bytes = STEP_BYTES,
-                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0]};
+                               .inputs = bench_inputs, .input_count = sizeof bench_inputs / sizeof bench_inputs[0],
+                               .need = &bench_need_config};
     if (table != &table_initial) memcpy(&table_initial, table, sizeof table_initial);
     refusing = 0;
     storing = false;
@@ -316,6 +332,16 @@ evtest_rc bench_step_http(const bench_http *http) {
     uint32_t length = bench_pack(http, payload_room, sizeof payload_room);
     if (length == 0u) return EVTEST_ARG;
     return bench_step_at(BENCH_RECEIVED, payload_room, length, bench_now);
+}
+
+evtest_rc mcpserve_bench_route(const ev_step_refused *refused) {
+    evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof *refused, .payload = refused, .time_us = bench_now,
+                          .stored = true};
+    evtest_rc delivered = evtest_kit_deliver(&kit, &event);
+    if (delivered != EVTEST_OK) return delivered;
+    event.stored = false;
+    delivered = evtest_kit_fold(&kit, &event);
+    return delivered == EVTEST_OK ? evtest_kit_fold_outputs(&kit) : delivered;
 }
 
 evtest_rc mcpserve_bench_fold(uint16_t kind, const void *payload, uint32_t length) {

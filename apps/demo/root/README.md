@@ -36,16 +36,17 @@ The sum of the records a request caused (frame, head and payload as `rawfile` co
 group commits not counted), measured on the simulated host and pinned by `bytes_test`. Since P736 each request in
 these runs also stores two `clock.wake` records of 56 bytes (three for a new caller's first `counter add`); for a
 checked request `signin` posts 1 as its access-log window opens and 60 at the next tick. Since P737 two more come from
-`signin.fetch`, which posts its period wake at each tick step of the run.
+`signin.fetch`, which posts its period wake at each tick step of the run. Since P738 each `tools/call` stores one more:
+`mcpserve` posts 1 as the call opens.
 
 | Request | Records | Bytes |
 |---|---|---|
 | `tools/list` | 8 | 1,800 |
 | `initialize` | 8 | 1,144 |
-| a new caller's first `counter add` | 22 | 2,480 |
-| `counter add` | 16 | 1,920 |
-| `counter show` | 16 | 1,808 |
-| `counter add` with an argument error | 15 | 1,864 |
+| a new caller's first `counter add` | 23 | 2,536 |
+| `counter add` | 17 | 1,976 |
+| `counter show` | 17 | 1,864 |
+| `counter add` with an argument error | 16 | 1,920 |
 | `POST /other` (404) | 8 | 688 |
 | `GET /mcp` (405) | 8 | 712 |
 | a request without a token | 7 | 1,624 |

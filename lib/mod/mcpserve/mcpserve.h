@@ -5,13 +5,14 @@
 #include <stdint.h>
 
 #include "lib/fmt/mcpwrap/mcpwrap.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/mod/mcpserve/catalog/mcpserve_catalog.h"
 #include "lib/rt/evdecl/evdecl.h"
 
 enum {
     MCPSERVE_CALLS_MAX = 4,
     MCPSERVE_WAIT_S = 100,
-    MCPSERVE_SYSTEMS_SERVED = 13,
+    MCPSERVE_SYSTEMS_SERVED = 12,
     MCPSERVE_PART_BYTES = 65480,
     MCPSERVE_PARTS_MAX = 5,
     MCPSERVE_CALL_RESERVED_BYTES = 5,
@@ -49,7 +50,11 @@ typedef struct mcpserve_calls {
     uint32_t full;
     uint32_t reserved;
     mcpserve_call calls[MCPSERVE_CALLS_MAX];
+    uint32_t wake_s;
+    uint32_t held_timeouts;
 } mcpserve_calls;
+
+typedef struct mcpserve_directory mcpserve_directory;
 
 typedef struct mcpserve_state {
     mcpserve_calls calls;
@@ -74,12 +79,18 @@ _Static_assert(offsetof(mcpserve_call, used) == 72, "mcpserve_call.used is at 72
 _Static_assert(offsetof(mcpserve_call, fresh) == 73, "mcpserve_call.fresh is at 73");
 _Static_assert(offsetof(mcpserve_call, refused) == 74, "mcpserve_call.refused is at 74");
 _Static_assert(offsetof(mcpserve_call, tail) == 80, "mcpserve_call.tail is at 80");
-_Static_assert(sizeof(mcpserve_calls) == 262216, "the call table is 262,216 bytes");
+_Static_assert(sizeof(mcpserve_calls) == 262224, "the call table is 262,224 bytes");
 _Static_assert(offsetof(mcpserve_calls, calls) == 40, "mcpserve_calls.calls is at 40");
+_Static_assert(offsetof(mcpserve_calls, wake_s) == 262216, "mcpserve_calls.wake_s is at 262,216");
+_Static_assert(offsetof(mcpserve_calls, held_timeouts) == 262220, "mcpserve_calls.held_timeouts is at 262,220");
 _Static_assert(sizeof(mcpwrap_server) == 25600, "the server view is 25,600 bytes");
 _Static_assert(sizeof(mcpserve_scratch) == 1697024, "the scratch is 1,697,024 bytes");
 _Static_assert(MCPSERVE_SYSTEMS_SERVED <= EV_MAX_SYSTEMS, "every served system is a system number");
 
 extern const ev_module mcpserve_module;
+extern const clockwake_probe mcpserve_clock_probe;
+
+clockwake_need mcpserve_need(const mcpserve_calls *calls, const mcpserve_directory *emails);
+clockwake_need mcpserve_need_view(const ev_view *view, int64_t time_us);
 
 #endif
