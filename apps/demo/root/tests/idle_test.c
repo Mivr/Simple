@@ -7,7 +7,7 @@
 #include "systems/demo_front/mcp/catalog/mcp_catalog.h"
 #include "systems/demo_tally/counts/catalog/counts_catalog.h"
 
-enum { FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1, IDLE_MS = 7230000, FETCH_KINDS = 10 };
+enum { FRONT_NUMBER = KIT_FRONT + 1, TALLY_NUMBER = KIT_TALLY + 1, IDLE_MS = 7230000, FETCH_KINDS = 10, IDLE_TICKS = 7 };
 
 typedef struct idle_walk {
     uint64_t index;
@@ -54,7 +54,7 @@ static uint64_t records_of_a_start(ctest_t *test) {
     return walk.index;
 }
 
-static void t_an_idle_server_appends_only_ticks_and_hourly_fetches(ctest_t *test) {
+static void t_an_idle_server_appends_only_asked_ticks_and_hourly_fetches(ctest_t *test) {
     idle_walk walk = {.index = 0, .from = records_of_a_start(test)};
     CHECK(test, kit_serving(&demo_root_config));
     CHECK_EQ_I64(test, hostsim_run_for(&kit_sim, IDLE_MS), HOSTSIM_RUNNING);
@@ -63,8 +63,8 @@ static void t_an_idle_server_appends_only_ticks_and_hourly_fetches(ctest_t *test
     CHECK(test, demo_root_kit_records(sort, &walk));
     CHECK_EQ_U64(test, walk.others, 0);
     CHECK_EQ_U64(test, walk.fetched, 2);
-    CHECK(test, walk.ticks >= 2u * (IDLE_MS / 1000u));
+    CHECK_EQ_U64(test, walk.ticks, IDLE_TICKS);
 }
 
-CTEST_SUITE("idle", {"an_idle_server_appends_only_ticks_and_hourly_fetches",
-                     t_an_idle_server_appends_only_ticks_and_hourly_fetches})
+CTEST_SUITE("idle", {"an_idle_server_appends_only_asked_ticks_and_hourly_fetches",
+                     t_an_idle_server_appends_only_asked_ticks_and_hourly_fetches})
