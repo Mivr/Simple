@@ -19,7 +19,7 @@ static outcall_result result_base(const d1_parse_job *job) {
 void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out) {
     outcall_result result = result_base(job);
     result.outcome = outcome;
-    (void)d1_parse_emit_result(out, &result);
+    if (d1_parse_emit_result(out, &result)) d1_parse_after_result(out, &result);
 }
 
 static bool sliced(const d1_parse_walker *walker) {
@@ -52,7 +52,7 @@ static void emit_next(const d1_parse_job *job, const d1_parse_walker *walker, ev
     next.rows = walker->slice.slice_end;
     memcpy(next.hash, job->hash, sizeof next.hash);
     memcpy(next.arg, job->arg, sizeof next.arg);
-    (void)d1_parse_emit_parse_next(out, &next);
+    if (d1_parse_emit_parse_next(out, &next)) d1_parse_after_next(out, &next);
 }
 
 void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out) {
@@ -70,5 +70,5 @@ void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_par
     if (outcome != OUTCALL_OUTCOME_OK) memset(result.done_arg, 0, sizeof result.done_arg);
     result.outcome = outcome == D1_PARSE_OUTCOME_PAUSED ? (uint8_t)OUTCALL_OUTCOME_BAD_ANSWER : outcome;
     result.commands = walker->slice.issued;
-    (void)d1_parse_emit_result(out, &result);
+    if (d1_parse_emit_result(out, &result)) d1_parse_after_result(out, &result);
 }

@@ -26,13 +26,13 @@ static uint8_t index_of(core_str_t text, const char *const *names, uint8_t count
 static bool has_nul(core_str_t text) { return text.len > 0 && memchr(text.ptr, '\0', text.len) != NULL; }
 
 static bool decode_id(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    if (!is_string(tok) || !d1_parse_uuid(tok->text, walker->row.ident)) return false;
-    return walker->family == D1_PARSE_EVENT || !d1_parse_all_zero(walker->row.ident, D1_ID_BYTES);
+    if (!is_string(tok) || !d1_text_uuid(tok->text, walker->row.ident)) return false;
+    return walker->family == D1_PARSE_EVENT || !d1_text_all_zero(walker->row.ident, D1_ID_BYTES);
 }
 
 static bool decode_event(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    return is_string(tok) && d1_parse_uuid(tok->text, walker->row.event) &&
-           !d1_parse_all_zero(walker->row.event, D1_ID_BYTES);
+    return is_string(tok) && d1_text_uuid(tok->text, walker->row.event) &&
+           !d1_text_all_zero(walker->row.event, D1_ID_BYTES);
 }
 
 static bool decode_tbl(d1_parse_walker *walker, const jpull_tok_t *tok) {
@@ -52,7 +52,7 @@ static bool decode_party(d1_parse_walker *walker, const jpull_tok_t *tok) {
 }
 
 static bool decode_arrival(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    return is_string(tok) && d1_parse_arrival(tok->text, &walker->row.arrival_min);
+    return is_string(tok) && d1_text_arrival(tok->text, &walker->row.arrival_min);
 }
 
 static bool decode_status(d1_parse_walker *walker, const jpull_tok_t *tok) {
@@ -69,7 +69,7 @@ static bool decode_status(d1_parse_walker *walker, const jpull_tok_t *tok) {
 }
 
 static bool decode_time(const jpull_tok_t *tok, int64_t *millis) {
-    return is_string(tok) && d1_parse_time_ms(tok->text, millis);
+    return is_string(tok) && d1_text_time_ms(tok->text, millis);
 }
 
 static bool decode_cancelled(d1_parse_walker *walker, const jpull_tok_t *tok) {
@@ -93,7 +93,7 @@ static bool decode_starts(d1_parse_walker *walker, const jpull_tok_t *tok) {
 static bool decode_ends(d1_parse_walker *walker, const jpull_tok_t *tok) { return decode_time(tok, &walker->row.ends_ms); }
 
 static bool decode_key(d1_parse_walker *walker, const jpull_tok_t *tok) {
-    return is_string(tok) && d1_parse_key_ms(tok->text, &walker->row.key_ms);
+    return is_string(tok) && d1_text_key_ms(tok->text, &walker->row.key_ms);
 }
 
 static bool decode_lang(d1_parse_walker *walker, const jpull_tok_t *tok) {
@@ -123,18 +123,18 @@ static bool decode_reason(d1_parse_walker *walker, const jpull_tok_t *tok) {
 
 static bool decode_brand(d1_parse_walker *walker, const jpull_tok_t *tok) {
     uint8_t ident[D1_ID_BYTES];
-    return is_string(tok) && d1_parse_uuid(tok->text, ident) &&
+    return is_string(tok) && d1_text_uuid(tok->text, ident) &&
            d1_parse_brand_slot(walker->slice.brands, ident, &walker->row.brand);
 }
 
 static bool decode_series(d1_parse_walker *walker, const jpull_tok_t *tok) {
     if (tok->kind == JP_NULL || (is_string(tok) && tok->text.len == 0)) return true;
-    return is_string(tok) && d1_parse_uuid(tok->text, walker->row.series);
+    return is_string(tok) && d1_text_uuid(tok->text, walker->row.series);
 }
 
 static void extra_piece(d1_parse_walker *walker, core_str_t piece) {
     uint8_t ident[D1_ID_BYTES], slot;
-    if (d1_parse_uuid(piece, ident) && d1_parse_brand_slot(walker->slice.brands, ident, &slot)) {
+    if (d1_text_uuid(piece, ident) && d1_parse_brand_slot(walker->slice.brands, ident, &slot)) {
         walker->row.extra = (uint8_t)(walker->row.extra | 1u << (slot - 1u));
     }
 }

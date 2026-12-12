@@ -9,6 +9,7 @@
 #include "lib/fmt/jpull/jpull.h"
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/outside/d1/d1_parse/d1_parse.h"
+#include "systems/outside/d1/d1_text/d1_text.h"
 #include "systems/venue/calendar/catalog/calendar_catalog.h"
 #include "systems/venue/reservations/catalog/reservations_catalog.h"
 
@@ -117,6 +118,7 @@ typedef struct d1_parse_job {
 } d1_parse_job;
 
 _Static_assert(sizeof(d1_parse_walker) <= D1_PARSE_SCRATCH_BYTES, "the walker fits the scratch");
+_Static_assert(D1_TEXT_ID_BYTES == D1_ID_BYTES, "a text id is a d1 id");
 
 void d1_parse_run(const d1_parse_job *job, const d1_parse_brands *brands, d1_parse_walker *walker, ev_out *out);
 void d1_parse_give_up(const d1_parse_job *job, uint8_t outcome, ev_out *out);
@@ -148,13 +150,6 @@ bool d1_parse_drops(d1_parse_walker *walker);
 uint8_t d1_parse_finish(d1_parse_walker *walker, uint16_t http_status, uint8_t done[D1_DONE_BYTES]);
 uint8_t d1_parse_answer(d1_parse_walker *walker, uint16_t http_status, core_str_t body, uint8_t done[D1_DONE_BYTES]);
 
-bool d1_parse_time_ms(core_str_t text, int64_t *millis);
-bool d1_parse_key_ms(core_str_t text, int64_t *millis);
-bool d1_parse_arrival(core_str_t text, uint16_t *minutes);
-bool d1_parse_uuid(core_str_t text, uint8_t ident[D1_ID_BYTES]);
-bool d1_parse_all_zero(const uint8_t *bytes, size_t count);
-uint64_t d1_parse_notes_hash(core_str_t notes);
-core_str_t d1_parse_cut(core_str_t text, size_t most);
 size_t d1_parse_slug_body(core_str_t name, char body[D1_PARSE_SLUG_BODY], bool *fits);
 size_t d1_parse_slug_join(const d1_parse_row *row, int32_t local_day, char out[D1_PARSE_NAME_MAX]);
 size_t d1_parse_error_row(core_str_t message, uint8_t kind);

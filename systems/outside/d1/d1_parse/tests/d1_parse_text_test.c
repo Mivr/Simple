@@ -59,20 +59,6 @@ static void t_slug_longer_than_fifty_six_bytes_is_empty(ctest_t *test) {
     CHECK_EQ_MEM(test, out, sizeof out, zero, sizeof zero);
 }
 
-static void t_notes_hash_is_fnv_1a_64(ctest_t *test) {
-    CHECK_EQ_U64(test, d1_parse_notes_hash(view("")), 0xcbf29ce484222325u);
-    CHECK_EQ_U64(test, d1_parse_notes_hash((core_str_t){NULL, 0}), 0xcbf29ce484222325u);
-    CHECK_EQ_U64(test, d1_parse_notes_hash(view("a")), 0xaf63dc4c8601ec8cu);
-    CHECK_EQ_U64(test, d1_parse_notes_hash(view("foobar")), 0x85944171f73967e8u);
-}
-
-static void t_cut_never_splits_a_character(ctest_t *test) {
-    CHECK_EQ_U64(test, d1_parse_cut(view("ЯЯЯ"), 5).len, 4);
-    CHECK_EQ_U64(test, d1_parse_cut(view("ЯЯЯ"), 6).len, 6);
-    CHECK_EQ_U64(test, d1_parse_cut(view("€€"), 5).len, 3);
-    CHECK_EQ_U64(test, d1_parse_cut(view("ab"), 1).len, 1);
-}
-
 typedef struct verdict_case {
     const char *message;
     int64_t code;
@@ -144,8 +130,6 @@ CTEST_SUITE("d1_parse_text",
             {"slug_uses_the_local_date_across_midnight_and_summer_time",
              t_slug_uses_the_local_date_across_midnight_and_summer_time},
             {"slug_longer_than_fifty_six_bytes_is_empty", t_slug_longer_than_fifty_six_bytes_is_empty},
-            {"notes_hash_is_fnv_1a_64", t_notes_hash_is_fnv_1a_64},
-            {"cut_never_splits_a_character", t_cut_never_splits_a_character},
             {"error_verdict_names_each_constraint", t_error_verdict_names_each_constraint},
             {"error_verdict_primary_key_clash_counts_only_for_a_booking",
              t_error_verdict_primary_key_clash_counts_only_for_a_booking},

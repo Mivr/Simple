@@ -80,7 +80,7 @@ static void note_checked(d1_parse_walker *walker, bool valid) {
     checked->party = row->party;
     checked->arrival_min = row->arrival_min;
     memcpy(checked->table, row->table, RESERVATIONS_TABLE_BYTES);
-    checked->notes_hash = d1_parse_notes_hash(d1_parse_row_text(row, 3));
+    checked->notes_hash = d1_text_notes_hash(d1_parse_row_text(row, 3));
 }
 
 static void note_order(d1_parse_walker *walker) {

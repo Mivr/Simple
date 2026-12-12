@@ -221,3 +221,22 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   rules that need the bank catalog (sale status letters, IBANs) stayed. The moved code dropped its char arithmetic and
   narrowing casts on the way (digit and hex lookups, `unsigned char` reads), because the debt baseline is keyed on the old
   paths and only shrinks.
+
+**`d1_parse` readings (sint, P747, 2026-12-12).**
+- `viva_parse`'s form: the need is 1 while a walk is open, else none. `wake_s` takes four of the walk's reserved bytes
+  and `tick_at_s` is appended (664 to 672 bytes, state 1,448). The room is the walker plus a copy of the walk (scratch
+  14,584 of the 20 KiB `d1_parse_scratch`). The tick posts only when it emitted no slice, and the slice handler posts the
+  tick's wake from `tick_at_s`.
+- `started_posts_1_while_walking` does not fit d1: the `ev.started` fold clears the walk (`a_walk_open_at_a_restart_is_dropped`),
+  so the need after a start is none and no `ev.started` handler is added. The test that stands for it is
+  `a_restart_ends_the_walk_and_posts_nothing`.
+- The direct harness used to zero the scratch on every `ev_scratch` call. The runtime zeroes it once per handler call
+  (`evcontract` README), so the harness now zeroes it once per call too: the room must survive from the copy to the post. The
+  harness judges the wake after every step: at most one wake, and an open walk holds a wake of 1. The fuzz excludes
+  wakes from its put sequences.
+- Pins: `CLUB_PLAN_REFS` 915 to 917 (the walk's two clock folds). Outside bounds: d1 tick 696,400, still the largest;
+  d1 answered 221,600; refused 1,064. `small.raw` is byte-identical (no walk in the small case).
+- The wakes would have taken `d1_parse` from 1,958 to about 2,070 code lines, so (ruling 2(b), as `viva_text`) the pure
+  readers moved to the helper `systems/outside/d1/d1_text`: ISO times, row keys, arrival times, UUIDs, the notes hash and
+  cuts, with their named tests. The digit and hex readers became lookups, so the moved code carries none of the old
+  paths' char arithmetic or narrowing casts. `d1_parse` is 1,953 code lines with the wakes, `d1_text` 161; the slug rules stayed.

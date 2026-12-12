@@ -123,3 +123,14 @@ void d1_parse_walk_on_started(d1_parse_walk *state, const ev_head *head, const e
     (void)event;
     memset(state, 0, sizeof *state);
 }
+
+void d1_parse_walk_on_clock_tick(d1_parse_walk *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    state->wake_s = 0;
+    state->tick_at_s = event->at_s;
+}
+
+void d1_parse_walk_on_clock_wake(d1_parse_walk *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

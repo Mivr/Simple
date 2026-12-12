@@ -1,0 +1,16 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "d1_text",
+    srcs = glob(["src/*.c"]),
+    headers = ["d1_text.h"],
+    deps = ["//lib/fmt/eutime:eutime"],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//systems/outside/d1/..."],
+)
+
+c_test(
+    name = "d1_text_test",
+    srcs = ["tests/d1_text_test.c"],
+    deps = [":d1_text"],
+)

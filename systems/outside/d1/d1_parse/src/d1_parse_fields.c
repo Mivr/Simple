@@ -33,7 +33,7 @@ static bool text_or_null(const jpull_tok_t *tok, core_str_t *text) {
 bool d1_parse_text_decode(d1_parse_walker *walker, const jpull_tok_t *tok, size_t field) {
     core_str_t text, cut;
     if (!text_or_null(tok, &text)) return false;
-    cut = d1_parse_cut(text, text_max[field]);
+    cut = d1_text_cut(text, text_max[field]);
     if (cut.len > 0) memcpy(d1_parse_row_text_room(&walker->row, field), cut.ptr, cut.len);
     walker->row.text_len[field] = (uint16_t)cut.len;
     return true;
@@ -43,7 +43,7 @@ bool d1_parse_name_decode(d1_parse_walker *walker, const jpull_tok_t *tok) {
     core_str_t text, trimmed, cut;
     if (!text_or_null(tok, &text)) return false;
     trimmed = core_str_trim(text);
-    cut = d1_parse_cut(trimmed, D1_PARSE_NAME_MAX);
+    cut = d1_text_cut(trimmed, D1_PARSE_NAME_MAX);
     if (cut.len > 0) memcpy(walker->row.name, cut.ptr, cut.len);
     walker->row.name_len = (uint8_t)cut.len;
     walker->row.slug_len = (uint8_t)d1_parse_slug_body(trimmed, walker->row.slug_body, &walker->row.slug_fits);

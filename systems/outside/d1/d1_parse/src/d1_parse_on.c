@@ -14,10 +14,8 @@ static uint8_t driver_outcome(uint8_t outcome) {
 }
 
 static d1_parse_walker *walker_of(ev_out *out) {
-    uint32_t bytes = 0;
-    unsigned char *scratch = ev_scratch(out, &bytes);
-    if (scratch == NULL || bytes < sizeof(d1_parse_walker)) return NULL;
-    return (d1_parse_walker *)(void *)scratch;
+    d1_parse_room *room = d1_parse_room_of(out);
+    return room == NULL ? NULL : &room->walker;
 }
 
 static core_str_t blob_body(const ev_view *view, const uint8_t *hash) {
@@ -48,7 +46,7 @@ static d1_parse_job resume_job(const d1_parse_walk *walk, const d1_parse_book *c
                           .http_status = D1_PARSE_HTTP_OK, .exchanged = 1, .arg = walk->next.arg, .hash = walk->next.hash};
 }
 
-void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+void d1_parse_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
     const d1_parse_brands *brands = d1_parse_read_brands(view);
     d1_parse_walker *walker = walker_of(out);
@@ -64,7 +62,7 @@ void d1_parse_on_answered(const ev_view *view, const ev_head *head, const outcal
     d1_parse_run(&job, brands, walker, out);
 }
 
-void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+void d1_parse_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
     d1_parse_slice slice;
     (void)head;
@@ -73,10 +71,10 @@ void d1_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick
     slice = (d1_parse_slice){.go_seq = walk->next.go_seq, .offset = walk->next.offset, .rows = walk->next.rows,
                              .phase = walk->next.phase};
     memcpy(slice.hash, walk->next.hash, sizeof slice.hash);
-    (void)d1_parse_emit_parse_slice(out, &slice);
+    if (d1_parse_emit_parse_slice(out, &slice)) d1_parse_after_slice(out, &slice);
 }
 
-void d1_parse_on_parse_slice(const ev_view *view, const ev_head *head, const d1_parse_slice *event, ev_out *out) {
+void d1_parse_slice_decide(const ev_view *view, const ev_head *head, const d1_parse_slice *event, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
     const d1_parse_brands *brands = d1_parse_read_brands(view);
     d1_parse_walker *walker = walker_of(out);
@@ -100,7 +98,7 @@ static const d1_parse_range *refused_range(const d1_parse_walk *walk, uint64_t s
     return NULL;
 }
 
-void d1_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+void d1_parse_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
     const d1_parse_walk *walk = d1_parse_read_walk(view);
     const d1_parse_range *range;
     d1_pull_again again;
@@ -111,5 +109,5 @@ void d1_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev
     memset(&again, 0, sizeof again);
     again.operation = range->operation;
     memcpy(again.arg, range->arg, sizeof again.arg);
-    (void)d1_parse_emit_pull_again(out, &again);
+    if (d1_parse_emit_pull_again(out, &again)) d1_parse_after_pull_again(out, &again);
 }

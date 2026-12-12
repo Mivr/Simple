@@ -1,20 +1,26 @@
 #include <string.h>
 
 #include "lib/fmt/eutime/eutime.h"
-#include "systems/outside/d1/d1_parse/src/d1_parse_rules.h"
+#include "systems/outside/d1/d1_text/d1_text.h"
 
 enum {
     DAY_BYTES = 10, CLOCK_AT = 11, SECONDS_END = 19, KEY_BYTES = 23, FRACTION_MAX = 6, MS_DIGITS = 3, HOUR_MAX = 23,
     MINUTE_MAX = 59, ARRIVAL_BYTES = 5, S_PER_HOUR = 3600, S_PER_MIN = 60, MIN_PER_HOUR = 60, MS_PER_S = 1000,
-    DECIMAL = 10, HUNDRED = 100
+    DECIMAL = 10, HUNDRED = 100, NOT_DIGIT = 10, ARRIVAL_HOUR_MAX = 2, ARRIVAL_MINUTE_MAX = 5
 };
 
 static const int64_t ms_per_day = 86400000;
 static const char utc_zone[] = "+00:00";
+static const char decimal_digits[DECIMAL + 1] = "0123456789";
 
-static bool is_digit(char byte) { return byte >= '0' && byte <= '9'; }
+static uint8_t digit_value(char byte) {
+    for (uint8_t place = 0; place < DECIMAL; place++) {
+        if (decimal_digits[place] == byte) return place;
+    }
+    return NOT_DIGIT;
+}
 
-static int digit_value(char byte) { return byte - '0'; }
+static bool is_digit(char byte) { return digit_value(byte) != NOT_DIGIT; }
 
 static bool two_digits(const char *text, int most, int *value) {
     if (!is_digit(text[0]) || !is_digit(text[1])) return false;
@@ -63,7 +69,7 @@ static bool zone_is_utc(core_str_t zone) {
     return zone.len == sizeof utc_zone - 1 && memcmp(zone.ptr, utc_zone, zone.len) == 0;
 }
 
-bool d1_parse_time_ms(core_str_t text, int64_t *millis) {
+bool d1_text_time_ms(core_str_t text, int64_t *millis) {
     int64_t whole, part;
     size_t used;
     core_str_t rest;
@@ -75,7 +81,7 @@ bool d1_parse_time_ms(core_str_t text, int64_t *millis) {
     return true;
 }
 
-bool d1_parse_key_ms(core_str_t text, int64_t *millis) {
+bool d1_text_key_ms(core_str_t text, int64_t *millis) {
     int64_t whole, part;
     size_t used;
     if (text.len != KEY_BYTES || !day_clock_ms(text, &whole)) return false;
@@ -85,14 +91,16 @@ bool d1_parse_key_ms(core_str_t text, int64_t *millis) {
     return true;
 }
 
-bool d1_parse_arrival(core_str_t text, uint16_t *minutes) {
+bool d1_text_arrival(core_str_t text, uint16_t *minutes) {
     const char *place = text.ptr;
+    uint16_t hours, rest;
     if (place == NULL || text.len != ARRIVAL_BYTES || place[2] != ':') return false;
-    if (place[0] < '0' || place[0] > '2' || !is_digit(place[1]) || place[3] < '0' || place[3] > '5' ||
+    if (digit_value(place[0]) > ARRIVAL_HOUR_MAX || !is_digit(place[1]) || digit_value(place[3]) > ARRIVAL_MINUTE_MAX ||
         !is_digit(place[4])) {
         return false;
     }
-    *minutes = (uint16_t)((digit_value(place[0]) * DECIMAL + digit_value(place[1])) * MIN_PER_HOUR +
-                          digit_value(place[3]) * DECIMAL + digit_value(place[4]));
+    hours = digit_value(place[0]) * DECIMAL + digit_value(place[1]);
+    rest = digit_value(place[3]) * DECIMAL + digit_value(place[4]);
+    *minutes = hours * MIN_PER_HOUR + rest;
     return true;
 }

@@ -1,9 +1,11 @@
 #ifndef SYSTEMS_OUTSIDE_D1_D1_PARSE_D1_PARSE_H
 #define SYSTEMS_OUTSIDE_D1_D1_PARSE_D1_PARSE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/d1/catalog/d1_catalog.h"
 
@@ -58,9 +60,12 @@ typedef struct d1_parse_walk {
     uint64_t active, step_first;
     d1_parse_next next;
     uint8_t walking;
-    uint8_t reserved[7];
+    uint8_t reserved[3];
+    uint32_t wake_s;
     d1_parse_range current;
     d1_parse_range ended;
+    uint32_t tick_at_s;
+    uint32_t tick_reserved;
 } d1_parse_walk;
 
 typedef struct d1_parse_scratch {
@@ -76,11 +81,15 @@ _Static_assert(sizeof(d1_parse_brand) == 96, "a brand is 96 bytes");
 _Static_assert(sizeof(d1_parse_brands) == 776, "the brands are 776 bytes");
 _Static_assert(sizeof(d1_parse_book) == 80, "the book is 80 bytes");
 _Static_assert(sizeof(d1_parse_range) == 80, "a range is 80 bytes");
-_Static_assert(sizeof(d1_parse_walk) == 664, "the walk is 664 bytes");
+_Static_assert(sizeof(d1_parse_walk) == 672, "the walk is 672 bytes");
 _Static_assert(D1_PARSE_REASON_BYTES == D1_DONE_CHANGE_TAIL_BYTES, "a reason fills the tail of a change result");
 _Static_assert(sizeof(d1_parse_brand) == sizeof(d1_brand_row), "a brand is one record of d1.brands_set");
 
 void d1_parse_brands_from(const d1_brands_set *event, ev_bytes rows, d1_parse_brands *brands);
+clockwake_need d1_parse_need(const d1_parse_walk *walk, int64_t time_us);
+clockwake_need d1_parse_need_view(const ev_view *view, int64_t time_us);
+
+extern const clockwake_probe d1_parse_clock_probe;
 
 extern const ev_module d1_parse_module;
 

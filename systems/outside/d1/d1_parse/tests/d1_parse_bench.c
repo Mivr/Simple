@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/outside/d1/d1_parse/tests/d1_parse_bench.h"
@@ -57,6 +58,19 @@ static const unsigned char *bench_blob(void *context, const unsigned char *hash,
     return blob_bytes;
 }
 
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    clockwake_need need = d1_parse_need(&bench_state.walk, INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    (void)context;
+    (void)time_known;
+    return judged;
+}
+
+static const evtest_need_config bench_need_config = {.need = bench_need, .wake_selector = "d1.walk",
+                                                     .wake_offset = offsetof(d1_parse_walk, wake_s),
+                                                     .tick_kind = D1_CLOCK_TICK, .wake_kind = D1_CLOCK_WAKE};
+
 static bool open_kit(void) {
     evtest_config config = {.system_name = "outside", .subsystem = &bench_subsystem, .foreign = &outside_foreign,
                             .module = "d1.parse", .area = bench_area, .area_bytes = sizeof bench_area,
@@ -64,7 +78,8 @@ static bool open_kit(void) {
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = bench_journal, .journal_bytes = sizeof bench_journal,
                                .step_bytes = BENCH_STEP_BYTES, .inputs = bench_inputs,
-                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob};
+                               .input_count = sizeof bench_inputs / sizeof bench_inputs[0], .blobs = bench_blob,
+                               .need = &bench_need_config};
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -220,6 +235,15 @@ evtest_rc d1_parse_bench_answer_blob(uint16_t status, core_str_t body) {
 evtest_rc d1_parse_bench_tick(void) {
     clock_tick tick;
     memset(&tick, 0, sizeof tick);
+    bench_clock += BENCH_SECOND;
+    return step(D1_CLOCK_TICK, &tick, sizeof tick);
+}
+
+evtest_rc d1_parse_bench_tick_at(uint32_t at_s) {
+    clock_tick tick;
+    memset(&tick, 0, sizeof tick);
+    tick.at_s = at_s;
+    tick.asked_s = 1;
     bench_clock += BENCH_SECOND;
     return step(D1_CLOCK_TICK, &tick, sizeof tick);
 }

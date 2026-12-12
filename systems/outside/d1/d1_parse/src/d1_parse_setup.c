@@ -29,13 +29,13 @@ bool d1_parse_arg_ok(uint16_t operation, const uint8_t *arg) {
     memcpy(&changed, arg, sizeof changed);
     memcpy(&missing, arg, sizeof missing);
     memcpy(&change, arg, sizeof change);
-    if (operation == D1_OP_RESV_CHANGED) return d1_parse_all_zero(changed.reserved, sizeof changed.reserved);
-    if (operation == D1_OP_RESV_MISSING) return d1_parse_all_zero(missing.reserved, sizeof missing.reserved);
+    if (operation == D1_OP_RESV_CHANGED) return d1_text_all_zero(changed.reserved, sizeof changed.reserved);
+    if (operation == D1_OP_RESV_MISSING) return d1_text_all_zero(missing.reserved, sizeof missing.reserved);
     if (operation == D1_OP_RESV_ALL || operation == D1_OP_EVENTS || operation == D1_OP_SERIES) {
-        return d1_parse_all_zero(page.reserved, sizeof page.reserved);
+        return d1_text_all_zero(page.reserved, sizeof page.reserved);
     }
     if (operation != D1_OP_CHECK && operation != D1_OP_PUSH) return false;
-    return d1_parse_all_zero(change.reserved, sizeof change.reserved) && change.kind >= RESERVATIONS_KIND_UPDATE &&
+    return d1_text_all_zero(change.reserved, sizeof change.reserved) && change.kind >= RESERVATIONS_KIND_UPDATE &&
            change.kind <= RESERVATIONS_KIND_BOOK;
 }
 

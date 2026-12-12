@@ -196,6 +196,8 @@ static void t_a_refused_slice_is_emitted_again_on_the_next_tick(ctest_t *test) {
     CHECK(test, !direct_tick());
     CHECK(test, direct_walk()->step_first > before.step_first);
     before.step_first = direct_walk()->step_first;
+    CHECK_EQ_U64(test, direct_walk()->wake_s, 0);
+    before.wake_s = 0;
     CHECK_EQ_MEM(test, direct_walk(), sizeof before, &before, sizeof before);
     direct_refuse_at(0);
     CHECK(test, direct_tick());

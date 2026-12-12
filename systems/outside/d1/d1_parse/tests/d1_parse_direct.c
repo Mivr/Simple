@@ -110,7 +110,6 @@ static void fake_commit(ev_out *out) {
 
 static void *fake_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    memset(&scratch, 0, sizeof scratch);
     *bytes = d1_parse_module.scratch_bytes;
     return scratch.bytes;
 }
@@ -130,6 +129,11 @@ static const unsigned char *fake_blob(const ev_view *view, const unsigned char *
     if (refused || blob_body.ptr == NULL || memcmp(hash, blob_hash, sizeof blob_hash) != 0 || !named(hash)) return NULL;
     *bytes = (uint32_t)blob_body.len;
     return (const unsigned char *)blob_body.ptr;
+}
+
+static void fresh_call(void) {
+    memset(call_kinds, 0, sizeof call_kinds);
+    memset(&scratch, 0, sizeof scratch);
 }
 
 static const ev_handler *handler_of(uint16_t kind) {
@@ -159,7 +163,7 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     view.tail_bytes = head->len - calling->least;
     handled = payload;
     handled_bytes = head->len;
-    memset(call_kinds, 0, sizeof call_kinds);
+    fresh_call();
     windows = reserves = 0;
     refused = pending = false;
     calling->handle(&view, head, payload, &out);
@@ -169,13 +173,26 @@ static bool handle(const ev_head *head, const unsigned char *payload) {
     return false;
 }
 
-bool direct_step(uint16_t kind, const void *payload, uint32_t length) {
+static bool step_once(uint16_t kind, const void *payload, uint32_t length) {
     ev_head head = {.len = length, .kind = kind, .seq = next_seq++};
     uint32_t first = record_count;
     if (!handle(&head, payload)) return false;
     fold_one(&head, payload);
     fold_outputs(first);
     return true;
+}
+
+static bool wake_holds(uint32_t first) {
+    clockwake_need need = d1_parse_need(&state.walk, INT64_MIN);
+    uint32_t wakes = 0;
+    for (uint32_t index = first; index < record_count; index++) wakes += records[index].kind == D1_CLOCK_WAKE ? 1u : 0u;
+    if (wakes > 1) return false;
+    return need.seconds == 0 || (state.walk.wake_s > 0 && state.walk.wake_s <= need.seconds);
+}
+
+bool direct_step(uint16_t kind, const void *payload, uint32_t length) {
+    uint32_t first = record_count;
+    return step_once(kind, payload, length) && wake_holds(first);
 }
 
 static bool cascade(uint32_t first) {
@@ -279,7 +296,7 @@ bool direct_tick(void) {
     uint32_t first = record_count;
     memset(&tick, 0, sizeof tick);
     ticks++;
-    return direct_step(D1_CLOCK_TICK, &tick, sizeof tick) && cascade(first);
+    return step_once(D1_CLOCK_TICK, &tick, sizeof tick) && cascade(first) && wake_holds(first);
 }
 
 uint32_t direct_ticks(void) { return ticks; }

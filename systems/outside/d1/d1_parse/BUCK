@@ -14,9 +14,11 @@ c_library(
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//lib/mod/outcall/catalog:catalog",
         "//systems/outside/d1/catalog:catalog",
+        "//systems/outside/d1/d1_text:d1_text",
         "//systems/venue/calendar/catalog:catalog",
         "//systems/venue/reservations/catalog:catalog",
     ],
@@ -97,15 +99,15 @@ c_test(
 )
 
 c_test(
-    name = "d1_parse_text_test",
-    srcs = ["tests/d1_parse_text_test.c"],
-    deps = [":d1_parse", "//lib/fmt/eutime:eutime"],
+    name = "d1_parse_wake_test",
+    srcs = ["tests/d1_parse_wake_test.c"],
+    deps = [":bench"],
 )
 
 c_test(
-    name = "d1_parse_time_test",
-    srcs = ["tests/d1_parse_time_test.c"],
-    deps = [":d1_parse"],
+    name = "d1_parse_text_test",
+    srcs = ["tests/d1_parse_text_test.c"],
+    deps = [":d1_parse", "//lib/fmt/eutime:eutime"],
 )
 
 c_test(
