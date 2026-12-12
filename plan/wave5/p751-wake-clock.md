@@ -650,3 +650,42 @@ The dense values on the CU3 loop are in brackets.
   3,603 and 7,203 to 7,205, the hourly keys fetch and its continuations; Tally's is at its 60 s due second. `others`
   stays 0 and `fetched` 2. The test is renamed `an_idle_server_appends_only_asked_ticks_and_hourly_fetches` (the name
   step 6 of the plan gives) and pins the 7 exactly.
+
+## CU6: end settle, boot lead, landing after a forward at, poll phase (sb1)
+
+Ruling CU6, measured on the switch trial (849 targets of `//apps/... //tools/parity/... //tools/bench/... //lib/sim/...
+//lib/drv/...`, linux_release).
+
+| Runner variant | Trial |
+|---|---|
+| CU5 (calm everywhere but ticks, at and rests) | 825 |
+| CU5 + end settle (`hostsim_settle` before stop) | 827 |
+| + a forward `at` chases its landing (`hostsim_settle`) | 815 |
+| + a forward `at` chases one second past its landing | 816 |
+| + a forward `at` stalls to T-2 and runs the last 2 s | 823 |
+| CU6 as committed (end settle, calm landing, demo pins from sint2) | 829 (phase3_replay timed out under load, passes alone) |
+| + the generated entries below | 840 expected (cash, monthend, reservations pass; viva left with restart_want) |
+
+Landing after a forward `at` (ruling 3). `new_access` has no case that tests a refusal while the keys are stale
+(`scripted_answers_reach_the_key_fetch` tests that the served JWKS lets the second key in), so the chase was measured.
+Calm landing already fires every overdue binding once at the landing second (its `idle_ms` is 0). The refusals after a
+long `at` come from the work those wakes start: the hourly keys fetch starts in the landing tick, but the outcall queue
+sends it at its own next tick, one second later, and a binding ticks at most once a second. A chase walks on through
+the chains of 1 s wakes and moves every later stamp (815, 816); running the last 2 s before the landing ends the fetch
+in time (feedback passes) but raises the overdue invoices and labour notifications 2 to 3 s early (823). Calm landing
+stays. Left for the lead: feedback get 18 and list 46 (a call refused while the fetch is in flight, and what follows),
+`new_access` `scripted_answers_reach_the_key_fetch` (the second call of the same second is refused while the fetch the
+first call started is in flight).
+
+Generated entries (all by `tools/parity/settle`): boot lead, cash 13 and monthend 16 (the "Staffing" notify record
+raised in the start rest); restart, reservations 4 (full_restart 2, typical_b 2); poll phase, viva 9.
+
+Leftovers after CU6 (for the lead):
+- d1 37: 429 and status-0 exchanges at other places in the series, other calls in other order (not one series).
+- icash 15: icash-limited 2 (the normal and deleted lists of one series moved by 5 s and 6 s, so no single offset);
+  login-retries 4 steps; receipt-in-the-drift 2 exchanges and 1 notify record; restart-want 6 (a status-0 login cut by
+  the restart, the rest shifted one place).
+- viva 5: restart-want (a status-0 `api.wallets` cut by the restart, the rest shifted one place).
+- sync 7 (sint2 applies the class): now-all 4 exchanges and `money.sales_counts` `taken_up_to` 3 s later, now-pos 2.
+- casecmp never accepts a line one side lacks, so an edge poll can be classified but never accepted: the tool prints
+  it as `poll edge, a line one side lacks`.

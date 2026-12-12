@@ -2080,3 +2080,14 @@ a real host answers in milliseconds and does not wait for the next periodic wake
 stays (boot at T-60, forward only, the never-earlier test, dense untouched). Measured on the trial: none of CU4's 3,103
 generated entries is needed any more, so their nine area commits are reverted; the harness plumbing and
 `tools/parity/settle` stay.
+CU6 Four runner and tool rulings after CU5 (the parity runner under the asked clock). (1) End settle: before the host
+stops, the runner settles once more with `hostsim_settle`, bounded like a start's settle, and stops with `E_SETTLE` at
+the limit: a real host keeps running, so the state is read after its due work. (2) Boot lead: records written during a
+start's rest at T-60 are their own explained class in `tools/parity/settle`, never an exact match: only a stamp written
+inside the start rest and moved back by exactly the boot lead qualifies; the lead stays at T-60 and no product code
+changes. (3) A forward `at`: if a case tests a refusal while the keys are stale, that case keeps it; otherwise the
+landing may chase its overdue wakes once, measured against the calm landing (the measurement is in the P751 notes;
+calm landing stays because every chase variant measured lower). (4) Poll phase: a series of exchanges of one service is
+accepted only as the same calls in the same order, each shifted by one constant offset; a reorder across services only
+between two GET reads (CU1); one extra or missing poll only at the series' edge, explained by that offset. Anything
+else stays a leftover for the lead.
