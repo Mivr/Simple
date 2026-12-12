@@ -109,6 +109,12 @@ static parity_new_rc answer_of(parity_new_runner *runner, uint32_t client, bool 
     return core_buf_overflow(&runner->text) ? PARITY_NEW_E_FULL : PARITY_NEW_OK;
 }
 
+static parity_new_rc settle_for(parity_new_runner *runner, uint32_t client) {
+    parity_new_rc result = new_settle(runner);
+    if (result != PARITY_NEW_OK || !hostsim_asked(&runner->sim) || hostsim_settled(&runner->sim, client)) return result;
+    return new_settle_chasing(runner);
+}
+
 parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool *is_error) {
     core_buf_t out;
     uint32_t client;
@@ -124,10 +130,7 @@ parity_new_rc new_ask_server(parity_new_runner *runner, const new_ask *ask, bool
     if (client == 0) {
         return PARITY_NEW_E_SETTLE;
     }
-    result = new_settle(runner);
-    if (result == PARITY_NEW_OK && hostsim_asked(&runner->sim) && !hostsim_settled(&runner->sim, client)) {
-        result = new_settle_chasing(runner);
-    }
+    result = settle_for(runner, client);
     return result == PARITY_NEW_OK ? answer_of(runner, client, ask->kind == NEW_ASK_CALL, is_error) : result;
 }
 

@@ -7,28 +7,28 @@ static settle_table table;
 static char entries_room[8192];
 static char leftovers_room[8192];
 
-static const char settles[] = "settles walk 1795428000:1795428000 1795428001:1795428004 1795514401:1795514401";
+static const char settles[] = "settles walk 1795428000:1795428000 1795428001:1795428004 1795514401:1795514401 boot:1795428000:1795427940:1795427950";
 
-static bool explained(const char *old_line, const char *new_line, settle_step *match) {
+static bool explained(const char *old_line, const char *new_line, settle_why *why) {
     return settle_table_read(core_str_from_cstr(settles), &table) &&
-           settle_explain(&table, core_str_from_cstr(old_line), core_str_from_cstr(new_line), match);
+           settle_explain(&table, core_str_from_cstr(old_line), core_str_from_cstr(new_line), why);
 }
 
 static void t_a_stamp_moved_to_the_settle_end_is_explained(ctest_t *test) {
-    settle_step match = {0, 0};
+    settle_why match;
     CHECK(test, explained("change at=1795428001 by=1", "change at=1795428004 by=1", &match));
-    CHECK_EQ_U64(test, match.case_s, 1795428001u);
-    CHECK_EQ_U64(test, match.landed_s, 1795428004u);
+    CHECK_EQ_U64(test, match.moved.case_s, 1795428001u);
+    CHECK_EQ_U64(test, match.moved.landed_s, 1795428004u);
 }
 
 static void t_a_stamp_that_follows_a_moved_one_is_explained(ctest_t *test) {
-    settle_step match = {0, 0};
+    settle_why match;
     CHECK(test, explained("raise at=1795428003 made=1795428001", "raise at=1795428006 made=1795428004", &match));
     CHECK(test, explained("tick us=1795428002500000", "tick us=1795428005500000", &match));
 }
 
 static void t_a_stamp_moved_by_another_amount_is_not_explained(ctest_t *test) {
-    settle_step match = {0, 0};
+    settle_why match;
     CHECK(test, !explained("change at=1795428001", "change at=1795428005", &match));
     CHECK(test, !explained("change at=1795428001", "change at=1795428000", &match));
     CHECK(test, !explained("change at=1795514401", "change at=1795514404", &match));
@@ -36,7 +36,7 @@ static void t_a_stamp_moved_by_another_amount_is_not_explained(ctest_t *test) {
 }
 
 static void t_a_line_that_differs_otherwise_is_not_explained(ctest_t *test) {
-    settle_step match = {0, 0};
+    settle_why match;
     CHECK(test, !explained("change at=1795428001 by=1", "change at=1795428004 by=2", &match));
     CHECK(test, !explained("change at=1795428001 note=a", "change at=1795428004 note=b", &match));
     CHECK(test, !explained("change at=1795428001", "change at=1795428001", &match));
@@ -78,9 +78,139 @@ static void t_a_difference_before_any_settle_table_is_a_leftover(ctest_t *test) 
     CHECK_EQ_U64(test, core_buf_len(&entries), 0);
 }
 
+static void t_a_record_of_the_start_rest_moved_by_the_boot_lead_is_explained(ctest_t *test) {
+    settle_why match;
+    CHECK(test, explained("notify raised=1795428000 title=x", "notify raised=1795427940 title=x", &match));
+    CHECK(test, match.booted && !match.forward);
+    CHECK_EQ_U64(test, match.lead.boot_s, 1795427940u);
+    CHECK_EQ_U64(test, match.lead.rest_s, 1795427950u);
+    CHECK(test, explained("notify raised=1795428010", "notify raised=1795427950", &match));
+}
+
+static void t_a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not(ctest_t *test) {
+    settle_why match;
+    CHECK(test, !explained("notify raised=1795428011", "notify raised=1795427951", &match));
+    CHECK(test, !explained("notify raised=1795428000", "notify raised=1795427941", &match));
+    CHECK(test, !explained("notify raised=1795427999", "notify raised=1795427939", &match));
+    CHECK(test, !explained("notify raised=1795428000 n=1", "notify raised=1795427940 n=2", &match));
+}
+
+static settle_shift offset_of(const char *old_line, const char *new_line, int64_t *offset) {
+    return settle_offset(core_str_from_cstr(old_line), core_str_from_cstr(new_line), offset);
+}
+
+static void t_formatted_times_give_one_offset(ctest_t *test) {
+    int64_t offset = 0;
+    CHECK_EQ_I64(test, offset_of("to=2026-01-01T02:30:24&from=2025-12-31T12:00:00", "to=2026-01-01T02:30:26&from=2025-12-31T12:00:00", &offset),
+                 SETTLE_SHIFTED);
+    CHECK_EQ_I64(test, offset, 2000000);
+    CHECK_EQ_I64(test, offset_of("From=2025-12-25%2002%3A00%3A13&x=1", "From=2025-12-25%2002%3A00%3A18&x=1", &offset), SETTLE_SHIFTED);
+    CHECK_EQ_I64(test, offset, 5000000);
+    CHECK_EQ_I64(test, offset_of("at 2026-01-31 23:59:59", "at 2026-02-01 00:00:01", &offset), SETTLE_SHIFTED);
+    CHECK_EQ_I64(test, offset, 2000000);
+    CHECK_EQ_I64(test, offset_of("to=2026-01-01T02:30:24 at=1767225024", "to=2026-01-01T02:30:20 at=1767225020", &offset), SETTLE_SHIFTED);
+    CHECK_EQ_I64(test, offset, -4000000);
+    CHECK_EQ_I64(test, offset_of("to=2026-01-01T02:30:24 at=1767225024", "to=2026-01-01T02:30:26 at=1767225027", &offset), SETTLE_OTHER);
+    CHECK_EQ_I64(test, offset_of("x 200 to=2026-01-01T02:30:24", "x 429 to=2026-01-01T02:30:24", &offset), SETTLE_OTHER);
+    CHECK_EQ_I64(test, offset_of("x 200 to=2026-01-01T02:30:24", "x 200 to=2026-01-01T02:30:24", &offset), SETTLE_SAME);
+    CHECK_EQ_I64(test, offset_of("to=2026-01-01T02:30:24", "to=2026-01-01 02:30:24", &offset), SETTLE_OTHER);
+}
+
+static settle_exit run_log(const char *text, core_buf_t *entries, core_buf_t *leftovers) {
+    if (!core_buf_init(entries, entries_room, sizeof entries_room) || !core_buf_init(leftovers, leftovers_room, sizeof leftovers_room)) {
+        return SETTLE_EXIT_ERROR;
+    }
+    return settle_program(core_str_from_cstr(text), &table, entries, leftovers);
+}
+
+static const char shifted_log[] =
+    "settles viva 1767225000:1767225000\n"
+    "dump line 4 (exchange): differs\n"
+    "old: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:24\n"
+    "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:26\n"
+    "dump line 5 (exchange): differs\n"
+    "old: exchange viva search 200 POST /s {\"DateTo\":\"2026-01-01T02:30:24+02:00\"}\n"
+    "new: exchange viva search 200 POST /s {\"DateTo\":\"2026-01-01T02:30:26+02:00\"}\n"
+    "fail: 2 differing, 3 equal, 0 accepted\n";
+
+static void t_a_poll_series_shifted_by_one_offset_is_explained(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    CHECK_EQ_I64(test, run_log(shifted_log, &entries, &leftovers), SETTLE_EXIT_EXPLAINED);
+    CHECK_EQ_STR(test, core_buf_cstr(&entries),
+                 "# poll viva viva offset 2000000 us\n"
+                 "case viva dump exchange\nold exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:24\n"
+                 "new exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:26\n"
+                 "case viva dump exchange\nold exchange viva search 200 POST /s {\"DateTo\":\"2026-01-01T02:30:24+02:00\"}\n"
+                 "new exchange viva search 200 POST /s {\"DateTo\":\"2026-01-01T02:30:26+02:00\"}\n");
+    CHECK_EQ_U64(test, core_buf_len(&leftovers), 0);
+}
+
+static const char reads_log[] =
+    "settles mix 1767225000:1767225000\n"
+    "dump line 2 (exchange): differs\nold: exchange viva api.wallets 200 GET /w\nnew: exchange icash list 200 GET /l\n"
+    "dump line 3 (exchange): differs\nold: exchange icash list 200 GET /l\nnew: exchange viva api.wallets 200 GET /w\n";
+
+static const char writes_log[] =
+    "settles mix 1767225000:1767225000\n"
+    "dump line 2 (exchange): differs\nold: exchange viva api.wallets 200 GET /w\nnew: exchange icash list 200 POST /l\n"
+    "dump line 3 (exchange): differs\nold: exchange icash list 200 POST /l\nnew: exchange viva api.wallets 200 GET /w\n";
+
+static void t_a_reorder_across_services_is_explained_only_between_reads(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    CHECK_EQ_I64(test, run_log(reads_log, &entries, &leftovers), SETTLE_EXIT_EXPLAINED);
+    CHECK(test, strstr(core_buf_cstr(&entries), "old exchange viva api.wallets 200 GET /w\nnew exchange icash list 200 GET /l\n") != NULL);
+    CHECK_EQ_I64(test, run_log(writes_log, &entries, &leftovers), SETTLE_EXIT_LEFTOVERS);
+    CHECK_EQ_U64(test, core_buf_len(&entries), 0);
+    CHECK(test, strstr(core_buf_cstr(&leftovers), "case mix dump exchange: unexplained\n") != NULL);
+}
+
+static const char two_offsets_log[] =
+    "settles viva 1767225000:1767225000\n"
+    "dump line 4 (exchange): differs\n"
+    "old: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:24\n"
+    "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:26\n"
+    "dump line 5 (exchange): differs\n"
+    "old: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:31:24\n"
+    "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:31:27\n";
+
+static void t_a_poll_series_with_two_offsets_is_a_leftover(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    CHECK_EQ_I64(test, run_log(two_offsets_log, &entries, &leftovers), SETTLE_EXIT_LEFTOVERS);
+    CHECK_EQ_U64(test, core_buf_len(&entries), 0);
+}
+
+static const char edge_log[] =
+    "settles edge 1767225000:1767225000\n"
+    "dump line 1 (exchange): differs\n"
+    "old: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:24\n"
+    "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:30:22\n"
+    "dump line 2 (exchange): differs\n"
+    "old none\n"
+    "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:31:22\n";
+
+static void t_an_extra_poll_at_the_edge_is_classified_never_accepted(ctest_t *test) {
+    core_buf_t entries;
+    core_buf_t leftovers;
+    CHECK_EQ_I64(test, run_log(edge_log, &entries, &leftovers), SETTLE_EXIT_LEFTOVERS);
+    CHECK(test, strstr(core_buf_cstr(&entries), "# poll edge viva offset -2000000 us\n") != NULL);
+    CHECK_EQ_STR(test, core_buf_cstr(&leftovers),
+                 "case edge dump exchange: poll edge, a line one side lacks\nold none\n"
+                 "new: exchange viva api.transactions 200 GET /t?to=2026-01-01T02:31:22\n");
+}
+
 CTEST_SUITE("settle", {"a_stamp_moved_to_the_settle_end_is_explained", t_a_stamp_moved_to_the_settle_end_is_explained},
             {"a_stamp_that_follows_a_moved_one_is_explained", t_a_stamp_that_follows_a_moved_one_is_explained},
             {"a_stamp_moved_by_another_amount_is_not_explained", t_a_stamp_moved_by_another_amount_is_not_explained},
             {"a_line_that_differs_otherwise_is_not_explained", t_a_line_that_differs_otherwise_is_not_explained},
             {"the_program_writes_entries_and_lists_leftovers", t_the_program_writes_entries_and_lists_leftovers},
-            {"a_difference_before_any_settle_table_is_a_leftover", t_a_difference_before_any_settle_table_is_a_leftover})
+            {"a_difference_before_any_settle_table_is_a_leftover", t_a_difference_before_any_settle_table_is_a_leftover},
+            {"a_record_of_the_start_rest_moved_by_the_boot_lead_is_explained", t_a_record_of_the_start_rest_moved_by_the_boot_lead_is_explained},
+            {"a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not", t_a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not},
+            {"formatted_times_give_one_offset", t_formatted_times_give_one_offset},
+            {"a_poll_series_shifted_by_one_offset_is_explained", t_a_poll_series_shifted_by_one_offset_is_explained},
+            {"a_reorder_across_services_is_explained_only_between_reads", t_a_reorder_across_services_is_explained_only_between_reads},
+            {"a_poll_series_with_two_offsets_is_a_leftover", t_a_poll_series_with_two_offsets_is_a_leftover},
+            {"an_extra_poll_at_the_edge_is_classified_never_accepted", t_an_extra_poll_at_the_edge_is_classified_never_accepted})

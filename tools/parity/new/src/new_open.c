@@ -21,6 +21,7 @@ void parity_new_prepare(parity_new_runner *runner, ports_kfs_t files, parity_new
     runner->case_now = 0;
     runner->keys_rule = 0;
     runner->settle_count = 0;
+    runner->boot_count = 0;
     runner->answer_count = 0;
     new_outside_clear(runner);
     new_crash_clear(runner);
@@ -94,6 +95,13 @@ static parity_new_rc boot(parity_new_runner *runner) {
     return rest_until_declared(runner);
 }
 
+static void record_boot(parity_new_runner *runner, int64_t now) {
+    if (runner->boot_count >= PARITY_NEW_BOOTS) return;
+    runner->boot[runner->boot_count] =
+        (parity_new_boot){now, now - NEW_START_LEAD_S, hostsim_wall_ms(&runner->sim) / PARITY_NEW_SECOND_MS};
+    runner->boot_count++;
+}
+
 static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
     int64_t target = now * PARITY_NEW_SECOND_MS;
     parity_new_rc result;
@@ -101,6 +109,7 @@ static parity_new_rc boot_ahead(parity_new_runner *runner, int64_t now) {
     result = boot(runner);
     if (result != PARITY_NEW_OK) return result;
     if (hostsim_wall_ms(&runner->sim) > target) return PARITY_NEW_E_SETTLE;
+    record_boot(runner, now);
     hostsim_advance(&runner->sim, (uint64_t)(target - hostsim_wall_ms(&runner->sim)));
     return PARITY_NEW_OK;
 }
@@ -141,7 +150,14 @@ parity_new_rc new_restart(parity_new_runner *runner) {
     return boot(runner);
 }
 
+static parity_new_rc settle_before_stop(parity_new_runner *runner) {
+    if (!hostsim_asked(&runner->sim)) return PARITY_NEW_OK;
+    return settled(hostsim_settle(&runner->sim));
+}
+
 parity_new_rc new_stop(parity_new_runner *runner) {
+    parity_new_rc result = settle_before_stop(runner);
+    if (result != PARITY_NEW_OK) return result;
     new_crash_before_stop(runner);
     return hostsim_stop(&runner->sim) == ROOT_EXIT_OK ? PARITY_NEW_OK : PARITY_NEW_E_HOST;
 }

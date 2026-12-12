@@ -1,37 +1,13 @@
 #include "tools/parity/settle/settle.h"
 
-#include <string.h>
-
 #include "lib/base/core/parse.h"
+#include "tools/parity/settle/src/settle_internal.h"
 
-enum { SECONDS_DIGITS = 10, MILLIS_DIGITS = 13, MICROS_DIGITS = 16, MILLIS = 1000, MICROS = 1000000 };
-
-typedef struct explain_state {
-    const settle_table *table;
-    settle_step *match;
-    bool moved;
-} explain_state;
-
-typedef struct cursor {
-    core_str_t text;
-    size_t at;
-} cursor;
-
-static bool is_digit(char letter) {
-    return letter >= '0' && letter <= '9';
-}
-
-static core_str_t take_run(cursor *walk, bool digits) {
-    size_t begin = walk->at;
-    while (walk->at < walk->text.len && is_digit(walk->text.ptr[walk->at]) == digits) walk->at++;
-    return (core_str_t){walk->text.ptr + begin, walk->at - begin};
-}
-
-static uint64_t unit_of(size_t digits) {
-    if (digits == SECONDS_DIGITS) return 1u;
-    if (digits == MILLIS_DIGITS) return MILLIS;
-    return digits == MICROS_DIGITS ? MICROS : 0u;
-}
+typedef struct stamp_pair {
+    uint64_t unit;
+    uint64_t old_value;
+    uint64_t new_value;
+} stamp_pair;
 
 static bool window_of(const settle_table *table, uint64_t second, uint64_t *window) {
     bool found = false;
@@ -54,33 +30,64 @@ static bool step_with_shift(const settle_table *table, uint64_t window, uint64_t
     return false;
 }
 
-static bool moved_stamp(const settle_table *table, core_str_t old_run, core_str_t new_run, settle_step *match) {
-    uint64_t unit = unit_of(old_run.len);
-    uint64_t old_value = 0;
-    uint64_t new_value = 0;
-    uint64_t window = 0;
-    if (unit == 0 || new_run.len != old_run.len || !core_parse_u64(old_run, &old_value)) return false;
-    if (!core_parse_u64(new_run, &new_value) || new_value <= old_value || (new_value - old_value) % unit != 0) return false;
-    if (!window_of(table, old_value / unit, &window)) return false;
-    return step_with_shift(table, window, (new_value - old_value) / unit, match);
+static bool stamps_of(core_str_t old_run, core_str_t new_run, stamp_pair *stamps) {
+    stamps->unit = settle_unit_of(old_run.len);
+    if (stamps->unit == 0 || new_run.len != old_run.len || !core_parse_u64(old_run, &stamps->old_value)) return false;
+    return core_parse_u64(new_run, &stamps->new_value);
 }
 
-static bool runs_agree(explain_state *state, core_str_t old_run, core_str_t new_run) {
+static bool moved_stamp(const settle_table *table, const stamp_pair *stamps, settle_step *match) {
+    uint64_t window = 0;
+    uint64_t gap;
+    if (stamps->new_value <= stamps->old_value) return false;
+    gap = stamps->new_value - stamps->old_value;
+    if (gap % stamps->unit != 0 || !window_of(table, stamps->old_value / stamps->unit, &window)) return false;
+    return step_with_shift(table, window, gap / stamps->unit, match);
+}
+
+static bool lead_stamp(const settle_table *table, const stamp_pair *stamps, settle_boot *match) {
+    uint64_t gap;
+    uint64_t written;
+    if (stamps->new_value >= stamps->old_value) return false;
+    gap = stamps->old_value - stamps->new_value;
+    written = stamps->new_value / stamps->unit;
+    if (gap % stamps->unit != 0) return false;
+    for (uint32_t index = 0; index < table->boots; index++) {
+        const settle_boot *boot = &table->boot[index];
+        if (boot->case_s - boot->boot_s == gap / stamps->unit && written >= boot->boot_s && written <= boot->rest_s) {
+            *match = *boot;
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool runs_agree(const settle_table *table, settle_why *why, core_str_t old_run, core_str_t new_run) {
+    stamp_pair stamps = {0, 0, 0};
     if (core_str_eq(old_run, new_run)) return true;
-    if (!moved_stamp(state->table, old_run, new_run, state->match)) return false;
-    state->moved = true;
+    if (!stamps_of(old_run, new_run, &stamps)) return false;
+    if (moved_stamp(table, &stamps, &why->moved)) {
+        why->forward = true;
+        return true;
+    }
+    if (!lead_stamp(table, &stamps, &why->lead)) return false;
+    why->booted = true;
     return true;
 }
 
-bool settle_explain(const settle_table *table, core_str_t old_line, core_str_t new_line, settle_step *match) {
-    cursor old_walk = {old_line, 0};
-    cursor new_walk = {new_line, 0};
-    explain_state state = {table, match, false};
-    if (table == NULL || match == NULL) return false;
+static bool lines_agree(const settle_table *table, settle_why *why, core_str_t old_line, core_str_t new_line) {
+    settle_cursor old_walk = {old_line, 0};
+    settle_cursor new_walk = {new_line, 0};
     for (;;) {
-        if (!core_str_eq(take_run(&old_walk, false), take_run(&new_walk, false))) return false;
-        if (old_walk.at >= old_line.len || new_walk.at >= new_line.len) break;
-        if (!runs_agree(&state, take_run(&old_walk, true), take_run(&new_walk, true))) return false;
+        if (!core_str_eq(settle_take_run(&old_walk, false), settle_take_run(&new_walk, false))) return false;
+        if (old_walk.index >= old_line.len || new_walk.index >= new_line.len) break;
+        if (!runs_agree(table, why, settle_take_run(&old_walk, true), settle_take_run(&new_walk, true))) return false;
     }
-    return state.moved && old_walk.at >= old_line.len && new_walk.at >= new_line.len;
+    return old_walk.index >= old_line.len && new_walk.index >= new_line.len;
+}
+
+bool settle_explain(const settle_table *table, core_str_t old_line, core_str_t new_line, settle_why *why) {
+    if (table == NULL || why == NULL) return false;
+    *why = (settle_why){{0, 0}, {0, 0, 0}, false, false};
+    return lines_agree(table, why, old_line, new_line) && (why->forward || why->booted);
 }

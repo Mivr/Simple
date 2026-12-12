@@ -103,7 +103,7 @@ static const char reorder_text[] = "an entry that pairs two different exchanges 
 
 static bool word_at(core_str_t line, uint32_t index, core_str_t *word) {
     core_str_t rest = line;
-    for (uint32_t at = 0; at <= index; at++) {
+    for (uint32_t count = 0; count <= index; count++) {
         if (!next_word(&rest, word)) {
             return false;
         }

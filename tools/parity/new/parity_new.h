@@ -30,7 +30,8 @@ enum {
     PARITY_NEW_BLOB_STORE_BYTES = 100728832,
     PARITY_NEW_KIT_DATA = 134217728,
     PARITY_NEW_CREDENTIAL_BYTES = 8192,
-    PARITY_NEW_SETTLES_BYTES = 262144
+    PARITY_NEW_SETTLES_BYTES = 262144,
+    PARITY_NEW_BOOTS = 64
 };
 
 typedef enum {
@@ -113,6 +114,12 @@ typedef struct parity_new_settle {
     int64_t landed_s;
 } parity_new_settle;
 
+typedef struct parity_new_boot {
+    int64_t case_s;
+    int64_t boot_s;
+    int64_t rest_s;
+} parity_new_boot;
+
 typedef struct parity_new_runner {
     hostsim sim;
     ports_kfs_t files;
@@ -130,6 +137,8 @@ typedef struct parity_new_runner {
     uint32_t queued_until;
     uint32_t settle_count;
     parity_new_settle settle[CASE_STEPS];
+    uint32_t boot_count;
+    parity_new_boot boot[PARITY_NEW_BOOTS];
     parity_new_rc failure;
     char credentials[PARITY_NEW_CREDENTIAL_BYTES];
     hostsim_place blobs;

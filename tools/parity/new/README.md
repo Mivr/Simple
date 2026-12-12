@@ -62,8 +62,8 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   asks (`hostsim_settle`). Only an explicit backward `at` sets the
   wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
   `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
-  neighbours once); every kit harness prints that line before a failing comparison's report, for
-  `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
+  neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
+  (CU6); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
 - **Rest.** After every step, the start and every restart the host runs to rest (`hostsim_quiesce`): every queued
   input, routed record and driver request is handled, and the host stayed calm for 2 seconds of simulated time. The
   seconds spent coming to rest are counted by ticks like any others, as the loop counts them; the wall clock is set
@@ -100,7 +100,9 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   leaves (CU2). A call still unanswered when the host is calm (a parked call waiting for a tick) settles on with
   `hostsim_settle` until its answer. In dense mode every settle is the quiescence. The caller gives a blob store of `PARITY_NEW_BLOB_STORE_BYTES` with `parity_new_outside_blobs`; the blob place is then the push mark and `PARITY_NEW_FILE_ROOM` (`hostsim` `blobs`), since the 8 MiB default is below the push mark the blobs driver keeps free.
 - **End.** A case that ran to its end stops the host (`hostsim_stop`, the root's exit path), so the file is closed as a
-  process that ended would leave it.
+  process that ended would leave it. Under the asked clock the host first settles once more with `hostsim_settle` (ruling CU6): a
+  host that keeps running does the work already due before its state is read, bounded like a start's settle, and a case
+  that does not settle within that bound stops with `E_SETTLE`.
 
 ## Choices where the contract is silent
 

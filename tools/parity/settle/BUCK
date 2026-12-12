@@ -4,9 +4,12 @@ c_library(
     name = "settle",
     srcs = [
         "src/settle_explain.c",
+        "src/settle_poll.c",
         "src/settle_program.c",
+        "src/settle_time.c",
+        "src/settle_write.c",
     ],
-    headers = ["settle.h"],
+    headers = ["settle.h", "src/settle_internal.h"],
     deps = [],
     exported_deps = ["//lib/base/core:core"],
     visibility = ["PUBLIC"],

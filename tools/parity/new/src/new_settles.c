@@ -15,16 +15,28 @@ static void put_settle(core_buf_t *out, const parity_new_settle *settle) {
     put_seconds(out, settle->landed_s);
 }
 
+static void put_settles(core_buf_t *out, const parity_new_runner *runner) {
+    for (uint32_t index = 0; index < runner->settle_count && index < CASE_STEPS; index++) {
+        if (index == 0 || !same_settle(&runner->settle[index], &runner->settle[index - 1u])) put_settle(out, &runner->settle[index]);
+    }
+}
+
+static void put_boot(core_buf_t *out, const parity_new_boot *boot) {
+    core_buf_put_str(out, core_str_from_cstr(" boot:"));
+    put_seconds(out, boot->case_s);
+    core_buf_put_char(out, ':');
+    put_seconds(out, boot->boot_s);
+    core_buf_put_char(out, ':');
+    put_seconds(out, boot->rest_s);
+}
+
 const char *parity_new_settles_text(const parity_new_runner *runner, core_str_t case_id, char *room, size_t size) {
     core_buf_t out;
     if (runner == NULL || room == NULL || !core_buf_init(&out, room, size)) return "";
     core_buf_put_str(&out, core_str_from_cstr("settles "));
     core_buf_put_str(&out, case_id);
-    for (uint32_t index = 0; index < runner->settle_count && index < CASE_STEPS; index++) {
-        if (index == 0 || !same_settle(&runner->settle[index], &runner->settle[index - 1u])) {
-            put_settle(&out, &runner->settle[index]);
-        }
-    }
+    put_settles(&out, runner);
+    for (uint32_t index = 0; index < runner->boot_count && index < PARITY_NEW_BOOTS; index++) put_boot(&out, &runner->boot[index]);
     core_buf_put_char(&out, '\n');
     return core_buf_overflow(&out) ? "settles cut\n" : core_buf_cstr(&out);
 }
