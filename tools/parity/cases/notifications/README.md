@@ -58,8 +58,9 @@ two lists: 32 notifications before and after, no new one on either side, the dum
 ## The held case (a known difference, not accepted)
 
 `held` (`raise_in_the_write_second`) is expected to differ and `notifications_new_held_test` (`a_labour_raise_in_the_write_second_is_held_a_second_late`)
-passes only while it does, in exactly two dump lines and no transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
-`... raised=1801735201`, and old `id=3 ... raised=1801735201` against new `... raised=1801735202`.
+passes only while it does, in exactly two dump lines and one transcript line: old `notify.record id=2 kind=1537 state=1 raised=1801735200` against new
+`... raised=1801735201`, and old `id=3 ... raised=1801735201` against new `... raised=1801735202`; and step 5, the open list made in second T+1, which lists
+rule 9 on the old side (3 open notifications) and not yet on the new side (2), since under the asked clock the list step runs in its own second, before that raise.
 Cause: `raised` is the head time of the raising tick on both sides (`alerts_fold.c` takes the time of `notify.opened`, which inherits the tick's). The old app ticks
 in the same second as the write, so Venue's labour watch raises rule 1 at once and rule 9 a second later. Under the asked clock the write's step asks for its
 next tick from the next second (a wake of 1 after a non-tick step, M9), so each raise comes one second later than on the old side; the records keep their order

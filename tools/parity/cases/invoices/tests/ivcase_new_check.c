@@ -139,20 +139,30 @@ static bool run_group_differing(ctest_t *test, const char *group, core_str_t bun
     return all;
 }
 
-static size_t expected_steps(const char *old_line) {
-    return strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9' ? 1u : 0u;
+static bool step_line(const char *old_line) {
+    return strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9';
 }
 
-void ivcase_new_check_held(ctest_t *test, const char *group, const char *old_line, const char *new_line) {
+static size_t expected_steps(const ivcase_held *held) {
+    size_t steps = 0;
+    for (size_t index = 0; index < held->count; index++) {
+        if (step_line(held->lines[index].old_line)) steps++;
+    }
+    return steps;
+}
+
+void ivcase_new_check_held(ctest_t *test, const ivcase_held *held) {
     core_str_t bundle;
     core_str_t report = {report_room, 0};
     quiet = true;
-    CHECK(test, ivcase_golden_of(group, &bundle));
-    CHECK(test, run_group_differing(test, group, bundle));
+    CHECK(test, ivcase_golden_of(held->group, &bundle));
+    CHECK(test, run_group_differing(test, held->group, bundle));
     quiet = false;
     report.len = strlen(report_room);
-    CHECK_EQ_U64(test, count_of(report, "differs"), 1);
-    CHECK_EQ_U64(test, count_of(report, "step "), expected_steps(old_line));
-    CHECK(test, core_str_find(report, core_str_from_cstr(old_line)) != CORE_NPOS);
-    CHECK(test, core_str_find(report, core_str_from_cstr(new_line)) != CORE_NPOS);
+    CHECK_EQ_U64(test, count_of(report, "differs"), held->count);
+    CHECK_EQ_U64(test, count_of(report, "step "), expected_steps(held));
+    for (size_t index = 0; index < held->count; index++) {
+        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].old_line)) != CORE_NPOS);
+        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].new_line)) != CORE_NPOS);
+    }
 }
