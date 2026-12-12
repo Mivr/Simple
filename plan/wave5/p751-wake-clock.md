@@ -205,3 +205,19 @@ them; each is pinned by a test in `tools/clockcheck/tests/`.
   (a wake of 1, nothing behind a wake of 1). Wallet rows feed only the choice of an account call, never the need.
 - `sync.run_wanted` takes the same wake-only form (BK4). `outside_plan_test` now expects one handler on it; the D1 and
   iCash tasks raise that to three.
+
+**`viva_parse` readings (sb1, 2026-12-12).**
+- The need is 1 while a walk is open, else none (no data time: the walk goes on one slice a tick). `wake_s` takes the
+  walk's reserved bytes and `tick_at_s` is appended (664 to 672 bytes, state 744, scratch 26,400 of the 40 KiB room).
+- The slice handler runs inside the tick's step, after the tick's fold and before the tick's wake would be folded, so the
+  tick handler posts only when it emitted no slice, and the slice handler posts the tick's wake from `tick_at_s`: one
+  wake per tick step, as the kit's need hook requires.
+- Pins: `CLUB_PLAN_REFS` 890 to 892 (the walk's clock folds), Outside bounds re-measured; `small.raw` is byte-identical
+  (no walk is open in the small case). The fuzz is as fast as before the wakes (317 against 335 runs a second); its
+  200,000 runs take about nine minutes.
+- The wakes took `viva_parse` to 2,038 code lines, over evborders' 2,000. Following ruling 2(b) for monthcheck (split,
+  no exception), the pure text readers (digits, money, times, cuts, printable copies, UUIDs and account ids) moved to the
+  helper `systems/outside/viva/viva_text` (ruling BU1: no state, folds or module rules), with their six named tests; the
+  rules that need the bank catalog (sale status letters, IBANs) stayed. The moved code dropped its char arithmetic and
+  narrowing casts on the way (digit and hex lookups, `unsigned char` reads), because the debt baseline is keyed on the old
+  paths and only shrinks.

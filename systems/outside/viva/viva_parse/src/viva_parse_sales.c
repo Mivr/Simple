@@ -44,7 +44,7 @@ static void take_time(viva_parse_walker *walker, jpull_kind_t kind) {
     core_str_t text;
     int64_t utc;
     int32_t night;
-    if (!viva_parse_value_string(&walker->reader, kind, &text) || !viva_parse_time_utc(text, &utc)) return;
+    if (!viva_parse_value_string(&walker->reader, kind, &text) || !viva_text_time_utc(text, &utc)) return;
     night = eutime_night(utc, VIVA_PARSE_UTC_OFFSET_S);
     if (night < BANK_DAY_MIN || night > BANK_DAY_MAX) return;
     row->sale.ins_utc = utc;
@@ -56,7 +56,7 @@ static void take_parent(viva_parse_walker *walker, jpull_kind_t kind) {
     core_str_t text;
     uint8_t parent[VIVA_PARSE_ID_BYTES];
     if (kind == JP_NULL) return;
-    if (viva_parse_value_string(&walker->reader, kind, &text) && viva_parse_uuid(text, parent)) {
+    if (viva_parse_value_string(&walker->reader, kind, &text) && viva_text_uuid(text, parent)) {
         walker->sale.sale.flags |= BANK_SALE_HAS_PARENT;
     } else {
         walker->sale.bad = true;
@@ -67,7 +67,7 @@ static void take_texts(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind
     viva_parse_sale_row *row = &walker->sale;
     core_str_t text;
     if (key == SALE_ID) {
-        row->id_ok = viva_parse_value_string(&walker->reader, kind, &text) && viva_parse_uuid(text, row->sale.sale_id);
+        row->id_ok = viva_parse_value_string(&walker->reader, kind, &text) && viva_text_uuid(text, row->sale.sale_id);
     }
     if (key == SALE_STATUS && viva_parse_value_string(&walker->reader, kind, &text)) {
         row->sale.status = viva_parse_status_code(text);

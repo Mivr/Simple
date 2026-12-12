@@ -10,19 +10,19 @@ requests are `viva_request`'s, the token and the pass plan `viva_sync`'s. The pa
 
 | Input | Handler | Emits |
 |---|---|---|
-| `outcall.answered` of a call in the go table | `on_answered` | puts, then `outcall.result`, or `viva.parse_next` when a walk pauses |
-| `clock.tick` while a walk is open | `on_tick` | `viva.parse_slice` for the open walk (ruling BH1) |
-| `viva.parse_slice` of the open walk | `on_parse_slice` | the next slice: puts, then `parse_next` or `result` |
-| `rt.step_refused` of a put of this module | `on_step_refused` | `viva.pull_again` with the window of the refused range |
+| `outcall.answered` of a call in the go table | `on_answered` | puts, then `outcall.result`, or `viva.parse_next` when a walk pauses; `clock.wake` |
+| `clock.tick` | `on_tick` | `viva.parse_slice` for the open walk (ruling BH1); `clock.wake` |
+| `viva.parse_slice` of the open walk | `on_parse_slice` | the next slice: puts, then `parse_next` or `result`; the tick's `clock.wake` |
+| `rt.step_refused` of a put of this module | `on_step_refused` | `viva.pull_again` with the window of the refused range; `clock.wake` |
 
 | Selector | Folds | Content |
 |---|---|---|
-| `viva.walk` | `outcall.go`, `answered`, `result`, `done`, `viva.parse_next`, `viva.parse_slice`, `viva.pull_again`, `rt.started` | the go table, the call being read, the open walk, its slice count and two put ranges |
+| `viva.walk` | `outcall.go`, `answered`, `result`, `done`, `viva.parse_next`, `viva.parse_slice`, `viva.pull_again`, `rt.started`, `clock.tick`, `clock.wake` | the go table, the call being read, the open walk, its slice count, two put ranges, the pending wake and the second of the last tick |
 | `viva.config` | `viva.config_set` (T679a: replaces the whole config; initial from the instance, D49) | up to 16 till terminals and the configured start day |
 
 Puts: `bank.cardpay.put_sale`, `put_taken_up_to`, `bank.wallet.put_balance`, `put_beneficiary`,
-`put_beneficiary_name`, `put_txn`. At most 64 of a kind in one step (two marks). The scratch is the walker
-(`viva_parse_scratch`, 40 KiB).
+`put_beneficiary_name`, `put_txn`. At most 64 of a kind in one step (two marks). The scratch (26,400 bytes, within `VIVA_PARSE_SCRATCH_BYTES`, 40 KiB)
+holds the walker and a copy of the walk the wake is judged on.
 
 Go table (ruling BH2): the fold of `outcall.go` keeps the last four calls of operations 1..5 (`go_seq`, call,
 operation, argument; the oldest is replaced). An `outcall.answered` is claimed only when its `go_seq` is in the table
@@ -91,7 +91,7 @@ mark. What a `need_s` reads is the walk: 1 while `walking` (the tick's slice eit
 otherwise, whatever the time and the reads. The only record that opens the wait is the module's own `viva.parse_next`,
 emitted in an `outcall.answered` or `viva.parse_slice` step of this subsystem (that step posts); `outcall.result`,
 `outcall.done`, `outcall.go` and `rt.started` close it. No wait survives a start, so the `rt.started` step owes
-nothing. The module posts no `clock.wake` yet (tasks P720 onward).
+nothing.
 
 ## Choices where the design is silent
 
@@ -106,6 +106,16 @@ nothing. The module posts no `clock.wake` yet (tasks P720 onward).
   start date text (`viva_request`, `viva_sync`); the session token cases (the token never reaches this module); the
   NULL argument, small arena and refused command cases (no pointer is public; the runtime refuses a step that overflows).
 
+## The wake (P751)
+
+The need (`viva_parse_need`, probe on `viva.walk`) is 1 second while a walk is open, else none: the walk goes on one
+slice a tick. `wake_s` sits in the walk's former reserved bytes; `tick_at_s` (appended, the walk is 672 bytes) keeps the
+second of the last tick. Each handler folds its input and its own emits on the scratch copy at the emit sites, then
+posts after the step: an answer or a refusal posts as M9 (1 unless the pending wake is already 1), a tick posts its need
+from `at_s` unless it emitted a slice, and the slice handler, which runs inside the tick's step, posts the tick's wake
+from the stored `tick_at_s`, so a tick step posts exactly one wake. `viva_parse_wake_test` holds the named cases; the
+fuzz folds the wakes into its model and judges the need after each delivery.
+
 ## Mutation
 
 The type object's member loop (`take_type`) checks neither a failed skip nor how the loop ended: jpull's error and end
@@ -119,11 +129,12 @@ way.
 | `viva_parse.h` | constants, config, state and the module |
 | `src/viva_parse_on.c`, `run.c`, `slice.c` | handlers, first checks, slices, results and continuations |
 | `src/viva_parse_fold.c` | folds of `viva.walk` |
+| `src/viva_parse_wake.c` | the need, the probe, the scratch copy and the wake posts |
 | `src/viva_parse_config.c` | the fold of `viva.config_set` into `viva.config` |
 | `src/viva_parse_verdict.c`, `survey.c`, `window.c` | status, envelope, token and window rules |
 | `src/viva_parse_read.c`, `rows.c` | the JSON reader and the row walk |
 | `src/viva_parse_sales.c`, `wallets.c`, `payees.c` | the rows of each operation |
-| `src/viva_parse_text.c`, `ids.c` | money, time, status letters, texts, ids and IBANs |
+| `src/viva_parse_text.c`, `ids.c` | status letters and IBANs; money, times, texts and ids are read by the helper `systems/outside/viva/viva_text` |
 | `src/viva_parse_glue.c`, `glue.h` | declarations, thunks and emits in the evborders templates |
 | `tests/viva_parse_bench.c`, `bench_records.c`, `bench_doc.c` | the evtest kit bench (plain and with the outcall queue), its record log and invented fixtures |
 | `tests/*_test.c` | one suite per behaviour family |

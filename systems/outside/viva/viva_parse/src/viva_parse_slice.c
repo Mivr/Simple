@@ -49,7 +49,7 @@ static bool emit_next(const viva_parse_job *job, const viva_parse_walker *walker
     memcpy(next.hash, job->hash, sizeof next.hash);
     memcpy(next.arg, job->arg, sizeof next.arg);
     memcpy(next.done, &walker->done, sizeof next.done);
-    (void)viva_parse_emit_parse_next(out, &next);
+    if (viva_parse_emit_parse_next(out, &next)) viva_parse_after_next(out, &next);
     return true;
 }
 

@@ -63,6 +63,7 @@ evtest_rc viva_parse_bench_answered(const outcall_answered *fixed, core_str_t bo
 evtest_rc viva_parse_bench_answer(uint16_t status, core_str_t body);
 evtest_rc bench_answer_blob(uint16_t status, core_str_t body);
 evtest_rc viva_parse_bench_tick(void);
+evtest_rc viva_parse_bench_tick_at(uint32_t at_s);
 evtest_rc bench_want(uint16_t operation, const viva_arg *arg);
 evtest_rc viva_parse_bench_fold(uint16_t kind, const void *payload, uint32_t length, bool stored);
 evtest_rc viva_parse_bench_deliver(uint16_t kind, const void *payload, uint32_t length);

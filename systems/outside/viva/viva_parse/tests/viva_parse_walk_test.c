@@ -146,6 +146,8 @@ static void t_a_refused_step_leaves_the_conversation_open(ctest_t *test) {
     before = *bench_walk();
     viva_parse_bench_refusing(true);
     CHECK_EQ_U64(test, viva_parse_bench_tick(), EVTEST_REFUSED);
+    CHECK_EQ_U64(test, bench_walk()->wake_s, 0);
+    before.wake_s = 0;
     CHECK_EQ_MEM(test, bench_walk(), sizeof before, &before, sizeof before);
     viva_parse_bench_refusing(false);
     parsed = viva_parse_bench_finish(1);

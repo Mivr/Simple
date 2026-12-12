@@ -81,5 +81,5 @@ void viva_parse_token(const viva_parse_job *job, const outcall_answered *event, 
     outcall_result result;
     viva_parse_result_base(job, &result);
     result.outcome = token_verdict(event, result.done_arg);
-    (void)viva_parse_emit_result(out, &result);
+    if (viva_parse_emit_result(out, &result)) viva_parse_after_result(out, &result);
 }

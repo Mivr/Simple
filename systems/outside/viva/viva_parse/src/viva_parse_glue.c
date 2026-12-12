@@ -70,6 +70,18 @@ static void viva_parse_walk_thunk_started(void *state, const ev_head *head, cons
     viva_parse_walk_on_started(state, head, &event);
 }
 
+static void viva_parse_walk_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    viva_parse_walk_on_clock_tick(state, head, &event);
+}
+
+static void viva_parse_walk_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    viva_parse_walk_on_clock_wake(state, head, &event);
+}
+
 static void viva_parse_walk_thunk_parse_slice(void *state, const ev_head *head, const unsigned char *payload) {
     viva_parse_slice event;
     memcpy(&event, payload, sizeof event);
@@ -87,14 +99,17 @@ static const ev_emit viva_parse_answered_emits[] = {
     {.kind = OUTSIDE_FOREIGN_BANK_WALLET_PUT_TXN, .most = VIVA_PARSE_KIND_MOST, .entry = &bank_wallet_put_txn_entry},
     {.kind = VIVA_OUTCALL_RESULT, .most = 1, .entry = &outcall_result_entry},
     {.kind = VIVA_PARSE_NEXT, .most = 1, .entry = &viva_parse_next_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit viva_parse_tick_emits[] = {
     {.kind = VIVA_PARSE_SLICE, .most = 1, .entry = &viva_parse_slice_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit viva_parse_step_refused_emits[] = {
     {.kind = VIVA_PULL_AGAIN, .most = 1, .entry = &viva_pull_again_entry},
+    {.kind = VIVA_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static void viva_parse_config_thunk_config_set(void *state, const ev_head *head, const unsigned char *payload) {
@@ -130,6 +145,8 @@ static const ev_fold viva_parse_walk_folds[] = {
      .fold = viva_parse_walk_thunk_started},
     {.kind = VIVA_PARSE_SLICE, .least = sizeof(viva_parse_slice), .entry = &viva_parse_slice_entry,
      .fold = viva_parse_walk_thunk_parse_slice},
+    {.kind = VIVA_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry, .fold = viva_parse_walk_thunk_clock_tick},
+    {.kind = VIVA_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry, .fold = viva_parse_walk_thunk_clock_wake},
 };
 
 static const ev_fold viva_parse_config_folds[] = {
@@ -158,7 +175,7 @@ const ev_module viva_parse_module = {
     .selectors = viva_parse_selectors,
     .selector_count = sizeof viva_parse_selectors / sizeof viva_parse_selectors[0],
     .state_bytes = sizeof(viva_parse_state),
-    .scratch_bytes = sizeof(viva_parse_walker),
+    .scratch_bytes = sizeof(viva_parse_room),
 };
 
 const viva_parse_walk *viva_parse_read_walk(const ev_view *view) {

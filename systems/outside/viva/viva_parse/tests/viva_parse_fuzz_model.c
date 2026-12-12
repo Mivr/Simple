@@ -151,7 +151,22 @@ static void fold_records(viva_parse_walk *walk, uint16_t kind, const void *paylo
     if (kind == VIVA_PARSE_SLICE && same_slice(walk, payload)) walk->step_first = seq + 1u;
 }
 
+static void fold_clock(viva_parse_walk *walk, uint16_t kind, const void *payload) {
+    clock_tick tick;
+    clock_wake wake;
+    if (kind == VIVA_CLOCK_TICK) {
+        memcpy(&tick, payload, sizeof tick);
+        walk->wake_s = 0;
+        walk->tick_at_s = tick.at_s;
+    }
+    if (kind == VIVA_CLOCK_WAKE) {
+        memcpy(&wake, payload, sizeof wake);
+        walk->wake_s = clockwake_fold(walk->wake_s, &wake);
+    }
+}
+
 void viva_parse_model_fold(viva_parse_walk *walk, uint16_t kind, const void *payload, uint64_t seq) {
+    fold_clock(walk, kind, payload);
     if (kind == VIVA_OUTCALL_GO) fold_go(walk, payload, seq);
     if (kind == VIVA_OUTCALL_ANSWERED) fold_answered(walk, payload, seq);
     if (kind == VIVA_OUTCALL_DONE) fold_done(walk, payload);

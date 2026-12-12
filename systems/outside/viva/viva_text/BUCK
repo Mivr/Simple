@@ -1,0 +1,19 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+c_library(
+    name = "viva_text",
+    srcs = glob(["src/*.c"]),
+    headers = ["viva_text.h"],
+    deps = [
+        "//lib/fmt/eutime:eutime",
+        "//lib/view/argtext:argtext",
+    ],
+    exported_deps = ["//lib/base/core:core"],
+    visibility = ["//systems/outside/viva/..."],
+)
+
+c_test(
+    name = "viva_text_test",
+    srcs = ["tests/viva_text_test.c"],
+    deps = [":viva_text"],
+)

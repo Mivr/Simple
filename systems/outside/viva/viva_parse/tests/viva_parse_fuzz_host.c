@@ -14,6 +14,8 @@ static viva_parse_state host_state;
 static viva_parse_scratch host_scratch_room;
 static fuzz_output outputs[FUZZ_OUTPUTS];
 static uint32_t output_count;
+static clock_wake host_wakes[FUZZ_OUTPUTS];
+static uint32_t host_wake_count;
 static unsigned char blob_hash[VIVA_HASH_BYTES];
 static core_str_t blob_body;
 static uint32_t blob_reads;
@@ -85,7 +87,6 @@ static void host_commit(ev_out *out) {
 
 static void *host_scratch(ev_out *out, uint32_t *bytes) {
     (void)out;
-    memset(&host_scratch_room, 0, sizeof host_scratch_room);
     *bytes = sizeof host_scratch_room;
     return &host_scratch_room;
 }
@@ -127,6 +128,22 @@ void host_fold(uint16_t kind, const void *payload, uint32_t len) {
     fold_one(kind, payload, len, host_seq++);
 }
 
+static void split_wakes(void) {
+    uint32_t kept = 0;
+    host_wake_count = 0;
+    for (uint32_t index = 0; index < output_count; index++) {
+        if (outputs[index].head.kind != VIVA_CLOCK_WAKE) {
+            if (kept != index) outputs[kept] = outputs[index];
+            kept++;
+            continue;
+        }
+        viva_parse_fuzz_require(outputs[index].head.len == sizeof(clock_wake));
+        memcpy(&host_wakes[host_wake_count], outputs[index].payload, sizeof(clock_wake));
+        host_wake_count++;
+    }
+    output_count = kept;
+}
+
 static uint64_t handled_seq;
 
 static void handle(const ev_handler *row, const unsigned char *payload, uint32_t length, uint32_t tail_bytes) {
@@ -142,8 +159,16 @@ static void handle(const ev_handler *row, const unsigned char *payload, uint32_t
     blob_reads = 0;
     handled = payload;
     handled_bytes = fixed;
+    memset(&host_scratch_room, 0, sizeof host_scratch_room);
     row->handle(&view, &head, payload, &turn.out);
     viva_parse_fuzz_require(!turn.reserved);
+    split_wakes();
+}
+
+static void holds_p(void) {
+    clockwake_need need = viva_parse_need(&host_state.walk, INT64_MIN);
+    viva_parse_fuzz_require(host_wake_count <= 1u);
+    viva_parse_fuzz_require(need.seconds == 0 || (host_state.walk.wake_s > 0 && host_state.walk.wake_s <= need.seconds));
 }
 
 static void fold_outputs(void) {
@@ -151,6 +176,17 @@ static void fold_outputs(void) {
         outputs[index].head.seq = host_seq++;
         fold_one(outputs[index].head.kind, outputs[index].payload, outputs[index].head.len, outputs[index].head.seq);
     }
+    for (uint32_t index = 0; index < host_wake_count; index++) {
+        fold_one(VIVA_CLOCK_WAKE, (const unsigned char *)&host_wakes[index], sizeof host_wakes[index], host_seq);
+        host_seq++;
+    }
+}
+
+static bool slice_follows(void) {
+    for (uint32_t index = 0; index < output_count; index++) {
+        if (outputs[index].head.kind == VIVA_PARSE_SLICE) return true;
+    }
+    return false;
 }
 
 void host_deliver(uint16_t kind, const unsigned char *payload, uint32_t length, uint32_t tail_bytes) {
@@ -158,6 +194,7 @@ void host_deliver(uint16_t kind, const unsigned char *payload, uint32_t length, 
     handle(handler_of(kind), payload, length, tail_bytes);
     fold_one(kind, payload, length, handled_seq);
     fold_outputs();
+    if (!slice_follows()) holds_p();
 }
 
 void host_follow(uint32_t index) {
@@ -167,4 +204,5 @@ void host_follow(uint32_t index) {
     handled_seq = record.head.seq;
     handle(handler_of(record.head.kind), record.payload, record.head.len, 0);
     fold_outputs();
+    holds_p();
 }

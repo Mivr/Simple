@@ -279,6 +279,17 @@ static void check_outputs(uint32_t final) {
     if (final == 3) check_refusal(outputs);
 }
 
+static void fold_wakes(void) {
+    uint32_t wakes = evtest_wake_count(&viva_parse_bench_kit()->bench);
+    for (uint32_t index = 0; index < wakes; index++) {
+        evtest_wake_record seen;
+        clock_wake wake;
+        viva_parse_fuzz_require(evtest_wake(&viva_parse_bench_kit()->bench, index, &seen));
+        wake = (clock_wake){.after_s = seen.after_s, .from_s = seen.from_s};
+        viva_parse_model_fold(&model, VIVA_CLOCK_WAKE, &wake, 0);
+    }
+}
+
 static void fold_after(const evtest_event *event, uint64_t seq) {
     uint32_t outputs = evtest_output_count(&viva_parse_bench_kit()->bench);
     viva_parse_model_fold(&model, event->kind, event->payload, seq);
@@ -289,6 +300,7 @@ static void fold_after(const evtest_event *event, uint64_t seq) {
         memcpy(payload, bytes, head.len < sizeof payload ? head.len : sizeof payload);
         if (head.len <= sizeof payload) viva_parse_model_fold(&model, head.kind, payload, head.seq);
     }
+    fold_wakes();
     viva_parse_fuzz_require(evtest_kit_fold_delivery(viva_parse_bench_kit(), event) == EVTEST_OK);
     viva_parse_fuzz_require(memcmp(bench_walk(), &model, sizeof model) == 0);
 }

@@ -7,18 +7,19 @@ c_library(
     deps = [
         "//lib/fmt/eutime:eutime",
         "//lib/view/argcode:argcode",
-        "//lib/view/argtext:argtext",
     ],
     exported_deps = [
         "//lib/base/core:core",
         "//lib/fmt/jpull:jpull",
         "//lib/mod/clock/catalog:catalog",
+        "//lib/mod/clock/catalog:wake",
         "//lib/mod/outcall/catalog:catalog",
         "//lib/rt/evcontract:evcontract",
         "//lib/rt/evdecl:evdecl",
         "//systems/money/bank/catalog:catalog",
         "//systems/outside/foreign:foreign",
         "//systems/outside/viva/catalog:catalog",
+        "//systems/outside/viva/viva_text:viva_text",
     ],
     visibility = ["PUBLIC"],
 )
@@ -42,6 +43,12 @@ c_library(
         "//systems/outside/foreign:foreign",
         "//systems/outside/viva/catalog:catalog",
     ],
+)
+
+c_test(
+    name = "viva_parse_wake_test",
+    srcs = ["tests/viva_parse_wake_test.c"],
+    deps = [":bench"],
 )
 
 c_test(

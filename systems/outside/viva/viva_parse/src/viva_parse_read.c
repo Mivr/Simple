@@ -80,14 +80,14 @@ static bool scalar_text(const viva_parse_reader *reader, jpull_kind_t kind, core
 bool viva_parse_value_u64(const viva_parse_reader *reader, jpull_kind_t kind, uint64_t most, uint64_t *value) {
     core_str_t text;
     uint64_t parsed;
-    if (!scalar_text(reader, kind, &text) || !viva_parse_digits_u64(text, &parsed) || parsed > most) return false;
+    if (!scalar_text(reader, kind, &text) || !viva_text_digits_u64(text, &parsed) || parsed > most) return false;
     *value = parsed;
     return true;
 }
 
 bool viva_parse_value_cents(const viva_parse_reader *reader, jpull_kind_t kind, int64_t *cents) {
     core_str_t text;
-    return scalar_text(reader, kind, &text) && viva_parse_cents(text, cents);
+    return scalar_text(reader, kind, &text) && viva_text_cents(text, cents);
 }
 
 bool viva_parse_value_string(const viva_parse_reader *reader, jpull_kind_t kind, core_str_t *text) {

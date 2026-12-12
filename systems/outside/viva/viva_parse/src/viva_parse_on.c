@@ -57,7 +57,7 @@ static viva_parse_job resume_job(const viva_parse_walk *walk, const viva_parse_b
     return job;
 }
 
-void viva_parse_on_answered(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
+void viva_parse_answered_decide(const ev_view *view, const ev_head *head, const outcall_answered *event, ev_out *out) {
     const viva_parse_walk *walk = viva_parse_read_walk(view);
     const viva_parse_config *config = viva_parse_read_config(view);
     viva_parse_walker *walker = walker_of(out);
@@ -75,7 +75,7 @@ void viva_parse_on_answered(const ev_view *view, const ev_head *head, const outc
     }
 }
 
-void viva_parse_on_tick(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
+void viva_parse_tick_decide(const ev_view *view, const ev_head *head, const clock_tick *event, ev_out *out) {
     const viva_parse_walk *walk = viva_parse_read_walk(view);
     viva_parse_slice slice;
     (void)head;
@@ -87,10 +87,10 @@ void viva_parse_on_tick(const ev_view *view, const ev_head *head, const clock_ti
     slice.rows = walk->next.rows;
     slice.phase = walk->next.phase;
     memcpy(slice.hash, walk->next.hash, sizeof slice.hash);
-    (void)viva_parse_emit_parse_slice(out, &slice);
+    if (viva_parse_emit_parse_slice(out, &slice)) viva_parse_after_slice(out, &slice);
 }
 
-void viva_parse_on_parse_slice(const ev_view *view, const ev_head *head, const viva_parse_slice *event, ev_out *out) {
+void viva_parse_slice_decide(const ev_view *view, const ev_head *head, const viva_parse_slice *event, ev_out *out) {
     const viva_parse_walk *walk = viva_parse_read_walk(view);
     const viva_parse_config *config = viva_parse_read_config(view);
     viva_parse_walker *walker = walker_of(out);
@@ -114,7 +114,7 @@ static const viva_parse_range *refused_range(const viva_parse_walk *walk, uint64
     return NULL;
 }
 
-void viva_parse_on_step_refused(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
+void viva_parse_refused_decide(const ev_view *view, const ev_head *head, const ev_step_refused *event, ev_out *out) {
     const viva_parse_walk *walk = viva_parse_read_walk(view);
     const viva_parse_range *range;
     viva_pull_again again;
@@ -125,5 +125,5 @@ void viva_parse_on_step_refused(const ev_view *view, const ev_head *head, const 
     memset(&again, 0, sizeof again);
     again.operation = range->operation;
     memcpy(again.arg, range->arg, sizeof again.arg);
-    (void)viva_parse_emit_pull_again(out, &again);
+    if (viva_parse_emit_pull_again(out, &again)) viva_parse_after_pull_again(out, &again);
 }

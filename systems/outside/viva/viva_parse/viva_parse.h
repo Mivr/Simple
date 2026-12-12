@@ -1,9 +1,11 @@
 #ifndef SYSTEMS_OUTSIDE_VIVA_VIVA_PARSE_VIVA_PARSE_H
 #define SYSTEMS_OUTSIDE_VIVA_VIVA_PARSE_VIVA_PARSE_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evdecl/evdecl.h"
 #include "systems/outside/viva/catalog/viva_catalog.h"
 
@@ -70,9 +72,12 @@ typedef struct viva_parse_walk {
     viva_parse_next next;
     uint8_t walking;
     uint8_t slices;
-    uint8_t reserved[6];
+    uint8_t reserved[2];
+    uint32_t wake_s;
     viva_parse_range current;
     viva_parse_range ended;
+    uint32_t tick_at_s;
+    uint32_t tick_reserved;
 } viva_parse_walk;
 
 typedef struct viva_parse_config {
@@ -94,11 +99,15 @@ typedef struct viva_parse_state {
 
 _Static_assert(sizeof(viva_parse_book) == 80, "a book is 80 bytes");
 _Static_assert(sizeof(viva_parse_range) == 80, "a range is 80 bytes");
-_Static_assert(sizeof(viva_parse_walk) == 664, "the walk is 664 bytes");
+_Static_assert(sizeof(viva_parse_walk) == 672, "the walk is 672 bytes");
 _Static_assert(sizeof(viva_parse_config) == 72, "the config is 72 bytes");
 _Static_assert(VIVA_PARSE_TERMINALS_MAX == VIVA_CONFIG_TERMINALS, "the config holds every terminal of viva.config_set");
 
 void viva_parse_config_from(const viva_config_set *event, viva_parse_config *config);
+clockwake_need viva_parse_need(const viva_parse_walk *walk, int64_t time_us);
+clockwake_need viva_parse_need_view(const ev_view *view, int64_t time_us);
+
+extern const clockwake_probe viva_parse_clock_probe;
 
 extern const ev_module viva_parse_module;
 

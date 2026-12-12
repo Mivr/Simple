@@ -11,8 +11,9 @@
 #include "lib/rt/evcontract/evcontract.h"
 #include "systems/money/bank/catalog/bank_catalog.h"
 #include "systems/outside/viva/viva_parse/viva_parse.h"
+#include "systems/outside/viva/viva_text/viva_text.h"
 
-enum { VIVA_PARSE_STRING_BYTES = 4096, VIVA_PARSE_JSON_DEPTH = 16, VIVA_PARSE_IBAN_RAW_MAX = 64, VIVA_PARSE_ID_BYTES = 16 };
+enum { VIVA_PARSE_STRING_BYTES = 4096, VIVA_PARSE_JSON_DEPTH = 16, VIVA_PARSE_IBAN_RAW_MAX = 64, VIVA_PARSE_ID_BYTES = VIVA_TEXT_ID_BYTES };
 
 enum { VIVA_PARSE_TAKE_SKIP, VIVA_PARSE_TAKE_DONE, VIVA_PARSE_TAKE_FAIL };
 enum { VIVA_PARSE_MEMBER_VALUE, VIVA_PARSE_MEMBER_END, VIVA_PARSE_MEMBER_BROKEN };
@@ -135,6 +136,17 @@ typedef struct viva_parse_job {
 
 _Static_assert(sizeof(viva_parse_walker) <= VIVA_PARSE_SCRATCH_BYTES, "the walker fits the scratch");
 
+typedef struct viva_parse_room {
+    viva_parse_walker walker;
+    viva_parse_walk after;
+    ev_head head;
+    bool begun;
+    bool sliced;
+    uint8_t reserved[6];
+} viva_parse_room;
+
+_Static_assert(sizeof(viva_parse_room) <= VIVA_PARSE_SCRATCH_BYTES, "the walker and a copy of the walk fit the scratch");
+
 uint8_t viva_parse_phase_of(uint16_t operation);
 const viva_parse_book *viva_parse_call_of(const viva_parse_walk *walk, uint64_t go_seq);
 bool viva_parse_claims(const viva_parse_walk *walk, uint64_t go_seq);
@@ -175,14 +187,7 @@ int viva_parse_wallets(viva_parse_walker *walker);
 int viva_parse_txns(viva_parse_walker *walker);
 int viva_parse_payees_slice(viva_parse_walker *walker, const viva_parse_job *job);
 
-bool viva_parse_digits_u64(core_str_t text, uint64_t *value);
-bool viva_parse_cents(core_str_t number, int64_t *cents);
-bool viva_parse_time_utc(core_str_t text, int64_t *utc);
 uint8_t viva_parse_status_code(core_str_t status_id);
-size_t viva_parse_cut_text(core_str_t text, size_t cap);
-size_t viva_parse_clean_copy(core_str_t text, char *out, size_t cap, bool *cut);
-bool viva_parse_uuid(core_str_t text, uint8_t ident[VIVA_PARSE_ID_BYTES]);
-bool viva_parse_account_id(core_str_t text, uint8_t account[VIVA_PARSE_ID_BYTES]);
 bool viva_parse_iban_clean(core_str_t raw, char out[BANK_IBAN_MAX], uint8_t *length);
 
 #endif

@@ -67,7 +67,7 @@ static void take_txn_text(const viva_parse_reader *reader, jpull_kind_t kind, ch
     core_str_t text;
     bool cut;
     if (!viva_parse_value_string(reader, kind, &text)) return;
-    *length = (uint8_t)viva_parse_clean_copy(text, out, BANK_TXN_TEXT_MAX, &cut);
+    *length = (uint8_t)viva_text_clean_copy(text, out, BANK_TXN_TEXT_MAX, &cut);
 }
 
 static void take_txn_numbers(const viva_parse_reader *reader, viva_parse_txn_row *row, uint8_t key, jpull_kind_t kind) {
@@ -93,9 +93,9 @@ static int txn_field(viva_parse_walker *walker, uint8_t key, jpull_kind_t kind) 
     viva_parse_txn_row *row = &walker->txn;
     const viva_parse_reader *reader = &walker->reader;
     core_str_t text;
-    if (key == TXN_ID) row->id_ok = viva_parse_value_string(reader, kind, &text) && viva_parse_uuid(text, row->txn.txn_id);
+    if (key == TXN_ID) row->id_ok = viva_parse_value_string(reader, kind, &text) && viva_text_uuid(text, row->txn.txn_id);
     if (key == TXN_CREATED) {
-        row->created_ok = viva_parse_value_string(reader, kind, &text) && viva_parse_time_utc(text, &row->txn.created_utc);
+        row->created_ok = viva_parse_value_string(reader, kind, &text) && viva_text_time_utc(text, &row->txn.created_utc);
     }
     if (key == TXN_USER) take_txn_text(reader, kind, row->txn.text, &row->txn.text_len);
     if (key == TXN_COUNTER) take_txn_text(reader, kind, row->counter, &row->counter_len);

@@ -16,7 +16,7 @@ void viva_parse_give_up(const viva_parse_job *job, uint8_t outcome, ev_out *out)
     outcall_result result;
     viva_parse_result_base(job, &result);
     result.outcome = outcome;
-    (void)viva_parse_emit_result(out, &result);
+    if (viva_parse_emit_result(out, &result)) viva_parse_after_result(out, &result);
 }
 
 static uint32_t commands_of(uint16_t operation, const viva_done *done) {
@@ -41,7 +41,7 @@ void viva_parse_result(const viva_parse_job *job, const viva_parse_walker *walke
                            .answer = done.answer};
     }
     memcpy(result.done_arg, &done, sizeof done);
-    (void)viva_parse_emit_result(out, &result);
+    if (viva_parse_emit_result(out, &result)) viva_parse_after_result(out, &result);
 }
 
 static void refuse(const viva_parse_job *job, viva_parse_walker *walker, uint8_t outcome, ev_out *out) {

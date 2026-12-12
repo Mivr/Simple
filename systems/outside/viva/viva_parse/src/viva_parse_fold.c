@@ -154,3 +154,14 @@ void viva_parse_walk_on_started(viva_parse_walk *state, const ev_head *head, con
     memset(state, 0, sizeof *state);
     state->ended = ended;
 }
+
+void viva_parse_walk_on_clock_tick(viva_parse_walk *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    state->wake_s = 0;
+    state->tick_at_s = event->at_s;
+}
+
+void viva_parse_walk_on_clock_wake(viva_parse_walk *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

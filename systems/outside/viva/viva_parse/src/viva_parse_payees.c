@@ -13,7 +13,7 @@ static const uint8_t no_account[VIVA_PARSE_ID_BYTES];
 
 static bool take_account(const viva_parse_reader *reader, jpull_kind_t kind, uint8_t account[VIVA_PARSE_ID_BYTES]) {
     if ((kind != JP_STRING && kind != JP_NUMBER) || reader->tok.overlong) return false;
-    return viva_parse_account_id(reader->tok.text, account);
+    return viva_text_account_id(reader->tok.text, account);
 }
 
 static bool take_name(const viva_parse_reader *reader, jpull_kind_t kind, viva_parse_payee *payee, bool friendly) {
@@ -22,7 +22,7 @@ static bool take_name(const viva_parse_reader *reader, jpull_kind_t kind, viva_p
     uint8_t length;
     if (kind == JP_NULL) return true;
     if (!viva_parse_value_string(reader, kind, &text)) return false;
-    length = (uint8_t)viva_parse_clean_copy(text, friendly ? payee->friendly : payee->name, BANK_NAME_MAX, &cut);
+    length = (uint8_t)viva_text_clean_copy(text, friendly ? payee->friendly : payee->name, BANK_NAME_MAX, &cut);
     if (friendly) {
         payee->friendly_len = length;
         payee->friendly_flags = cut ? BANK_NAME_CUT : 0;
