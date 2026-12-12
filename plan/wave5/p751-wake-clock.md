@@ -1,5 +1,32 @@
 # P751: the wake-based clock (design for the lead, before coding)
 
+## P751 summary (cutover notes)
+
+P751 switched the parity runner to the asked clock, which answers outside calls inline. Trial: 846/850 targets.
+Differences are accepted only by written entries in these classes:
+- end settle: a stamp moved forward to the step's settle end;
+- boot lead: a stamp, or now a formatted local minute, the new run wrote inside its start rest, moved back by exactly the boot lead;
+- forward-at calm landing;
+- poll phase: one offset per call series of polls;
+- poll-edge: a poll at the case's edge that one side lacks;
+- restart cut: a pull cut short by a restart, in cases that have a restart;
+- unanswered-repeat: d1 only, one per case; one unanswered status-0 poll whose nearest same-call neighbour (never the cold empty-cursor poll) has the same request.
+Lead entries, 4 of 5 cases, each with a ruling and a cause:
+- icash receipt_in_the_drift (CU8): 14 s of restart rest plus 3 s of outcall pacing;
+- sync now_all (CU8): 3 s of outcall pacing;
+- icash login_retries (CU10): two-tick outcall pacing plus retry, each hop the back-off plus 4 s;
+- d1 want_restart (CU11): the interrupted pull resumes once changed is answered (CU9 point 1); the harness never answers changed, and the d1 head-of-line rule (P769) keeps the stream waiting.
+The pacing itself is product code: sync modules and the outcall queue act only on clock ticks. It is accepted for the cutover.
+Still failing:
+- d1_new pull_cold and website_missing: an extra first warm poll after the cold pull has no warm neighbour inside the case.
+- P767: new_access scripted_answers_reach_the_key_fetch, and feedback_new_get/list. Sign-in does not wait for the keys fetch. This is a known product finding, to be fixed after the cutover by the driver hold.
+Post-cutover items:
+- P766: known resumes (sint2);
+- P767: sign-in waits for the keys fetch;
+- P768: the state guard's cost per step (sint);
+- P769: a failing d1 stream backs off on its own instead of blocking the others;
+- P770: outside calls go back to back, with a per-service minimum interval (1 s by default) set by events. Its acceptance check is that the lead entries become plain matches.
+
 Revision 4 of `perf-ticks.md` (mechanism K, rulings BK, BL, BQ) stands. This page says how P751 finishes it.
 
 **Where the tree is (d47dd36f).** P720 (tick 16 bytes, `clock.wake` in every listing catalog), P721 (`lib/drv/clock`,
@@ -834,6 +861,19 @@ Still failing, kept failing with the reason named:
    line is refused.
 5. P767 (feedback get/list, new_access) stays failing and marked: a known product finding, fixed after the cutover by
    the driver hold; the lead lists it for the owner as a cutover known issue.
+
+## CU12: the lead widening stays in the lead class, P751 made ready (sb1)
+
+1. The lead widening is confirmed inside the lead class only. casecmp now refuses a `none` side in a plain entry at
+   read time (before, such an entry was read and never matched), and a lead dump entry must name each line whole: its
+   selector is the first word of every line it names. A step is one number, so there is no range. Test
+   `the_lead_widening_stays_inside_the_lead_class`: a plain `none` (dump and step), a plain cross-call write, a lead
+   `*` selector, a lead line of another selector and a step range are all refused. The earlier rulings' own forms
+   stay as ruled: poll-edge and restart-cut `none` (CU7), restart-cut cross-call pairs (CU7), GET-read reorders (CU1)
+   and the unanswered-repeat `old none` (CU9, CU10).
+2. pull_cold and website_missing stay failing (summary above): the extra warm poll is the case's last, and a longer
+   case would mean re-recording the old side. The fifth lead slot stays free.
+3. The summary stands at the top of this page.
 
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 

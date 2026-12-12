@@ -2119,3 +2119,8 @@ side that is not the cold pull's empty-cursor poll; nothing else loosened, one p
 formatted minute only when it equals the floor-to-minute of the exactly shifted boot-rest time. (4) want_restart is the
 fourth lead entry (CU9 point 1, P769); four of five used, nothing new without the lead. (5) P767 stays failing and
 marked, a cutover known issue fixed after the cutover by the driver hold.
+CU12 (1) The want_restart widening (one-side none against an exchange, cross-call pairs) is confirmed inside the lead
+class only; each lead entry names every line explicitly, and casecmp refuses either form outside a lead entry. (2)
+pull_cold and website_missing stay failing; the fifth lead slot stays free. (3) The P751 summary heads
+p751-wake-clock.md. (4) P751 is made merge-ready on wave5's tip as sb1/P751-ready; the lead decides the merge with the
+cutover order.

@@ -155,7 +155,7 @@ static const char cut_lacks[] = "case c1 dump exchange restart-cut\nold none\nne
 static void t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry(ctest_t *test) {
     casekit_sides sides = {transcript, transcript, polls_old, polls_new};
     CHECK_EQ_I64(test, compare_with("", sides), CASECMP_FAIL);
-    CHECK_EQ_I64(test, compare_with(plain_lacks, sides), CASECMP_FAIL);
+    CHECK_EQ_I64(test, casekit_accept(plain_lacks), CASE_E_INVALID);
     CHECK_EQ_U64(test, casekit_counts().accepted, 0);
     CHECK_EQ_I64(test, compare_with(edge_lacks, sides), CASECMP_PASS);
     CHECK_EQ_U64(test, casekit_counts().accepted, 1);
@@ -227,6 +227,22 @@ static void t_lead_entries_may_name_at_most_five_cases(ctest_t *test) {
     CHECK_EQ_STR(test, casekit_why(), "accepted line 16: lead entries name more than 5 cases");
 }
 
+static void t_the_lead_widening_stays_inside_the_lead_class(ctest_t *test) {
+    static const char star[] = "case c1 dump * lead CU11 cause\nold none\nnew exchange viva t 200 GET /t?to=2 \n";
+    static const char other_word[] = "case c1 dump exchange lead CU11 cause\nold exchange viva t 200 GET /t \nnew people 2 Bob\n";
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange\nold exchange viva t 200 GET /t \nnew none\n"), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(),
+                 "accepted line 3: a side of none (a line one side lacks) is allowed only in a poll-edge, restart-cut or lead entry, "
+                 "on one side, the other an exchange");
+    CHECK_EQ_I64(test, casekit_accept("case c1 step 2\nold none\nnew 2 1 Refused: nope.\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept(write_swapped), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept(star), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(),
+                 "accepted line 3: a lead dump entry names each line whole: its selector is the first word of every line it names");
+    CHECK_EQ_I64(test, casekit_accept(other_word), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 step 2-4 lead CU11 cause\nold 2 1 Refused: no.\nnew 2 1 Refused: nope.\n"), CASE_E_INVALID);
+}
+
 static const char repeat_old[] = "people 1 Ann\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
 static const char repeat_new[] = "people 1 Ann\nexchange d1 q 0 POST /p {a}\nexchange d1 q 200 POST /p {a}\nexchange d1 q 0 POST /p {a}\n";
 static const char repeat_entry[] = "case c1 dump exchange unanswered-repeat 2\nold none\nnew exchange d1 q 0 POST /p {a}\n";
@@ -295,6 +311,7 @@ CTEST_SUITE("casecmp",
             {"an_unanswered_repeat_is_read_only_as_written", t_an_unanswered_repeat_is_read_only_as_written},
             {"an_unanswered_repeat_looks_past_the_cold_poll", t_an_unanswered_repeat_looks_past_the_cold_poll},
             {"a_lead_entry_may_name_an_exchange_one_side_lacks", t_a_lead_entry_may_name_an_exchange_one_side_lacks},
+            {"the_lead_widening_stays_inside_the_lead_class", t_the_lead_widening_stays_inside_the_lead_class},
             {"a_lead_entry_names_a_ruling_and_a_cause", t_a_lead_entry_names_a_ruling_and_a_cause},
             {"lead_entries_may_name_at_most_five_cases", t_lead_entries_may_name_at_most_five_cases},
             {"a_line_one_side_lacks_is_accepted_only_by_a_classed_entry", t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry},

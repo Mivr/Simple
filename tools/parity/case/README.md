@@ -138,7 +138,9 @@ The case passes only when every line is equal or is matched by one accepted entr
 - a dump or step entry may also name the class `lead` with a ruling and a written cause (rulings CU8, CU10, CU11):
   `case <id> dump <selector> lead CU<n> <cause>` or `case <id> step <n> lead CU<n> <cause>`. It pairs its two lines
   exactly, as a plain entry does; on an `exchange` entry it may write `none` for one side (never both, the other an
-  exchange) and may pair two different calls, so a whole case the lead rules on can be named (ruling CU11 point 4). The lead entries of a file name at most five cases, and
+  exchange) and may pair two different calls, so a whole case the lead rules on can be named (ruling CU11 point 4, confirmed in CU12 inside the lead class
+  only). A lead dump entry names each line whole: its selector is the first word of every line it names. A plain entry
+  (no class) never writes `none`; casecmp refuses it when it reads the file. The lead entries of a file name at most five cases, and
   `tools/parity/accepted/tests/accepted_test.c` holds the whole trial to five cases. Only the lead writes them, for a
   difference whose every second has one named cause.
 - `case <id> dump exchange unanswered-repeat <n>` with `old none` and the new line (rulings CU9, CU10, for d1): the new
@@ -194,7 +196,8 @@ Case 1,048,576 bytes and 4,096 steps; ids, family, action, tool, service and ope
   and is read only as written (`an_unanswered_repeat_skips_one_new_line`,
   `an_unanswered_repeat_needs_its_neighbour_and_matches_strictly`, `an_unanswered_repeat_is_read_only_as_written`,
   `an_unanswered_repeat_looks_past_the_cold_poll`); a lead entry may name an exchange one side lacks
-  (`a_lead_entry_may_name_an_exchange_one_side_lacks`); an entry for another step, case, selector or line accepts
+  (`a_lead_entry_may_name_an_exchange_one_side_lacks`), and those forms stay inside the lead class
+  (`the_lead_widening_stays_inside_the_lead_class`); an entry for another step, case, selector or line accepts
   nothing.
 - `casecmp_program_test`: the program's exits and its refusals, on files under `$TMPDIR`.
 - `case_read_fuzz`: `case_read` on any bytes and on any bytes after a valid case, checking every span, kind, time and

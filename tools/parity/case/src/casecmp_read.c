@@ -256,15 +256,31 @@ static bool classed_allowed(accepted_reader *reader, const casecmp_entry *entry)
     return true;
 }
 
+static const char named_text[] = "a lead dump entry names each line whole: its selector is the first word of every line it names";
+
+static bool names_side(const casecmp_entry *entry, core_str_t side) {
+    core_str_t word;
+    if (lacks(entry, side)) return true;
+    return word_at(side, 0, &word) && core_str_eq(word, entry->selector);
+}
+
 static bool lead_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    bool named = names_side(entry, entry->old_line) && names_side(entry, entry->new_line);
+    if (entry->place == CASECMP_AT_DUMP && !named) return refuse(reader, named_text);
     if (!lacks(entry, entry->old_line) && !lacks(entry, entry->new_line)) return true;
     return classed_allowed(reader, entry);
+}
+
+static bool plain_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    core_str_t none = core_str_from_cstr("none");
+    if (core_str_eq(entry->old_line, none) || core_str_eq(entry->new_line, none)) return refuse(reader, lacks_text);
+    return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
 }
 
 static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
     if (entry->kind == CASECMP_UNANSWERED_REPEAT) return repeat_allowed(reader, entry);
     if (entry->kind == CASECMP_LEAD) return lead_allowed(reader, entry);
-    if (!classed_exchange(entry)) return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
+    if (!classed_exchange(entry)) return plain_allowed(reader, entry);
     return classed_allowed(reader, entry);
 }
 
