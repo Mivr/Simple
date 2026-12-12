@@ -32,6 +32,13 @@ static void restart_groups(ctest_t *test, const root_config *config) {
     club_sim_groups(CLUB_SIM_RUN_STEPS, &groups);
 }
 
+static void t_the_loop_ticks_nothing_itself_only_the_clock_slot_does(ctest_t *test) {
+    CHECK(test, club_sim_fresh(club_sim_root(0)));
+    CHECK_EQ_U64(test, club_sim_host.memory.loop.config.tick_count, 0);
+    CHECK(test, club_sim_host.memory.loop.drivers[ROOT_SLOT_CLOCK].self == &club_sim_host.memory.clock);
+    CHECK_EQ_U64(test, club_sim_host.memory.clock.config.binding_count, 15);
+}
+
 static void t_the_club_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
     CHECK_EQ_U64(test, club_host.group_steps, 64);
 }
@@ -73,6 +80,7 @@ static void t_a_restart_of_120_people_makes_22_syncs_44_with_8_steps(ctest_t *te
 }
 
 CTEST_SUITE("club_syncs",
+            {"the_loop_ticks_nothing_itself_only_the_clock_slot_does", t_the_loop_ticks_nothing_itself_only_the_clock_slot_does},
             {"the_club_groups_take_one_loop_run_of_64_steps", t_the_club_groups_take_one_loop_run_of_64_steps},
             {"a_fresh_club_start_makes_42_syncs", t_a_fresh_club_start_makes_42_syncs},
             {"a_club_restart_makes_32_syncs", t_a_club_restart_makes_32_syncs},

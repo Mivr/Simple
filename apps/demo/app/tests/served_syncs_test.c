@@ -47,6 +47,14 @@ static uint64_t syncs_of_a_restart(void) {
     return simfs_fsyncs(&sim.data_fs) - before;
 }
 
+static void t_the_loop_ticks_nothing_itself_only_the_clock_slot_does(ctest_t *test) {
+    hostsim_config given = {.root = served_root(0)};
+    CHECK(test, hostsim_init(&sim, &given) && hostsim_serve_keys(&sim) == 1 && started());
+    CHECK_EQ_U64(test, sim.memory.loop.config.tick_count, 0);
+    CHECK(test, sim.memory.loop.drivers[ROOT_SLOT_CLOCK].self == &sim.memory.clock);
+    CHECK_EQ_U64(test, sim.memory.clock.config.binding_count, 2);
+}
+
 static void t_the_demo_groups_take_one_loop_run_of_64_steps(ctest_t *test) {
     CHECK_EQ_U64(test, demo_served_host.group_steps, 64);
 }
@@ -70,6 +78,7 @@ static void t_a_restarted_demo_file_replays_the_same(ctest_t *test) {
 }
 
 CTEST_SUITE("served_syncs",
+            {"the_loop_ticks_nothing_itself_only_the_clock_slot_does", t_the_loop_ticks_nothing_itself_only_the_clock_slot_does},
             {"the_demo_groups_take_one_loop_run_of_64_steps", t_the_demo_groups_take_one_loop_run_of_64_steps},
             {"a_fresh_demo_start_makes_14_syncs_and_a_restart_10",
              t_a_fresh_demo_start_makes_14_syncs_and_a_restart_10},

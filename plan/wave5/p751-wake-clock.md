@@ -80,7 +80,7 @@ The fix:
 
 **Order on `task/P751`.** One commit per step, each leaving the tree green, all under `ASKED` only in tests until the
 switch:
-1. P724 (the loop's tick part goes);
+1. P724 is deferred (lead, 2026-12-12): see the note below;
 2. P725 (hostsim accessors, K side);
 3. P728 (`clockcheck`);
 4. P730 and P731 (wake outlets wired);
@@ -100,6 +100,11 @@ syncs for the bare application (9.2). I will measure it and the connector idle d
 3. The 1 s settle horizon and the start rule are accepted. The kits are re-baselined once, in one commit, with the
    reasons.
 4. Client request ids on adds (duplicates after a crash between the COMMIT and the answer) are P763, filed, not now.
+5. P724 (the loop's own tick part) folds into the dense-removal task after the one-week fallback, so the loop's tick part
+   and dense mode go together, and the flood and long-run tests move once, to the asked clock. No production config
+   sets loop ticks since P723 (the root builds the loop in `rootserve_drivers.c` without them). Until removal,
+   `club_syncs_test` and `served_syncs_test` (`the_loop_ticks_nothing_itself_only_the_clock_slot_does`) fail if the root,
+   `hostsim`, the club or the demo ever set them.
 
 Nothing merges into wave5 before the cutover.
 
