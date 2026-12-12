@@ -875,6 +875,17 @@ Still failing, kept failing with the reason named:
    case would mean re-recording the old side. The fifth lead slot stays free.
 3. The summary stands at the top of this page.
 
+## CU13: wave5 fast-forwarded, cutover readiness (sb1)
+
+1. "Outside a lead entry" meant only the new widened forms; the earlier classes keep their own (refusals as CU12).
+2. `loggen_smoke_new` (`the_new_runner_gives_the_golden_transcript`) is the fourth P767 target, marked here: steps 17
+   to 31 are refused while the keys fetch is in flight. sint2 adds it to P767's acceptance list (the smoke transcript
+   byte-identical to the old one).
+3. wave5 fast-forwarded d47dd36f..6cb037a4 (lease on d47dd36f, no merge commit); readiness in
+   `plan/wave5/cutover-readiness.md`.
+4. `phase3_replay` alone at 8.9 to 9.0 s against the 10 s timeout is the first post-cutover item, P768 first; the
+   timeout stays.
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken

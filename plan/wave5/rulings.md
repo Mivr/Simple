@@ -2124,3 +2124,7 @@ class only; each lead entry names every line explicitly, and casecmp refuses eit
 pull_cold and website_missing stay failing; the fifth lead slot stays free. (3) The P751 summary heads
 p751-wake-clock.md. (4) P751 is made merge-ready on wave5's tip as sb1/P751-ready; the lead decides the merge with the
 cutover order.
+CU13 (1) "Outside a lead entry" meant only the new widened forms; earlier classes keep theirs. (2) loggen_smoke_new is
+the fourth P767 target; P767's acceptance includes a byte-identical smoke transcript. (3) wave5 fast-forwarded to
+6cb037a4, the cutover candidate; readiness note plan/wave5/cutover-readiness.md. (4) phase3_replay's 8.9 to 9.0 s
+alone is the first post-cutover item, P768 first; the timeout is not raised.
