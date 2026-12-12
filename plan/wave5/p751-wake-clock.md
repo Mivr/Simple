@@ -627,3 +627,4 @@ reports before their differing lines).
 | invoices | 492 |
 | money | 17 |
 | monthend | 27 |
+| notifications | 6 |
