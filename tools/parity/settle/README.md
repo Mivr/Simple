@@ -25,7 +25,12 @@ Two more classes (ruling CU6):
 - **Boot lead.** The asked runner boots a fresh start at its case second less the lead and writes `boot:<case second>:<boot
   second>:<rest end>` into the settles line. A stamp that moved back by exactly `case second - boot second` and that the
   new run wrote inside the start rest (from the boot second to the rest end) is explained, under `# boot <case> at <boot>
-  rest to <rest end>`. A stamp outside the rest, or moved by any other amount, stays a leftover.
+  rest to <rest end>`. A stamp outside the rest, or moved by any other amount, stays a leftover. A formatted minute
+  (`YYYY-MM-DD HH:MM` not followed by seconds, ruling CU11 point 3) is read the same way in the venue's local time: the
+  runner also writes `zone:<seconds east of UTC>` (the venue offset at the first boot), and the new minute must be the
+  floor-to-minute of a second inside the start rest while the old minute is the floor-to-minute of that second moved by
+  exactly `case second - boot second`. A minute one off, a minute holding no rest second, or a settles line without a
+  zone stays a leftover.
 - **Poll phase.** The `exchange` dump lines of a case are judged, when the case ends, as blocks of adjacent differing
   lines. Each call (service and operation) in a block is one series (CU7: the two iCash lists, for example, take their
   window starts from two clocks, the sales cursor and their own start): the old and new series must be the same calls in the same order, each line equal apart from time
@@ -58,4 +63,4 @@ Two more classes (ruling CU6):
 | `src/settle_write.c` | the entry, leftover and offset writers |
 | `src/settle_program.c` | the settles line, the walk over a test log, the entry and leftover writers |
 | `src/settle_main.c` | `parity_settle` |
-| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll, two calls of one service), restart cuts (retried alike, not retried, retried otherwise, another leftover in the case, no restart), unanswered repeats (one entry and its website step; a website step without a repeat stays a leftover) |
+| `tests/settle_test.c` | moved and following stamps, other shifts, other differences, the program's output, boot-lead stamps, boot-lead formatted minutes (moved by the shift; one minute beyond it; outside the rest, in UTC or without a zone), formatted-time offsets, poll series (shifted, reordered reads and writes, two offsets, an edge poll, two calls of one service), restart cuts (retried alike, not retried, retried otherwise, another leftover in the case, no restart), unanswered repeats (one entry and its website step; a website step without a repeat stays a leftover) |

@@ -14,6 +14,7 @@ enum {
     SETTLE_PAIRS = 4096,
     SETTLE_SERIES = 64,
     SETTLE_HEAD_BYTES = 256,
+    SETTLE_ZONE_MOST = 86400,
     SETTLE_HELD = 16,
     SETTLE_KIND_BYTES = 48,
     SETTLE_MASK_BYTES = 16384,
@@ -82,6 +83,8 @@ typedef struct settle_table {
     uint32_t count;
     uint32_t boots;
     uint32_t restarts;
+    bool zoned;
+    int64_t zone_s;
     core_str_t case_id;
     settle_step step[SETTLE_STEPS];
     settle_boot boot[SETTLE_BOOTS];

@@ -3,6 +3,10 @@
 #include "lib/base/core/parse.h"
 #include "tools/parity/settle/src/settle_internal.h"
 
+enum { SETTLE_MINUTE_SECONDS = 60 };
+
+typedef enum { MINUTE_ABSENT = 0, MINUTE_AGREES = 1, MINUTE_DIFFERS = 2 } minute_verdict;
+
 typedef struct stamp_pair {
     uint64_t unit;
     uint64_t old_value;
@@ -62,6 +66,44 @@ static bool lead_stamp(const settle_table *table, const stamp_pair *stamps, sett
     return false;
 }
 
+static int64_t minute_floor(int64_t second) {
+    return second - second % SETTLE_MINUTE_SECONDS;
+}
+
+static bool boot_minutes(const settle_boot *boot, int64_t zone_s, int64_t old_minute, int64_t new_minute) {
+    int64_t shift = (int64_t)(boot->case_s - boot->boot_s);
+    for (uint64_t second = boot->boot_s; second <= boot->rest_s; second++) {
+        int64_t local = (int64_t)second + zone_s;
+        if (minute_floor(local) == new_minute && minute_floor(local + shift) == old_minute) return true;
+    }
+    return false;
+}
+
+static bool minute_lead(const settle_table *table, int64_t old_minute, int64_t new_minute, settle_boot *match) {
+    if (!table->zoned) return false;
+    for (uint32_t index = 0; index < table->boots; index++) {
+        if (boot_minutes(&table->boot[index], table->zone_s, old_minute, new_minute)) {
+            *match = table->boot[index];
+            return true;
+        }
+    }
+    return false;
+}
+
+static minute_verdict minutes_agree(const settle_table *table, settle_why *why, settle_cursor *old_walk, settle_cursor *new_walk) {
+    settle_cursor old_probe = *old_walk;
+    settle_cursor new_probe = *new_walk;
+    int64_t old_minute = 0;
+    int64_t new_minute = 0;
+    if (!settle_minute(&old_probe, &old_minute) || !settle_minute(&new_probe, &new_minute)) return MINUTE_ABSENT;
+    *old_walk = old_probe;
+    *new_walk = new_probe;
+    if (old_minute == new_minute) return MINUTE_AGREES;
+    if (!minute_lead(table, old_minute, new_minute, &why->lead)) return MINUTE_DIFFERS;
+    why->booted = true;
+    return MINUTE_AGREES;
+}
+
 static bool runs_agree(const settle_table *table, settle_why *why, core_str_t old_run, core_str_t new_run) {
     stamp_pair stamps = {0, 0, 0};
     if (core_str_eq(old_run, new_run)) return true;
@@ -75,13 +117,19 @@ static bool runs_agree(const settle_table *table, settle_why *why, core_str_t ol
     return true;
 }
 
+static bool digits_agree(const settle_table *table, settle_why *why, settle_cursor *old_walk, settle_cursor *new_walk) {
+    minute_verdict verdict = minutes_agree(table, why, old_walk, new_walk);
+    if (verdict != MINUTE_ABSENT) return verdict == MINUTE_AGREES;
+    return runs_agree(table, why, settle_take_run(old_walk, true), settle_take_run(new_walk, true));
+}
+
 static bool lines_agree(const settle_table *table, settle_why *why, core_str_t old_line, core_str_t new_line) {
     settle_cursor old_walk = {old_line, 0};
     settle_cursor new_walk = {new_line, 0};
     for (;;) {
         if (!core_str_eq(settle_take_run(&old_walk, false), settle_take_run(&new_walk, false))) return false;
         if (old_walk.index >= old_line.len || new_walk.index >= new_line.len) break;
-        if (!runs_agree(table, why, settle_take_run(&old_walk, true), settle_take_run(&new_walk, true))) return false;
+        if (!digits_agree(table, why, &old_walk, &new_walk)) return false;
     }
     return old_walk.index >= old_line.len && new_walk.index >= new_line.len;
 }

@@ -811,6 +811,30 @@ Still failing, kept failing with the reason named:
      pull is cut short), so no entry.
 4. P769 stays post-cutover; not a regression.
 
+## CU11: the cold poll is never the neighbour, formatted boot-lead minutes, want_restart a lead entry (sb1)
+
+1. The lead cap counts cases (kept): with point 4, four of five used.
+2. unanswered-repeat looks past the cold pull's empty-cursor poll (a request whose `"params":[` holds only empty
+   strings) to the next poll of the same call on that side; nothing else changed, still one per case. Measured on
+   d1_new: in pull_cold and website_missing the extra warm poll (cursor 09:05:00.500) is the last poll of the call in
+   the case; the only other polls of `query.select.changed` are the cold pull's pair (an unanswered empty-cursor poll
+   and the answered one), so no neighbour is left and both cases still fail. Their entries are not written. The case
+   ends before a following warm poll would come; a longer case would give one (not done: the cases are the old app's).
+3. Boot lead reads a formatted minute (`YYYY-MM-DD HH:MM` not followed by seconds) in the venue's local time: the
+   runner writes `zone:<seconds east of UTC>` into the settles line (the venue offset at the first boot), and the new
+   minute must hold a second of the start rest while the old one is the floor-to-minute of that second moved by
+   exactly the lead. Tests: a moved minute is explained; one minute beyond the shift is not; a minute holding no rest
+   second (also the same minutes read as UTC, and a line without a zone) is not. pull_cold's step 6 pos, access and viva
+   times (01:59 against 02:00) now read as boot lead; the step's website times still need the repeat, so the step
+   stays with the case.
+4. want_restart is the fourth lead entry (CU11, CU9 point 1, P769): ten `exchange` dump lines of one case. A lead entry
+   on an `exchange` line may now write `none` for one side (never both, the other an exchange) and may pair two
+   different calls, so the case can be named whole; four of its lines are polls the new side lacks and six pair
+   different calls. Tests: `a_lead_entry_may_name_an_exchange_one_side_lacks`; a lead `none` against a non-exchange
+   line is refused.
+5. P767 (feedback get/list, new_access) stays failing and marked: a known product finding, fixed after the cutover by
+   the driver hold; the lead lists it for the owner as a cutover known issue.
+
 ## P765: the four slow san tests under the asked clock (sint2, closed with no change)
 
 Measured on 74d78acc + dcd18054, each test binary alone under nice 19 and the ctest lock, the case's wall time taken

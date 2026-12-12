@@ -104,6 +104,13 @@ static bool take_clock(settle_cursor *walk, civil *when) {
            take_part(walk, PART_DIGITS, SECOND_MOST, &when->second);
 }
 
+static bool seconds_follow(const settle_cursor *walk) {
+    settle_cursor probe = *walk;
+    int64_t second = 0;
+    if (probe.index < probe.text.len && is_digit(probe.text.ptr[probe.index])) return true;
+    return take_time_mark(&probe) && take_part(&probe, PART_DIGITS, SECOND_MOST, &second);
+}
+
 static int64_t civil_days(const civil *when) {
     int64_t year = when->month <= FEBRUARY ? when->year - 1 : when->year;
     int64_t month = when->month > FEBRUARY ? when->month - MARCH_BACK : when->month + MARCH_FORWARD;
@@ -119,6 +126,16 @@ bool settle_datetime(settle_cursor *walk, int64_t *seconds) {
     civil when = {0, 0, 0, 0, 0, 0};
     if (!take_date(&probe, &when) || !take_date_mark(&probe) || !take_clock(&probe, &when)) return false;
     *seconds = civil_days(&when) * DAY_SECONDS + when.hour * HOUR_SECONDS + when.minute * MINUTE_SECONDS + when.second;
+    *walk = probe;
+    return true;
+}
+
+bool settle_minute(settle_cursor *walk, int64_t *seconds) {
+    settle_cursor probe = *walk;
+    civil when = {0, 0, 0, 0, 0, 0};
+    if (!take_date(&probe, &when) || !take_date_mark(&probe) || !take_part(&probe, PART_DIGITS, HOUR_MOST, &when.hour)) return false;
+    if (!take_time_mark(&probe) || !take_part(&probe, PART_DIGITS, MINUTE_MOST, &when.minute) || seconds_follow(&probe)) return false;
+    *seconds = civil_days(&when) * DAY_SECONDS + when.hour * HOUR_SECONDS + when.minute * MINUTE_SECONDS;
     *walk = probe;
     return true;
 }

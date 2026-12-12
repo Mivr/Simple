@@ -8,7 +8,7 @@ static settle_table table;
 static char entries_room[8192];
 static char leftovers_room[8192];
 
-static const char settles[] = "settles walk 1795428000:1795428000 1795428001:1795428004 1795514401:1795514401 boot:1795428000:1795427940:1795427950";
+static const char settles[] = "settles walk 1795428000:1795428000 1795428001:1795428004 1795514401:1795514401 boot:1795428000:1795427940:1795427950 zone:7200";
 
 static bool explained(const char *old_line, const char *new_line, settle_why *why) {
     return settle_table_read(core_str_from_cstr(settles), &table) &&
@@ -94,6 +94,32 @@ static void t_a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not(cte
     CHECK(test, !explained("notify raised=1795428000", "notify raised=1795427941", &match));
     CHECK(test, !explained("notify raised=1795427999", "notify raised=1795427939", &match));
     CHECK(test, !explained("notify raised=1795428000 n=1", "notify raised=1795427940 n=2", &match));
+}
+
+static void t_a_formatted_minute_moved_by_the_boot_lead_is_explained(ctest_t *test) {
+    settle_why match;
+    CHECK(test, explained("pos: last failure 2026-11-23 12:00: off; idle.", "pos: last failure 2026-11-23 11:59: off; idle.", &match));
+    CHECK(test, match.booted && !match.forward);
+    CHECK_EQ_U64(test, match.lead.boot_s, 1795427940u);
+    CHECK(test, explained("at 2026-11-23 12:00", "at 2026-11-23 11:59", &match));
+}
+
+static void t_a_formatted_minute_one_minute_beyond_the_shift_is_not(ctest_t *test) {
+    settle_why match;
+    CHECK(test, !explained("pos: last failure 2026-11-23 12:01: off;", "pos: last failure 2026-11-23 11:59: off;", &match));
+    CHECK(test, !explained("pos: last failure 2026-11-23 11:59: off;", "pos: last failure 2026-11-23 11:59: off;", &match));
+}
+
+static void t_a_formatted_minute_outside_the_boot_rest_is_not(ctest_t *test) {
+    settle_why match;
+    static settle_table utc_table;
+    CHECK(test, !explained("pos: last failure 2026-11-23 11:59: off;", "pos: last failure 2026-11-23 11:58: off;", &match));
+    CHECK(test, !explained("pos: last failure 2026-11-23 12:01: off;", "pos: last failure 2026-11-23 12:00: off;", &match));
+    CHECK(test, !explained("pos: last failure 2026-11-23 10:00: off;", "pos: last failure 2026-11-23 09:59: off;", &match));
+    CHECK(test, !explained("at 2026-11-23 12:00:20", "at 2026-11-23 11:59:20", &match));
+    CHECK(test, settle_table_read(core_str_from_cstr("settles walk boot:1795428000:1795427940:1795427950"), &utc_table));
+    CHECK(test, !settle_explain(&utc_table, core_str_from_cstr("at 2026-11-23 12:00"), core_str_from_cstr("at 2026-11-23 11:59"), &match));
+    CHECK(test, !settle_table_read(core_str_from_cstr("settles walk zone:7200 zone:0"), &utc_table));
 }
 
 static settle_shift offset_of(const char *old_line, const char *new_line, int64_t *offset) {
@@ -334,6 +360,9 @@ CTEST_SUITE("settle", {"a_stamp_moved_to_the_settle_end_is_explained", t_a_stamp
             {"a_difference_before_any_settle_table_is_a_leftover", t_a_difference_before_any_settle_table_is_a_leftover},
             {"a_record_of_the_start_rest_moved_by_the_boot_lead_is_explained", t_a_record_of_the_start_rest_moved_by_the_boot_lead_is_explained},
             {"a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not", t_a_boot_lead_stamp_outside_the_rest_or_shifted_otherwise_is_not},
+            {"a_formatted_minute_moved_by_the_boot_lead_is_explained", t_a_formatted_minute_moved_by_the_boot_lead_is_explained},
+            {"a_formatted_minute_one_minute_beyond_the_shift_is_not", t_a_formatted_minute_one_minute_beyond_the_shift_is_not},
+            {"a_formatted_minute_outside_the_boot_rest_is_not", t_a_formatted_minute_outside_the_boot_rest_is_not},
             {"formatted_times_give_one_offset", t_formatted_times_give_one_offset},
             {"a_poll_series_shifted_by_one_offset_is_explained", t_a_poll_series_shifted_by_one_offset_is_explained},
             {"a_reorder_across_services_is_explained_only_between_reads", t_a_reorder_across_services_is_explained_only_between_reads},

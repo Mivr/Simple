@@ -2114,3 +2114,8 @@ CU10 (1) Pacing is accepted for the cutover; login_retries is the third lead ent
 post-cutover after P766 to P769: outside calls back to back, a per-service minimum interval of 1 s by default, set by
 events; its acceptance check is that the three lead entries become plain matches. (3) unanswered-repeat is approved
 for d1_new as written and applied now. (4) P769 stays post-cutover.
+CU11 (1) The lead cap counts cases; keep it. (2) unanswered-repeat's neighbour is the nearest same-call poll on either
+side that is not the cold pull's empty-cursor poll; nothing else loosened, one per case. (3) Boot lead reads a
+formatted minute only when it equals the floor-to-minute of the exactly shifted boot-rest time. (4) want_restart is the
+fourth lead entry (CU9 point 1, P769); four of five used, nothing new without the lead. (5) P767 stays failing and
+marked, a cutover known issue fixed after the cutover by the driver hold.

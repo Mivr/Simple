@@ -3,7 +3,9 @@
 #include "tools/parity/case/casecmp.h"
 #include "tools/parity/case/src/case_internal.h"
 
-enum { WORD_STATUS = 3, WORDS_OF_CALL = 3 };
+enum { WORD_STATUS = 3, WORDS_OF_CALL = 3, EMPTY_BYTES = 2 };
+
+static const char params_mark[] = "\"params\":[";
 
 typedef struct repeat_scan {
     core_str_t wanted;
@@ -60,13 +62,27 @@ static bool same_request(core_str_t one, core_str_t other) {
     return core_str_eq(after_words(one, WORD_STATUS + 1u), after_words(other, WORD_STATUS + 1u));
 }
 
+static bool cold_request(core_str_t line) {
+    core_str_t head;
+    core_str_t rest;
+    size_t index = 0;
+    if (!core_str_split_once(line, core_str_from_cstr(params_mark), &head, &rest)) return false;
+    while (index + EMPTY_BYTES <= rest.len && rest.ptr[index] == '"' && rest.ptr[index + 1u] == '"') {
+        index += EMPTY_BYTES;
+        if (index < rest.len && rest.ptr[index] == ']') return true;
+        if (index >= rest.len || rest.ptr[index] != ',') return false;
+        index++;
+    }
+    return false;
+}
+
 static void scan_line(repeat_scan *scan, core_str_t line, uint32_t number, uint32_t wanted_line) {
     if (number == wanted_line) {
         scan->target = line;
         scan->has_target = true;
         return;
     }
-    if (!same_call(line, scan->wanted)) return;
+    if (!same_call(line, scan->wanted) || cold_request(line)) return;
     if (number < wanted_line) {
         scan->before = line;
         scan->has_before = true;

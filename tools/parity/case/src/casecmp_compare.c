@@ -93,9 +93,13 @@ static bool step_line_valid(side_line side, uint32_t number) {
     return rest.len >= 2u && (rest.ptr[0] == '0' || rest.ptr[0] == '1') && rest.ptr[1] == ' ';
 }
 
+static bool may_lack(const casecmp_entry *entry) {
+    return entry->kind == CASECMP_POLL_EDGE || entry->kind == CASECMP_RESTART_CUT || entry->kind == CASECMP_LEAD;
+}
+
 static bool side_matches(const casecmp_entry *entry, core_str_t wanted, side_line side) {
     if (!side.present) {
-        return (entry->kind == CASECMP_POLL_EDGE || entry->kind == CASECMP_RESTART_CUT) && core_str_eq(wanted, core_str_from_cstr("none"));
+        return may_lack(entry) && core_str_eq(wanted, core_str_from_cstr("none"));
     }
     return core_str_eq(wanted, side.text);
 }

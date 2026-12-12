@@ -81,9 +81,22 @@ static bool read_restart(core_str_t word, settle_table *table) {
     return true;
 }
 
+static bool read_zone(core_str_t word, settle_table *table) {
+    core_str_t mark = core_str_from_cstr("zone:");
+    core_str_t value = {word.ptr + mark.len, word.len - mark.len};
+    bool west = value.len > 0 && value.ptr[0] == '-';
+    uint64_t seconds = 0;
+    if (west) value = (core_str_t){value.ptr + 1, value.len - 1u};
+    if (table->zoned || !core_parse_u64(value, &seconds) || seconds > SETTLE_ZONE_MOST) return false;
+    table->zone_s = west ? -(int64_t)seconds : (int64_t)seconds;
+    table->zoned = true;
+    return true;
+}
+
 static bool read_word(core_str_t word, settle_table *table) {
     if (core_str_starts_with(word, core_str_from_cstr("boot:"))) return read_boot(word, table);
     if (core_str_starts_with(word, core_str_from_cstr("restart:"))) return read_restart(word, table);
+    if (core_str_starts_with(word, core_str_from_cstr("zone:"))) return read_zone(word, table);
     return read_step(word, table);
 }
 
@@ -94,6 +107,8 @@ bool settle_table_read(core_str_t line, settle_table *table) {
     table->count = 0;
     table->boots = 0;
     table->restarts = 0;
+    table->zoned = false;
+    table->zone_s = 0;
     if (!cut_word(&rest, &table->case_id)) return false;
     while (cut_word(&rest, &word)) {
         if (!read_word(word, table)) return false;

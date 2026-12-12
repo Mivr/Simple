@@ -223,14 +223,16 @@ static bool reorder_allowed(const casecmp_entry *entry) {
 }
 
 static const char lacks_text[] =
-    "a side of none (a line one side lacks) is allowed only in a poll-edge or restart-cut entry, on one side, the other an exchange";
+    "a side of none (a line one side lacks) is allowed only in a poll-edge, restart-cut or lead entry, on one side, the other an "
+    "exchange";
 
 static bool classed_exchange(const casecmp_entry *entry) {
     return entry->kind == CASECMP_POLL_EDGE || entry->kind == CASECMP_RESTART_CUT;
 }
 
 static bool lacks(const casecmp_entry *entry, core_str_t side) {
-    return classed_exchange(entry) && core_str_eq(side, core_str_from_cstr("none"));
+    bool may_lack = classed_exchange(entry) || entry->kind == CASECMP_LEAD;
+    return may_lack && core_str_eq(side, core_str_from_cstr("none"));
 }
 
 static bool exchange_side(const casecmp_entry *entry, core_str_t side) {
@@ -254,8 +256,14 @@ static bool classed_allowed(accepted_reader *reader, const casecmp_entry *entry)
     return true;
 }
 
+static bool lead_allowed(accepted_reader *reader, const casecmp_entry *entry) {
+    if (!lacks(entry, entry->old_line) && !lacks(entry, entry->new_line)) return true;
+    return classed_allowed(reader, entry);
+}
+
 static bool entry_allowed(accepted_reader *reader, const casecmp_entry *entry) {
     if (entry->kind == CASECMP_UNANSWERED_REPEAT) return repeat_allowed(reader, entry);
+    if (entry->kind == CASECMP_LEAD) return lead_allowed(reader, entry);
     if (!classed_exchange(entry)) return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
     return classed_allowed(reader, entry);
 }

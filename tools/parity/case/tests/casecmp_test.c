@@ -193,10 +193,23 @@ static void t_a_lead_entry_names_a_ruling_and_a_cause(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
     CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead later cause\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
     CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU cause\nold people 2 Bob\nnew people 2 Bobby\n"), CASE_E_INVALID);
-    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8 cause\nold none\nnew people 2 Bobby\n"), CASE_OK);
-    CHECK_EQ_I64(test, compare_with("case c1 dump people lead CU8 cause\nold none\nnew people 2 Bobby\n",
-                                    (casekit_sides){transcript, transcript, "people 1 Ann\n", "people 1 Ann\npeople 2 Bobby\n"}),
-                 CASECMP_FAIL);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump people lead CU8 cause\nold none\nnew people 2 Bobby\n"), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(),
+                 "accepted line 3: a side of none (a line one side lacks) is allowed only in a poll-edge, restart-cut or lead entry, "
+                 "on one side, the other an exchange");
+}
+
+static void t_a_lead_entry_may_name_an_exchange_one_side_lacks(ctest_t *test) {
+    static const char lead_lacks[] = "case c1 dump exchange lead CU11 the harness never answers\nold none\nnew exchange viva t 200 GET /t?to=2 \n";
+    static const char lead_swapped[] = "case c1 dump exchange lead CU11 the harness never answers\n"
+                                       "old exchange viva api.wallets 200 GET /api/wallets \nnew exchange viva search 200 POST /search {} \n";
+    casekit_sides sides = {transcript, transcript, polls_old, polls_new};
+    CHECK_EQ_I64(test, compare_with(lead_lacks, sides), CASECMP_PASS);
+    CHECK_EQ_U64(test, casekit_counts().accepted, 1);
+    CHECK_EQ_I64(test, compare_with(lead_lacks, (casekit_sides){transcript, transcript, polls_new, polls_old}), CASECMP_FAIL);
+    CHECK_EQ_I64(test, casekit_accept(lead_swapped), CASE_OK);
+    CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange lead CU11 cause\nold none\nnew none\n"), CASE_E_INVALID);
+    CHECK_EQ_I64(test, casekit_accept("case c1 step 2 lead CU11 cause\nold none\nnew 2 1 Refused: nope.\n"), CASE_E_INVALID);
 }
 
 static void t_lead_entries_may_name_at_most_five_cases(ctest_t *test) {
@@ -241,6 +254,29 @@ static void t_an_unanswered_repeat_needs_its_neighbour_and_matches_strictly(ctes
                  CASECMP_PASS);
 }
 
+static const char cold_poll[] = "exchange d1 q 200 POST /p {\"params\":[\"\",\"\"]}\n";
+static const char warm_poll[] = "exchange d1 q 200 POST /p {\"params\":[\"w\",\"\"]}\n";
+static const char warm_repeat[] = "case c1 dump exchange unanswered-repeat 4\nold none\nnew exchange d1 q 0 POST /p {\"params\":[\"w\",\"\"]}\n";
+
+static void t_an_unanswered_repeat_looks_past_the_cold_poll(ctest_t *test) {
+    static char old_dump[256];
+    static char new_dump[256];
+    static char other_dump[256];
+    static char cold_dump[256];
+    CHECK(test, snprintf(old_dump, sizeof old_dump, "people 1 Ann\n%s%s", warm_poll, cold_poll) > 0);
+    CHECK(test, snprintf(new_dump, sizeof new_dump, "%sexchange d1 q 0 POST /p {\"params\":[\"w\",\"\"]}\n", old_dump) > 0);
+    CHECK(test, snprintf(other_dump, sizeof other_dump, "people 1 Ann\nexchange d1 q 200 POST /p {\"params\":[\"v\",\"\"]}\n%s%s", cold_poll,
+                         "exchange d1 q 0 POST /p {\"params\":[\"w\",\"\"]}\n") > 0);
+    CHECK_EQ_I64(test, compare_with(warm_repeat, (casekit_sides){transcript, transcript, old_dump, new_dump}), CASECMP_PASS);
+    CHECK_EQ_I64(test, compare_with(warm_repeat, (casekit_sides){transcript, transcript, "people 1 Ann\nexchange d1 q 200 POST /p {\"params\":[\"v\",\"\"]}\n"
+                                                                 "exchange d1 q 200 POST /p {\"params\":[\"\",\"\"]}\n", other_dump}),
+                 CASECMP_FAIL);
+    CHECK(test, snprintf(cold_dump, sizeof cold_dump, "people 1 Ann\n%sexchange d1 q 0 POST /p {\"params\":[\"\",\"\"]}\n", cold_poll) > 0);
+    CHECK_EQ_I64(test, compare_with("case c1 dump exchange unanswered-repeat 3\nold none\nnew exchange d1 q 0 POST /p {\"params\":[\"\",\"\"]}\n",
+                                    (casekit_sides){transcript, transcript, "people 1 Ann\nexchange d1 q 200 POST /p {\"params\":[\"\",\"\"]}\n", cold_dump}),
+                 CASECMP_FAIL);
+}
+
 static void t_an_unanswered_repeat_is_read_only_as_written(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_accept(repeat_entry), CASE_OK);
     CHECK_EQ_I64(test, casekit_accept("case c1 dump exchange unanswered-repeat 2\nold exchange d1 q 0 POST /p {a}\nnew exchange d1 q 0 POST /p {a}\n"),
@@ -257,6 +293,8 @@ CTEST_SUITE("casecmp",
             {"an_unanswered_repeat_skips_one_new_line", t_an_unanswered_repeat_skips_one_new_line},
             {"an_unanswered_repeat_needs_its_neighbour_and_matches_strictly", t_an_unanswered_repeat_needs_its_neighbour_and_matches_strictly},
             {"an_unanswered_repeat_is_read_only_as_written", t_an_unanswered_repeat_is_read_only_as_written},
+            {"an_unanswered_repeat_looks_past_the_cold_poll", t_an_unanswered_repeat_looks_past_the_cold_poll},
+            {"a_lead_entry_may_name_an_exchange_one_side_lacks", t_a_lead_entry_may_name_an_exchange_one_side_lacks},
             {"a_lead_entry_names_a_ruling_and_a_cause", t_a_lead_entry_names_a_ruling_and_a_cause},
             {"lead_entries_may_name_at_most_five_cases", t_lead_entries_may_name_at_most_five_cases},
             {"a_line_one_side_lacks_is_accepted_only_by_a_classed_entry", t_a_line_one_side_lacks_is_accepted_only_by_a_classed_entry},

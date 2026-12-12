@@ -63,7 +63,7 @@ or no client slot was free), `E_FULL` (a request, a reply, the transcript or the
   wall back. The runner records each step's case second and the second it ran at (`runner->settle`), and
   `parity_new_settles_text` writes them as one line, `settles <case> <case second>:<landed second> ...` (equal
   neighbours once), then one `boot:<case second>:<boot second>:<rest end>` word per fresh start that booted early
-  (CU6), and one `restart:<second>` word per restart of the run (CU7); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
+  (CU6), and one `restart:<second>` word per restart of the run (CU7), and, when a start booted early, one `zone:<seconds east of UTC>` word, the venue offset at the first boot (CU11, for formatted minutes); every kit harness prints that line before a failing comparison's report, for `tools/parity/settle`. The dense clock keeps the rule above: it still sets the wall back after its 2 s rest.
 - **Rest.** After every step, the start and every restart the host runs to rest (`hostsim_quiesce`): every queued
   input, routed record and driver request is handled, and the host stayed calm for 2 seconds of simulated time. The
   seconds spent coming to rest are counted by ticks like any others, as the loop counts them; the wall clock is set

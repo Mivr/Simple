@@ -17,6 +17,7 @@ typedef struct settle_cursor {
 core_str_t settle_take_run(settle_cursor *walk, bool digits);
 uint64_t settle_unit_of(size_t digits);
 bool settle_datetime(settle_cursor *walk, int64_t *seconds);
+bool settle_minute(settle_cursor *walk, int64_t *seconds);
 bool settle_word_at(core_str_t line, uint32_t index, core_str_t *word);
 bool settle_exchange_of(core_str_t text, settle_exchange *item);
 void settle_write_entry(core_buf_t *out, core_str_t head, const settle_pair *pair);
