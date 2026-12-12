@@ -80,18 +80,22 @@ static uint32_t model_row_need(uint8_t row_kind, uint16_t row) {
     return wait->refused != 0u || wait->left_s == 0u ? 1u : wait->left_s;
 }
 
+static uint32_t model_kind_need(uint8_t row_kind, uint32_t least) {
+    uint32_t count = table_rows(declare_bench_table(lite_set()), row_kind);
+    uint32_t found = least;
+    for (uint32_t row = 0; row < count && found != 1u; row++) {
+        uint32_t need = model_row_need(row_kind, (uint16_t)row);
+        found = need != 0u && (found == 0u || need < found) ? need : found;
+    }
+    return found;
+}
+
 static uint32_t model_need(void) {
     const uint8_t order[] = {DECLARE_ENDPOINT, DECLARE_SERVER, DECLARE_TOOL, DECLARE_FAMILY, DECLARE_ACTION};
     const call_address own = lite_progress()->own;
     uint32_t least = 0;
     if (own.system < 1u || own.system > 16u || own.slot < 1u || own.slot > 5u) return 0;
-    for (uint32_t nth = 0; nth < sizeof order && least != 1u; nth++) {
-        uint32_t count = table_rows(declare_bench_table(lite_set()), order[nth]);
-        for (uint32_t row = 0; row < count && least != 1u; row++) {
-            uint32_t need = model_row_need(order[nth], (uint16_t)row);
-            least = need != 0u && (least == 0u || need < least) ? need : least;
-        }
-    }
+    for (uint32_t nth = 0; nth < sizeof order && least != 1u; nth++) least = model_kind_need(order[nth], least);
     return least;
 }
 
@@ -210,15 +214,20 @@ static void fold_row(const uint8_t *bytes) {
     expect_row_folded(&row);
 }
 
+static bool expect_place_refused(uint32_t place, uint64_t origin_seq) {
+    const declare_wait *was = &prior.rows[place];
+    const declare_wait *now = &lite_progress()->rows[place];
+    bool marked = origin_seq != 0u && was->current == 1u && was->seen == 0u && was->seq == origin_seq;
+    require(now->refused == (marked ? 1u : was->refused));
+    require(now->current == was->current && now->seen == was->seen && now->left_s == was->left_s && now->seq == was->seq);
+    return marked;
+}
+
 static void expect_refusal_folded(uint64_t origin_seq) {
     bool any = false;
     for (uint32_t place = 0; place < DECLARE_PLACES; place++) {
-        const declare_wait *was = &prior.rows[place];
-        const declare_wait *now = &lite_progress()->rows[place];
-        bool marked = origin_seq != 0u && was->current == 1u && was->seen == 0u && was->seq == origin_seq;
-        require(now->refused == (marked ? 1u : was->refused));
+        bool marked = expect_place_refused(place, origin_seq);
         any = any || marked;
-        require(now->current == was->current && now->seen == was->seen && now->left_s == was->left_s && now->seq == was->seq);
     }
     require(lite_progress()->wake_s == (any ? 1u : prior.wake_s));
 }
