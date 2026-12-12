@@ -33,7 +33,7 @@ sweeps `sweep_empty`, `sweep_typical` and `sweep_full_a` to `sweep_full_i` (the 
 ## Held difference (found, not accepted)
 
 `held` (`raise_in_the_write_second`) is expected to differ and `invoices_new_held_test` passes only while it does: an unpaid-invoice raise after an unlink is stamped in the
-write second T on the old side and T+1 on the new one (`raised=1796169603` against `1796169604`; T+2 before CU3, when the loop slept with the raising tick queued), one dump line and no transcript line. Same cause as the notifications held case
+write second T on the old side and T+1 on the new one (`raised=1796169603` against `1796169604`; T+2 before CU3, when the loop slept with the raising tick queued), one dump line and one transcript line. The transcript line is step 7, the list made in second T: the old side lists the new notification (2 notifications), the new side does not yet (1), since under the asked clock the list step runs in its own second, before the raise. Same cause as the notifications held case
 (6.4 row 3): the tick scheduling of the new host and runner (`new_move_clock`, `evhost_wall_stamp`), not a value rule of a module. The `watch` group avoids it by letting ticks
 pass before the write.
 

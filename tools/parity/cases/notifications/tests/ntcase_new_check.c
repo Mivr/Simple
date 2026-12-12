@@ -125,6 +125,18 @@ static size_t count_of(core_str_t text, const char *word) {
     return count;
 }
 
+static bool step_line(const char *old_line) {
+    return strncmp(old_line, "old: ", 5) == 0 && old_line[5] >= '0' && old_line[5] <= '9';
+}
+
+static size_t expected_steps(const ntcase_held *held) {
+    size_t steps = 0;
+    for (size_t index = 0; index < held->count; index++) {
+        if (step_line(held->lines[index].old_line)) steps++;
+    }
+    return steps;
+}
+
 void ntcase_new_check_held(ctest_t *test, const ntcase_held *held) {
     core_str_t bundle;
     core_str_t report = {report_room, 0};
@@ -142,7 +154,7 @@ void ntcase_new_check_held(ctest_t *test, const ntcase_held *held) {
     quiet = false;
     report.len = strlen(report_room);
     CHECK_EQ_U64(test, count_of(report, "differs"), held->count);
-    CHECK(test, core_str_find(report, core_str_from_cstr("step ")) == CORE_NPOS);
+    CHECK_EQ_U64(test, count_of(report, "step "), expected_steps(held));
     for (size_t index = 0; index < held->count; index++) {
         CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].old_line)) != CORE_NPOS);
         CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].new_line)) != CORE_NPOS);

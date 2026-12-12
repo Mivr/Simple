@@ -538,6 +538,17 @@ Re-measured on 8873c6fb (CU3 under the switch): the same, asked T+1 and T+2 for 
 dense values (T+1 then T, across the wall reset) were set on fe20f800; the trial takes the asked ones for
 notifications. The invoice's T+1 is the same in both, so `invoices_new_held` passes unchanged.
 
+### notifications_new_held and invoices_new_held: the list step (sint2, on 514cdf8e)
+
+Both held cases fail since CU5 (measured failing at 74d78acc and 514cdf8e) with one more difference each, a transcript
+line: the list made right after the write. Under the asked clock a call step runs in its own case second (CU5), so the
+list runs in the second the old app raises, before the new side's raise, which comes one wake second later (M9, the
+cause accepted above). The old side lists the new notification and the new side does not yet:
+- invoices step 7: old `7 0 2 notifications` (the unpaid invoice raised at T), new `7 0 1 notification`;
+- notifications step 5: old `5 0 3 open notifications` (rule 9 raised at T+1), new `5 0 2 open notifications`.
+No other line changes. Re-baselined (lead, 2026-12-12): the held checks take a list of old and new lines, and the
+count of differing lines and of step lines must equal the list (invoices 2 lines with 1 step, notifications 3 with 1).
+
 ### icash_convert_new without_the_seed_it_starts_a_week_back (sint2, on 7ac33cdd, re-measured on 8873c6fb)
 
 On a store without the converted log, the first receipt listing starts 7 days before the start's receipts pass, which

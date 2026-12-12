@@ -2,6 +2,7 @@
 #include "tools/parity/cases/notifications/tests/ntcase_new_check.h"
 
 static const ntcase_held_line held_lines[] = {
+    {"old: 5 0 3 open notifications, newest first.", "new: 5 0 2 open notifications, newest first."},
     {"old: notify.record id=2 kind=1537 state=1 raised=1801735200",
      "new: notify.record id=2 kind=1537 state=1 raised=1801735201"},
     {"old: notify.record id=3 kind=1537 state=1 raised=1801735201",
