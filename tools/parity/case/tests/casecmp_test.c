@@ -130,7 +130,23 @@ static void t_an_entry_accepts_one_line_only(ctest_t *test) {
     CHECK_EQ_I64(test, casekit_compare("c1", (casekit_sides){transcript, transcript, twice_old, twice_new}), CASECMP_PASS);
 }
 
+static const char reads_swapped[] = "case c1 dump exchange\nold exchange viva api.wallets 200 GET /api/wallets \n"
+                                    "new exchange viva api.transactions 200 GET /api/transactions?to=2 \n";
+static const char write_swapped[] = "case c1 dump exchange\nold exchange viva api.wallets 200 GET /api/wallets \n"
+                                    "new exchange viva search 200 POST /search {} \n";
+static const char write_shifted[] = "case c1 dump exchange\nold exchange viva search 200 POST /search {\"to\":1} \n"
+                                    "new exchange viva search 200 POST /search {\"to\":2} \n";
+
+static void t_a_reorder_entry_is_accepted_only_between_two_reads(ctest_t *test) {
+    CHECK_EQ_I64(test, casekit_accept(reads_swapped), CASE_OK);
+    CHECK_EQ_I64(test, casekit_accept(write_swapped), CASE_E_INVALID);
+    CHECK_EQ_STR(test, casekit_why(),
+                 "accepted line 3: an entry that pairs two different exchanges (a reorder) is accepted only between two GET reads");
+    CHECK_EQ_I64(test, casekit_accept(write_shifted), CASE_OK);
+}
+
 CTEST_SUITE("casecmp",
+            {"a_reorder_entry_is_accepted_only_between_two_reads", t_a_reorder_entry_is_accepted_only_between_two_reads},
             {"equal_transcripts_and_dumps_pass", t_equal_transcripts_and_dumps_pass},
             {"a_differing_dump_line_fails_the_case", t_a_differing_dump_line_fails_the_case},
             {"a_differing_step_fails_the_case", t_a_differing_step_fails_the_case},

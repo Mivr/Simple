@@ -127,7 +127,9 @@ The case passes only when every line is equal or is matched by one accepted entr
 - a differing line is accepted by an unused entry whose case id, place, old line and new line all equal it exactly:
   for a step the entry's step number, for a dump line the entry's selector, which must equal the first word (the
   bytes before the first space) of both dump lines. An entry accepts one line; a second equal difference needs a
-  second entry.
+  second entry. A dump entry whose two lines are `exchange` lines of different calls (service or operation, the
+  second and third words) is a reorder; `casecmp_read` refuses it unless both lines are GET reads (fifth word `GET`),
+  so no write or state-changing call is ever accepted as moved (ruling CU1).
 
 The report has one block per line that is not equal (`step 3: differs`, then `old: <line>` and `new: <line>`, or
 `old none` for a missing line; `dump line 7 (people): accepted by the entry of accepted line 12`), and ends with
@@ -166,7 +168,8 @@ Case 1,048,576 bytes and 4,096 steps; ids, family, action, tool, service and ope
 - `case_capture_test`: capture rules, the 256-byte value, captures again, substitution and its failures.
 - `case_transcript_test`: the line format, stability, every byte value, overflow.
 - `casecmp_test`: equal sides pass; a differing step or dump line fails; malformed transcripts fail; an accepted
-  entry matches case, place and both lines exactly, once; an entry for another step, case, selector or line accepts
+  entry matches case, place and both lines exactly, once; a reorder entry is read only between two GET reads
+  (`a_reorder_entry_is_accepted_only_between_two_reads`); an entry for another step, case, selector or line accepts
   nothing.
 - `casecmp_program_test`: the program's exits and its refusals, on files under `$TMPDIR`.
 - `case_read_fuzz`: `case_read` on any bytes and on any bytes after a valid case, checking every span, kind, time and

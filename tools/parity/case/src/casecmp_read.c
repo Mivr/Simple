@@ -99,6 +99,41 @@ static bool read_side(accepted_reader *reader, core_str_t line, const char *lead
     return true;
 }
 
+static const char reorder_text[] = "an entry that pairs two different exchanges (a reorder) is accepted only between two GET reads";
+
+static bool word_at(core_str_t line, uint32_t index, core_str_t *word) {
+    core_str_t rest = line;
+    for (uint32_t at = 0; at <= index; at++) {
+        if (!next_word(&rest, word)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool word_equal(core_str_t line, uint32_t index, const char *text) {
+    core_str_t word;
+    return word_at(line, index, &word) && core_str_eq(word, core_str_from_cstr(text));
+}
+
+static bool same_word(core_str_t first, core_str_t second, uint32_t index) {
+    core_str_t one;
+    core_str_t other;
+    return word_at(first, index, &one) && word_at(second, index, &other) && core_str_eq(one, other);
+}
+
+static bool reorder_allowed(const casecmp_entry *entry) {
+    core_str_t old_line = entry->old_line;
+    core_str_t new_line = entry->new_line;
+    if (entry->place != CASECMP_AT_DUMP || !word_equal(old_line, 0, "exchange") || !word_equal(new_line, 0, "exchange")) {
+        return true;
+    }
+    if (same_word(old_line, new_line, 1) && same_word(old_line, new_line, 2)) {
+        return true;
+    }
+    return word_equal(old_line, 4, "GET") && word_equal(new_line, 4, "GET");
+}
+
 static bool read_line(accepted_reader *reader, core_str_t line) {
     casecmp_entry *entry = &reader->accepted->entry[reader->accepted->count];
     if (reader->expecting == EXPECT_HEAD) {
@@ -114,7 +149,10 @@ static bool read_line(accepted_reader *reader, core_str_t line) {
     }
     reader->expecting = EXPECT_HEAD;
     reader->accepted->count++;
-    return read_side(reader, line, "new ", &entry->new_line);
+    if (!read_side(reader, line, "new ", &entry->new_line)) {
+        return false;
+    }
+    return reorder_allowed(entry) ? true : refuse(reader, reorder_text);
 }
 
 static bool read_lines(accepted_reader *reader, core_str_t bytes) {

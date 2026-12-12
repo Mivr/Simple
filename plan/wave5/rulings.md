@@ -2021,6 +2021,17 @@ would not count; an unknown time leaves the counted age. sint2 surveyed every ot
 labourwatch, payreq, monthcheck, monthchange, invoices.watch and the d1, icash and viva modules are clean.
 
 ## CU (P751 switch, lead, 2026-12-12; written by sb1)
+CU1 Viva parity under the asked clock: the accepted entries of `tools/parity/accepted/viva.txt` take the asked side's
+new lines; the runner gets no added latency, since a test-only delay would hide what the new clock does, and the 2 s
+call cadence of the asked runner is the real behaviour (sb1's trace of `viva-sales-next`: the dense runner ticked
+clock seconds 1 and 2 in one wall second before the scripted answer, so each call took 3 s; the asked settle takes the
+answer within the next second, so the first sales pass starts at second 4, not 6, and its 1,800 s period comes due
+before the wallets list near 1,804 s). The `DateTo`/`dateTo` shifts are ordinary kind-5 entries. The swap of the
+wallets and sales reads in `viva-sales-next` and `viva-token-restart` is kind-5 timing only because both calls are GET
+reads with no effect on Viva: one narrow pair per case. A reorder involving a write or a state-changing call is never
+timing: `casecmp_read` refuses an entry whose old and new lines are exchanges of different calls unless both are GET
+reads (`a_reorder_entry_is_accepted_only_between_two_reads`). Other kits keep their goldens unless they show the same
+pattern; a write that would move goes back to the lead.
 CU2 Scripted answers are the outside system's state: the answer lines of an outside service that directly follow a
 step that calls the server, at the same case time (no `at` line between), are queued before that call runs, in both
 clock modes. Production's outside system answers whenever a call arrives, and the write order towards it is unchanged
