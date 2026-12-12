@@ -2124,3 +2124,12 @@ class only; each lead entry names every line explicitly, and casecmp refuses eit
 pull_cold and website_missing stay failing; the fifth lead slot stays free. (3) The P751 summary heads
 p751-wake-clock.md. (4) P751 is made merge-ready on wave5's tip as sb1/P751-ready; the lead decides the merge with the
 cutover order.
+
+## CW (P767, sint2, 2026-12-12; the letter may be renumbered at merge)
+
+CW1 The 10 s wait of a request held for the keys is counted in mono time: the loop's away time is not added to it
+(unlike the read and hold deadlines), so a held client never waits past 10 s for a fetch it does not control. The
+deadline only bounds the wait; the release normally comes when the fetch ends.
+CW2 Bytes a client sends after a held request is whole are read and discarded, as in WAITING; an end of stream marks
+the peer done and the request is still answered.
+CW3 The demo has no `signin.hold` row, so holding stays off there (0, today's behaviour); only the club holds.
