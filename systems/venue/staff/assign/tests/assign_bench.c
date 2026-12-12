@@ -2,8 +2,11 @@
 #include <string.h>
 
 #include "systems/venue/staff/assign/tests/assign_bench.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 4194304, SENT_BYTES = 512, EVENT_MARK = 0xE7, SERIES_MARK = 0x5E };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -75,6 +78,8 @@ bool assign_bench_open(void) {
     refusing = false;
     memset(&calendar_image, 0, sizeof calendar_image);
     memset(&people_image, 0, sizeof people_image);
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
@@ -359,21 +364,11 @@ evtest_rc assign_bench_tick(int64_t seconds) {
     return evtest_kit_step(&kit, &event);
 }
 
-uint32_t assign_bench_count(void) {
-    return evtest_output_count(&kit.bench);
-}
-
 static const unsigned char *payload_at(uint32_t index, uint16_t kind) {
     ev_head head;
     const unsigned char *payload = NULL;
-    if (!evtest_output(&kit.bench, index, &head, &payload) || head.kind != kind) return NULL;
+    if (!assign_bench_output_at(index, &head, &payload) || head.kind != kind) return NULL;
     return payload;
-}
-
-uint16_t assign_bench_kind(uint32_t index) {
-    ev_head head;
-    const unsigned char *payload = NULL;
-    return evtest_output(&kit.bench, index, &head, &payload) ? head.kind : EV_NO_KIND;
 }
 
 staff_answered_shifts assign_bench_answered(uint32_t index) {

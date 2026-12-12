@@ -52,8 +52,11 @@ void shifts_on_put_position(const ev_view *view, const ev_head *head, const staf
     shifts_request request = {.call = &event->call, .command = STAFF_SHIFT_COMMAND_PUT_POSITION,
                               .hint = event->position};
     shifts_problem problem = {0};
-    (void)head;
-    if (roster == NULL || !shifts_call_holds(&event->call)) return;
+    if (roster == NULL) return;
+    if (!shifts_call_holds(&event->call)) {
+        shifts_post_step(view, head, out);
+        return;
+    }
     problem.reason = position_problem(roster, event);
     if (problem.reason != 0) {
         (void)shifts_refuse(out, &request, &problem);

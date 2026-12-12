@@ -85,6 +85,8 @@ evtest_rc assign_bench_tick(int64_t seconds);
 
 uint32_t assign_bench_count(void);
 uint16_t assign_bench_kind(uint32_t index);
+const unsigned char *assign_bench_output(uint32_t index, ev_head *head);
+bool assign_bench_output_at(uint32_t index, ev_head *head, const unsigned char **payload);
 staff_answered_shifts assign_bench_answered(uint32_t index);
 uint32_t bench_answer_outcome(uint32_t index);
 uint32_t bench_answer_person(uint32_t index);

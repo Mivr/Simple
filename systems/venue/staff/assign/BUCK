@@ -20,7 +20,7 @@ c_library(
 
 c_library(
     name = "bench",
-    srcs = ["tests/assign_bench.c", "tests/assign_direct.c"],
+    srcs = ["tests/assign_bench.c", "tests/assign_bench_out.c", "tests/assign_direct.c"],
     headers = ["tests/assign_bench.h", "tests/assign_direct.h"],
     exported_deps = [
         ":assign",
@@ -30,6 +30,7 @@ c_library(
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/shared/venue_people:venue_people",
         "//systems/venue/staff/catalog:catalog",
+        "//systems/venue/staff/shifts:calendar_foreign",
         "//systems/venue/staff/shifts:shifts",
     ],
 )

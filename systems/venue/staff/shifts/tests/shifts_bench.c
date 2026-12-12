@@ -1,4 +1,5 @@
 #include <stdbool.h>
+#include <stddef.h>
 #include <string.h>
 
 #include "systems/venue/staff/shifts/src/shifts_glue.h"
@@ -15,6 +16,30 @@ static venue_calendar_state calendar_state;
 static venue_calendar_state calendar_image;
 static evtest_kit kit;
 static bool refusing;
+static int64_t step_time_us;
+
+static evtest_need bench_need(const evtest *bench, void *context, bool time_known) {
+    const int64_t *step_time = context;
+    clockwake_need need = shifts_need(&shifts_instance_state.roster, &calendar_state.calendar,
+                                      time_known ? *step_time : INT64_MIN);
+    evtest_need judged = {.seconds = need.seconds, .data_time = need.data_time};
+    (void)bench;
+    return judged;
+}
+
+static const uint16_t cross_kinds[] = {BENCH_CALENDAR_EVENT_SET, BENCH_CALENDAR_EVENT_SERIES_SET};
+
+static const evtest_need_config need_config = {.need = bench_need, .context = &step_time_us,
+                                               .wake_selector = "staff.roster",
+                                               .wake_offset = offsetof(shifts_roster, wake_s),
+                                               .tick_kind = STAFF_CLOCK_TICK, .wake_kind = STAFF_CLOCK_WAKE,
+                                               .cross_kinds = cross_kinds,
+                                               .cross_count = sizeof cross_kinds / sizeof cross_kinds[0]};
+
+static const ev_entry *const foreign_entries[] = {&calendar_event_set_entry, &calendar_event_series_set_entry};
+
+static const ev_catalog foreign = {.name = "venue.foreign", .scope = EV_SCOPE_FOREIGN, .entries = foreign_entries,
+                                   .entry_count = sizeof foreign_entries / sizeof foreign_entries[0]};
 
 static void refuser_on_frozen(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
     (void)view;
@@ -53,14 +78,17 @@ static const ev_kind_ref inputs[] = {
     {STAFF_SHIFTS_PUT_POSITION, &staff_shifts_put_position_entry},
     {STAFF_SHIFTS_PUT_DEFAULTS, &staff_shifts_put_defaults_entry},
     {STAFF_CLOCK_TICK, &clock_tick_entry},
+    {BENCH_CALENDAR_EVENT_SET, &calendar_event_set_entry},
+    {BENCH_CALENDAR_EVENT_SERIES_SET, &calendar_event_series_set_entry},
 };
 
 bool shifts_bench_open(void) {
-    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .shared = shared, .shared_count = 1,
+    evtest_config config = {.system_name = "venue", .subsystem = &subsystem, .foreign = &foreign,
+                            .shared = shared, .shared_count = 1,
                             .module = "staff.shifts", .area = area, .area_bytes = sizeof area,
                             .system_number = BENCH_SYSTEM};
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal, .inputs = inputs,
-                               .input_count = sizeof inputs / sizeof inputs[0]};
+                               .input_count = sizeof inputs / sizeof inputs[0], .need = &need_config};
     refusing = false;
     memset(&calendar_image, 0, sizeof calendar_image);
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
@@ -294,6 +322,7 @@ evtest_rc shifts_bench_send(uint16_t kind, const bench_payload *payload) {
     evtest_event event = {.kind = kind, .len = payload->fixed_bytes + payload->tail_bytes, .payload = sent,
                           .time_us = shifts_bench_seconds(BENCH_NOW), .stored = true};
     if (payload->fixed_bytes + payload->tail_bytes > sizeof sent) return EVTEST_ARG;
+    step_time_us = event.time_us;
     memset(sent, 0, sizeof sent);
     memcpy(sent, payload->fixed, payload->fixed_bytes);
     if (payload->tail_bytes > 0) memcpy(sent + payload->fixed_bytes, payload->tail, payload->tail_bytes);
@@ -325,10 +354,38 @@ evtest_rc bench_put_defaults(unsigned series, const shifts_line *lines, unsigned
     return evtest_kit_deliver(&kit, &event);
 }
 
+evtest_rc shifts_bench_step(const evtest_event *event) {
+    step_time_us = event->time_us;
+    return evtest_kit_step(&kit, event);
+}
+
+evtest_rc shifts_bench_start_at(int64_t time_us) {
+    step_time_us = time_us;
+    return evtest_kit_start(&kit, 1, time_us);
+}
+
+evtest_rc shifts_bench_calendar_moved(uint32_t event, int64_t start) {
+    calendar_event_set fact = {.start_utc = start, .end_utc = start + BENCH_HOUR, .brand = 1};
+    evtest_event record = {.kind = BENCH_CALENDAR_EVENT_SET, .len = sizeof fact, .payload = &fact,
+                           .time_us = shifts_bench_seconds(BENCH_NOW), .stored = false};
+    shifts_bench_id(fact.event_id, event);
+    return shifts_bench_step(&record);
+}
+
+evtest_rc shifts_bench_calendar_linked(uint32_t event, uint32_t series) {
+    calendar_put_event_series fact;
+    evtest_event record = {.kind = BENCH_CALENDAR_EVENT_SERIES_SET, .len = sizeof fact, .payload = &fact,
+                           .time_us = shifts_bench_seconds(BENCH_NOW), .stored = false};
+    shifts_bench_id(fact.event_id, event);
+    shifts_bench_series_id(fact.series_id, series);
+    return shifts_bench_step(&record);
+}
+
 evtest_rc bench_tick_us(int64_t time_us) {
     clock_tick tick = {.missed = 0};
     evtest_event event = {.kind = STAFF_CLOCK_TICK, .len = sizeof tick, .payload = &tick, .time_us = time_us,
                           .stored = true};
+    step_time_us = time_us;
     return evtest_kit_step(&kit, &event);
 }
 

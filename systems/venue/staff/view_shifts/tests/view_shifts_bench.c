@@ -5,6 +5,7 @@
 
 #include "lib/fmt/eutime/eutime.h"
 #include "systems/venue/shared/venue_people/venue_people.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 enum {
     AREA_BYTES = 1048576,
@@ -13,6 +14,8 @@ enum {
     SYSTEM_NUMBER = 1,
     STAFF_SLOT = 4
 };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -61,6 +64,8 @@ bool view_shifts_vb_open(void) {
     memset(&staged_roster, 0, sizeof staged_roster);
     memset(&staged_calendar, 0, sizeof staged_calendar);
     memset(&staged_people, 0, sizeof staged_people);
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 

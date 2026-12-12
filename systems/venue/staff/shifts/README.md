@@ -10,10 +10,10 @@ event has started. It replaces `systems/club/staff/shifts` except the row and no
 | Part | Content |
 |---|---|
 | module name | `staff.shifts`; descriptor `shifts_module` (`src/shifts_glue.c`) |
-| handles | `staff.shifts_put_position`, `staff.shifts_put_defaults`, `clock.tick` |
-| emits | `staff.shifts_position_set`, `staff.shifts_defaults_set`, `staff.shifts_rejected`, `staff.answered_shifts`, `staff.shifts_event_frozen` (at most 2 a tick) |
-| folds | the seven facts of its own and of `assign`: `position_set`, `defaults_set`, `row_set`, `row_dropped`, `note_set`, `event_frozen`, `rejected` |
-| selector | `staff.roster`, one part `shifts_roster` (252,952 bytes), state `shifts_state` |
+| handles | `staff.shifts_put_position`, `staff.shifts_put_defaults`, `clock.tick`, `rt.started`, `staff.answered_shifts`, and through two slots the calendar's `calendar.event_set` and `calendar.event_series_set` (bound by the venue system, ruling BM1) |
+| emits | `staff.shifts_position_set`, `staff.shifts_defaults_set`, `staff.shifts_rejected`, `staff.answered_shifts`, `staff.shifts_event_frozen` (at most 2 a tick), `staff.clock.wake` (at most 1 a handler call) |
+| folds | the seven facts of its own and of `assign`: `position_set`, `defaults_set`, `row_set`, `row_dropped`, `note_set`, `event_frozen`, `rejected`; and `rt.started`, `clock.tick`, `clock.wake` into `wake_s` |
+| selector | `staff.roster`, one part `shifts_roster` (252,952 bytes; `wake_s` takes the old reserved word), state `shifts_state` |
 | reads | `staff.roster` and the system-scope `venue.calendar` |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the
@@ -84,9 +84,25 @@ the last 31 days (data: the tick's second against the event's start) and emits `
 most two of them in start order: those not frozen yet that have a shift (a default of their series, or a row) and
 for which an entry is free. The fold of the fact, an own record, opens the entry; nothing else changes. So a refused
 step drops the fact and the next tick emits the same two again (`a_refused_step_leaves_the_conversation_open`). A
-tick of unknown time emits nothing (`a_step_of_unknown_time_decides_nothing_that_needs_it`); a tick older than the
+tick of unknown time emits nothing but its wake of 60 (`a_step_of_unknown_time_decides_nothing_that_needs_it`); a tick older than the
 last is handled like any other (`a_step_older_than_the_last_is_handled`), since nothing is compared with an earlier
 tick. All time arithmetic saturates, so no stored start or end overflows.
+
+## The wake (P741, `plan/wave5/perf-ticks.md` K, M2 to M9)
+
+`shifts_need` (`src/shifts_wake.c`, probe `shifts_clock_probe`) is the seconds until the tick handler would act:
+1 while a started event of the last 31 days is freezable (more than two of them included); else the data time to the
+next start in the coming hour (`clockwake_data`, at most 3,600; 3,600 when none starts in it); 60 while the time is
+unknown; none without the roster or the calendar. The tick handler posts it from the tick's `at_s`; `rt.started`
+posts it from 0. Requests change the roster only through facts of their own step, so the handler of
+`staff.answered_shifts`, which runs after those facts are folded (the answer is the step's last record, for
+`assign` as for `shifts`), posts M9's wake (1 when need exists and is below the pending wake). The put handlers
+post themselves only when the call does not hold and no answer follows. The calendar is another subsystem's state:
+the handlers of `calendar.event_set` (an event added, moved or its start changed) and `calendar.event_series_set`
+(the link that gives an event its defaults) see the calendar before the fold, so they post a wake of 1 unless the
+pending wake is 1 already, and the next tick posts the true need. A removed event or series can only raise the
+need, so those kinds are not bound. Tests: `tests/shifts_wake_test.c` and the kit's need hook in every test file
+(`cross_kinds` lists the two calendar kinds).
 
 ## Selectors (for `assign`, `ask_shifts`, `view_shifts`, `contracts`, `labourwatch`)
 
@@ -129,6 +145,7 @@ A calendar entry is *known* when it has a core (a brand). Five-argument signatur
 | `src/shifts_fold.c`, `shifts_fold_rows.c`, `shifts_fold_series.c`, `shifts_fold_freeze.c` | the folds |
 | `src/shifts_walk.c`, `shifts_view.c`, `shifts_range.c`, `shifts_scan.c`, `shifts_select.c`, `shifts_help.c` | the selectors |
 | `src/shifts_position.c`, `shifts_defaults.c`, `shifts_answer.c`, `shifts_freeze.c` | the handlers |
+| `src/shifts_wake.c` | the need, the probe and the handlers that only post a wake |
 | `tests/shifts_bench.*`, `shifts_direct.*` | the bench on the kit (a refusing instance, a stand-in `venue.calendar`) and a direct harness |
-| `tests/shifts_*_test.c` | fold, frozen, select, cases, position, defaults, freeze, capacity, scope, stored, module |
+| `tests/shifts_*_test.c` | fold, frozen, select, cases, position, defaults, freeze, wake, capacity, scope, stored, module |
 | `tests/shifts_fuzz*.c` | the fuzz target: stored records with extreme fields first, then requests and ticks, each checked against a model |

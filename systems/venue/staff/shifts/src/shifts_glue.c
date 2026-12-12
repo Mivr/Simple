@@ -24,6 +24,37 @@ static void shifts_thunk_clock_tick(const ev_view *view, const ev_head *head, co
     shifts_on_clock_tick(view, head, &event, out);
 }
 
+static void shifts_thunk_started(const ev_view *view, const ev_head *head, const unsigned char *payload, ev_out *out) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    shifts_on_started(view, head, &event, out);
+}
+
+static void shifts_thunk_answered(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                  ev_out *out) {
+    staff_answered_shifts event;
+    memcpy(&event, payload, sizeof event);
+    shifts_on_answered(view, head, &event, out);
+}
+
+static void shifts_roster_thunk_started(void *state, const ev_head *head, const unsigned char *payload) {
+    ev_started event;
+    memcpy(&event, payload, sizeof event);
+    shifts_roster_on_started(state, head, &event);
+}
+
+static void shifts_roster_thunk_clock_tick(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_tick event;
+    memcpy(&event, payload, sizeof event);
+    shifts_roster_on_clock_tick(state, head, &event);
+}
+
+static void shifts_roster_thunk_clock_wake(void *state, const ev_head *head, const unsigned char *payload) {
+    clock_wake event;
+    memcpy(&event, payload, sizeof event);
+    shifts_roster_on_clock_wake(state, head, &event);
+}
+
 static void shifts_roster_thunk_position_set(void *state, const ev_head *head, const unsigned char *payload) {
     staff_position event;
     memcpy(&event, payload, sizeof event);
@@ -74,17 +105,40 @@ static const ev_emit shifts_put_position_emits[] = {
     {.kind = STAFF_SHIFTS_POSITION_SET, .most = 1, .entry = &staff_shifts_position_set_entry},
     {.kind = STAFF_SHIFTS_REJECTED, .most = 1, .entry = &staff_shifts_rejected_entry},
     {.kind = STAFF_ANSWERED_SHIFTS, .most = 1, .entry = &staff_answered_shifts_entry},
+    {.kind = STAFF_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit shifts_put_defaults_emits[] = {
     {.kind = STAFF_SHIFTS_DEFAULTS_SET, .most = 1, .entry = &staff_shifts_defaults_set_entry},
     {.kind = STAFF_SHIFTS_REJECTED, .most = 1, .entry = &staff_shifts_rejected_entry},
     {.kind = STAFF_ANSWERED_SHIFTS, .most = 1, .entry = &staff_answered_shifts_entry},
+    {.kind = STAFF_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
 
 static const ev_emit shifts_clock_tick_emits[] = {
     {.kind = STAFF_SHIFTS_EVENT_FROZEN, .most = SHIFTS_FREEZE_PER_TICK, .entry = &staff_shifts_event_frozen_entry},
+    {.kind = STAFF_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
 };
+
+static const ev_emit shifts_wake_emits[] = {
+    {.kind = STAFF_CLOCK_WAKE, .most = 1, .entry = &clock_wake_entry},
+};
+
+static void shifts_thunk_event_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                   ev_out *out) {
+    calendar_event_set event;
+    memcpy(&event, payload, sizeof event);
+    shifts_on_event_set(view, head, &event, out);
+}
+
+static void shifts_thunk_event_series_set(const ev_view *view, const ev_head *head, const unsigned char *payload,
+                                          ev_out *out) {
+    calendar_put_event_series event;
+    memcpy(&event, payload, sizeof event);
+    shifts_on_event_series_set(view, head, &event, out);
+}
+
+static const ev_entry *const shifts_slots[] = {&calendar_event_set_entry, &calendar_event_series_set_entry};
 
 static const ev_handler shifts_handlers[] = {
     {.kind = STAFF_SHIFTS_PUT_POSITION, .least = sizeof(staff_put_position), .entry = &staff_shifts_put_position_entry,
@@ -96,6 +150,18 @@ static const ev_handler shifts_handlers[] = {
     {.kind = STAFF_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
      .handle = shifts_thunk_clock_tick, .emits = shifts_clock_tick_emits,
      .emit_count = sizeof shifts_clock_tick_emits / sizeof shifts_clock_tick_emits[0]},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .handle = shifts_thunk_started, .emits = shifts_wake_emits,
+     .emit_count = sizeof shifts_wake_emits / sizeof shifts_wake_emits[0]},
+    {.kind = STAFF_ANSWERED_SHIFTS, .least = sizeof(staff_answered_shifts), .entry = &staff_answered_shifts_entry,
+     .handle = shifts_thunk_answered, .emits = shifts_wake_emits,
+     .emit_count = sizeof shifts_wake_emits / sizeof shifts_wake_emits[0]},
+    {.kind = SHIFTS_SLOT_EVENT_SET, .least = sizeof(calendar_event_set), .entry = &calendar_event_set_entry,
+     .handle = shifts_thunk_event_set, .emits = shifts_wake_emits,
+     .emit_count = sizeof shifts_wake_emits / sizeof shifts_wake_emits[0]},
+    {.kind = SHIFTS_SLOT_EVENT_SERIES_SET, .least = sizeof(calendar_put_event_series),
+     .entry = &calendar_event_series_set_entry, .handle = shifts_thunk_event_series_set, .emits = shifts_wake_emits,
+     .emit_count = sizeof shifts_wake_emits / sizeof shifts_wake_emits[0]},
 };
 
 static const ev_fold shifts_roster_folds[] = {
@@ -113,6 +179,12 @@ static const ev_fold shifts_roster_folds[] = {
      .fold = shifts_roster_thunk_event_frozen},
     {.kind = STAFF_SHIFTS_REJECTED, .least = sizeof(staff_shift_refusal), .entry = &staff_shifts_rejected_entry,
      .fold = shifts_roster_thunk_rejected},
+    {.kind = EV_KIND_STARTED, .least = sizeof(ev_started), .entry = &ev_rt_started_entry,
+     .fold = shifts_roster_thunk_started},
+    {.kind = STAFF_CLOCK_TICK, .least = sizeof(clock_tick), .entry = &clock_tick_entry,
+     .fold = shifts_roster_thunk_clock_tick},
+    {.kind = STAFF_CLOCK_WAKE, .least = sizeof(clock_wake), .entry = &clock_wake_entry,
+     .fold = shifts_roster_thunk_clock_wake},
 };
 
 static const ev_selector shifts_selectors[] = {
@@ -129,6 +201,8 @@ const ev_module shifts_module = {
     .name = "staff.shifts",
     .handlers = shifts_handlers,
     .handler_count = sizeof shifts_handlers / sizeof shifts_handlers[0],
+    .slots = shifts_slots,
+    .slot_count = sizeof shifts_slots / sizeof shifts_slots[0],
     .reads = shifts_reads,
     .read_count = sizeof shifts_reads / sizeof shifts_reads[0],
     .selectors = shifts_selectors,

@@ -6,13 +6,29 @@
 _Alignas(8) unsigned char shifts_fuzz_payload[FUZZ_PAYLOAD_CAP];
 
 static const direct_sink *current_sink;
+static direct_sink without_wakes;
 
 void fuzz_outputs_of_kit(void) {
     current_sink = NULL;
 }
 
 void fuzz_outputs_of_sink(const direct_sink *sink) {
-    current_sink = sink;
+    uint32_t count = sink->commits < DIRECT_RECORDS ? sink->commits : DIRECT_RECORDS;
+    uint32_t kept = 0;
+    memset(&without_wakes, 0, sizeof without_wakes);
+    for (uint32_t index = 0; index < count; index++) {
+        if (sink->kinds[index] == STAFF_CLOCK_WAKE) {
+            fuzz_require(index + 1u == count);
+            continue;
+        }
+        without_wakes.kinds[kept] = sink->kinds[index];
+        without_wakes.lengths[kept] = sink->lengths[index];
+        memcpy(without_wakes.bytes[kept], sink->bytes[index], sizeof sink->bytes[index]);
+        kept++;
+    }
+    without_wakes.commits = kept;
+    without_wakes.reserves = kept;
+    current_sink = &without_wakes;
 }
 
 bool fuzz_folded(void) {

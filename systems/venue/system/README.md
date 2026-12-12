@@ -37,12 +37,12 @@ offered first at the next turn, took the place of another, so two subsystems tic
 
 | Start kind | Bound in bytes |
 |---|---|
-| routed `call.request_1` | 2,329,936 (the largest) |
-| `rt.started` | 1,335,152 |
+| routed `call.request_1` | 2,330,440 (the largest) |
+| `rt.started` | 1,335,208 |
 | `clock.tick` of `calendar` | 262,968 |
 | `clock.tick` of `people` | 283,504 |
 | `clock.tick` of `reservations` | 263,208 |
-| `clock.tick` of `staff` | 263,272 |
+| `clock.tick` of `staff` | 263,336 |
 | `clock.tick` of `feedback` | 262,968 |
 | routed `money.sales_night_figures` | 456 |
 | routed `books.fiscal_device_set` | 136 |

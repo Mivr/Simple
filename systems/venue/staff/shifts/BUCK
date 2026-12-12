@@ -10,10 +10,23 @@ c_library(
     ],
     exported_deps = [
         "//lib/base/core:core",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evdecl:evdecl",
         "//systems/venue/shared/venue_calendar:venue_calendar",
         "//systems/venue/staff/catalog:catalog",
     ],
+    visibility = ["PUBLIC"],
+)
+
+c_library(
+    name = "calendar_foreign",
+    srcs = ["tests/shifts_calendar.c"],
+    headers = ["tests/shifts_calendar.h"],
+    deps = [
+        "//lib/rt/evcontract:evcontract",
+        "//systems/venue/calendar/catalog:catalog",
+    ],
+    exported_deps = ["//lib/rt/evdecl:evdecl"],
     visibility = ["PUBLIC"],
 )
 
@@ -58,6 +71,12 @@ c_test(
 c_test(
     name = "shifts_defaults_test",
     srcs = ["tests/shifts_defaults_test.c"],
+    deps = [":bench", "//lib/rt/evtest:evtest"],
+)
+
+c_test(
+    name = "shifts_wake_test",
+    srcs = ["tests/shifts_wake_test.c"],
     deps = [":bench", "//lib/rt/evtest:evtest"],
 )
 

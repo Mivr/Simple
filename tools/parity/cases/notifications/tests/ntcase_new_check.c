@@ -122,24 +122,26 @@ static size_t count_of(core_str_t text, const char *word) {
     return count;
 }
 
-void ntcase_new_check_held(ctest_t *test, const char *group, const char *old_line, const char *new_line) {
+void ntcase_new_check_held(ctest_t *test, const ntcase_held *held) {
     core_str_t bundle;
     core_str_t report = {report_room, 0};
     quiet = true;
-    CHECK(test, ntcase_golden_of(group, &bundle));
+    CHECK(test, ntcase_golden_of(held->group, &bundle));
     for (size_t index = 0; index < ntcase_case_count; index++) {
         core_str_t case_id;
         ntcase_block golden;
         ntcase_block fresh;
-        if (strcmp(ntcase_cases[index].group, group) != 0) continue;
+        if (strcmp(ntcase_cases[index].group, held->group) != 0) continue;
         CHECK(test, run_case(&ntcase_cases[index], bundle, &case_id, &golden));
         fresh = ntcase_new_block(&work);
         CHECK(test, compare(case_id, &golden, &fresh) != CASECMP_PASS);
     }
     quiet = false;
     report.len = strlen(report_room);
-    CHECK_EQ_U64(test, count_of(report, "differs"), 1);
+    CHECK_EQ_U64(test, count_of(report, "differs"), held->count);
     CHECK(test, core_str_find(report, core_str_from_cstr("step ")) == CORE_NPOS);
-    CHECK(test, core_str_find(report, core_str_from_cstr(old_line)) != CORE_NPOS);
-    CHECK(test, core_str_find(report, core_str_from_cstr(new_line)) != CORE_NPOS);
+    for (size_t index = 0; index < held->count; index++) {
+        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].old_line)) != CORE_NPOS);
+        CHECK(test, core_str_find(report, core_str_from_cstr(held->lines[index].new_line)) != CORE_NPOS);
+    }
 }

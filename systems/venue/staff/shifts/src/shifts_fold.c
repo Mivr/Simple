@@ -83,3 +83,20 @@ void shifts_roster_on_rejected(shifts_roster *state, const ev_head *head, const 
     (void)event;
     shifts_count_up(&state->n_rejected);
 }
+
+void shifts_roster_on_started(shifts_roster *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void shifts_roster_on_clock_tick(shifts_roster *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void shifts_roster_on_clock_wake(shifts_roster *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

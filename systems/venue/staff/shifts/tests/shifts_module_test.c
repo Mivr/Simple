@@ -49,13 +49,22 @@ static void t_every_request_ends_with_answered(ctest_t *test) {
 static void t_the_module_names_its_selector_its_reads_and_its_requests(ctest_t *test) {
     CHECK_EQ_U64(test, shifts_module.selector_count, 1);
     CHECK_EQ_U64(test, shifts_module.read_count, 2);
-    CHECK_EQ_U64(test, shifts_module.handler_count, 3);
+    CHECK_EQ_U64(test, shifts_module.handler_count, 7);
     CHECK_EQ_U64(test, shifts_module.selectors[0].bytes, SHIFTS_ROSTER_BYTES);
     CHECK_EQ_U64(test, shifts_module.state_bytes, SHIFTS_ROSTER_BYTES);
     CHECK_EQ_U64(test, shifts_module.handlers[0].kind, STAFF_SHIFTS_PUT_POSITION);
     CHECK_EQ_U64(test, shifts_module.handlers[1].kind, STAFF_SHIFTS_PUT_DEFAULTS);
     CHECK_EQ_U64(test, shifts_module.handlers[2].kind, STAFF_CLOCK_TICK);
     CHECK_EQ_U64(test, shifts_module.handlers[2].emits[0].most, SHIFTS_FREEZE_PER_TICK);
+    CHECK_EQ_U64(test, shifts_module.handlers[3].kind, EV_KIND_STARTED);
+    CHECK_EQ_U64(test, shifts_module.handlers[4].kind, STAFF_ANSWERED_SHIFTS);
+    CHECK_EQ_U64(test, shifts_module.handlers[5].kind, SHIFTS_SLOT_EVENT_SET);
+    CHECK_EQ_U64(test, shifts_module.handlers[6].kind, SHIFTS_SLOT_EVENT_SERIES_SET);
+    CHECK_EQ_U64(test, shifts_module.slot_count, 2);
+    for (uint32_t index = 3; index < 7; index++) {
+        CHECK_EQ_U64(test, shifts_module.handlers[index].emit_count, 1);
+        CHECK_EQ_U64(test, shifts_module.handlers[index].emits[0].kind, STAFF_CLOCK_WAKE);
+    }
 }
 
 static void t_a_request_copies_its_call_whole_into_the_answer(ctest_t *test) {

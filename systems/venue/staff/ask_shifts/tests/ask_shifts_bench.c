@@ -1,10 +1,13 @@
 #include "systems/venue/staff/ask_shifts/tests/ask_shifts_bench.h"
+#include "systems/venue/staff/shifts/tests/shifts_calendar.h"
 
 #include <string.h>
 
 enum { AREA_BYTES = 65536, JOURNAL_BYTES = 1048576, SENT_BYTES = CALL_REQUEST_BYTES + BENCH_TAIL_MAX };
 
 enum { EXPECTED_BYTES = STAFF_ANSWERED_SHIFTS_BYTES + STAFF_ANSWERED_TEXT_MAX + 16 };
+
+static shifts_calendar_foreign calendar_foreign;
 
 static _Alignas(8) unsigned char area[AREA_BYTES];
 static _Alignas(8) unsigned char journal[JOURNAL_BYTES];
@@ -56,6 +59,8 @@ bool ask_shifts_bench_open(void) {
     evtest_kit_config extra = {.journal = journal, .journal_bytes = sizeof journal};
     memset(bench_calendar_image(), 0, sizeof(venue_calendar_calendar));
     memset(bench_people_image(), 0, sizeof(venue_people_people));
+    if (!shifts_calendar_foreign_open(&calendar_foreign, NULL)) return false;
+    config.foreign = &calendar_foreign.catalog;
     return evtest_kit_open(&kit, &config, &extra, NULL) == EVTEST_OK;
 }
 
