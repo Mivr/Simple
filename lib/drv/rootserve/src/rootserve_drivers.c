@@ -61,7 +61,7 @@ static drv idle_unless(bool used, drv driver) {
 static bool init_clock(const root_crew *crew) {
     root_memory *memory = crew->memory;
     drvclock_config config = {.host = &memory->host, .mono = crew->world->mono, .bindings = memory->wiring.clocks,
-                              .binding_count = memory->wiring.tick_count, .mode = DRVCLOCK_DENSE};
+                              .binding_count = memory->wiring.tick_count, .mode = memory->wiring.clock_mode};
     return drvclock_init(&memory->clock, &config);
 }
 

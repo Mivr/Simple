@@ -138,6 +138,31 @@ static void t_without_wakes_a_dense_clock_has_nothing_due(ctest_t *test) {
     CHECK_EQ_U64(test, drvclock_due(&fx_memory.clock, 0), 0);
 }
 
+static void t_an_asked_clock_from_the_config_ticks_nothing_unasked(ctest_t *test) {
+    start_beat();
+    fx_config.clock_mode = DRVCLOCK_ASKED;
+    beat_wake_after = WAKE_AFTER_S;
+    CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fx_memory.clock.config.mode, DRVCLOCK_ASKED);
+    CHECK_EQ_U64(test, beat_front.log.count, 0);
+    CHECK_EQ_U64(test, drvclock_last(&fx_memory.clock, 0), 0);
+}
+
+static void t_the_default_config_runs_the_clock_dense(ctest_t *test) {
+    start_beat();
+    CHECK_EQ_U64(test, fx_config.clock_mode, DRVCLOCK_DENSE);
+    CHECK_EQ_I64(test, fx_serve(8), ROOT_EXIT_OK);
+    CHECK_EQ_U64(test, fx_memory.clock.config.mode, DRVCLOCK_DENSE);
+    CHECK(test, beat_front.log.count > 2);
+}
+
+static void t_a_clock_mode_the_driver_does_not_know_stops_the_start(ctest_t *test) {
+    start_beat();
+    fx_config.clock_mode = DRVCLOCK_ASKED + 1u;
+    CHECK_EQ_I64(test, fx_serve(4), ROOT_EXIT_FAILED);
+    CHECK(test, fx_said_error("demo: cannot start: the clock driver did not initialise"));
+}
+
 static void t_an_unbound_wake_outlet_stops_the_start(ctest_t *test) {
     start_beat();
     CHECK(test, fx_drop_binding(BEAT_WAKE));
@@ -204,6 +229,9 @@ static void t_a_second_tick_or_wake_of_one_subsystem_does_not_fit(ctest_t *test)
 }
 
 CTEST_SUITE("root_clock",
+            {"an_asked_clock_from_the_config_ticks_nothing_unasked", t_an_asked_clock_from_the_config_ticks_nothing_unasked},
+            {"the_default_config_runs_the_clock_dense", t_the_default_config_runs_the_clock_dense},
+            {"a_clock_mode_the_driver_does_not_know_stops_the_start", t_a_clock_mode_the_driver_does_not_know_stops_the_start},
             {"dense_ticks_match_today_but_at_s_and_asked_s", t_dense_ticks_match_today_but_at_s_and_asked_s},
             {"the_clock_driver_turns_in_slot_0", t_the_clock_driver_turns_in_slot_0},
             {"a_refusal_of_front_reaches_the_socket_and_the_clock", t_a_refusal_of_front_reaches_the_socket_and_the_clock},

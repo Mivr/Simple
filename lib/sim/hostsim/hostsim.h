@@ -9,6 +9,7 @@
 #include "lib/base/ports/ports.h"
 #include "lib/drv/root/root.h"
 #include "lib/drv/root/src/root_internal.h"
+#include "lib/mod/clock/catalog/clockwake.h"
 #include "lib/rt/evreplay/evreplay.h"
 #include "lib/rt/rawfile/rawfile.h"
 #include "lib/sim/simclock/simclock.h"
@@ -55,6 +56,22 @@ enum {
 enum { HOSTSIM_PLACE_DATA = 1, HOSTSIM_PLACE_BLOBS, HOSTSIM_PLACE_SECRETS };
 
 typedef https_outcome (*hostsim_serve_fn)(void *context, const https_exchange *call, https_reply *reply);
+
+typedef struct hostsim_probe {
+    const ev_module *module;
+    const clockwake_probe *probe;
+} hostsim_probe;
+
+typedef struct hostsim_gap {
+    uint16_t system;
+    uint16_t instance;
+    uint16_t binding;
+    uint16_t reserved;
+    uint32_t need_s;
+    uint32_t wake_s;
+    uint32_t due_s;
+    uint32_t now_s;
+} hostsim_gap;
 
 typedef struct hostsim_place {
     void *storage;
@@ -176,7 +193,8 @@ typedef struct hostsim {
     bool lock_held;
     bool lock_busy;
     bool port_in_use;
-    uint8_t reserved[2];
+    bool settling;
+    uint8_t reserved[1];
     hostsim_client clients[HOSTSIM_CLIENTS];
     _Alignas(16) unsigned char data_storage[HOSTSIM_DATA_BYTES + HOSTSIM_STORAGE_SLACK];
     _Alignas(16) unsigned char blob_storage[HOSTSIM_BLOB_BYTES + HOSTSIM_STORAGE_SLACK];
@@ -188,6 +206,7 @@ int32_t hostsim_start(hostsim *sim);
 int32_t hostsim_turn(hostsim *sim);
 int32_t hostsim_run_for(hostsim *sim, uint64_t millis);
 int32_t hostsim_quiesce(hostsim *sim);
+int32_t hostsim_settle(hostsim *sim);
 int32_t hostsim_stop(hostsim *sim);
 void hostsim_crash(hostsim *sim);
 bool hostsim_running(const hostsim *sim);
@@ -228,6 +247,8 @@ bool hostsim_fault(hostsim *sim, uint8_t place, const simfs_fault_t *fault);
 void hostsim_room(hostsim *sim, uint64_t free_bytes);
 void hostsim_room_back(hostsim *sim);
 uint64_t hostsim_push_mark(const root_config *root);
+uint32_t hostsim_second(const hostsim *sim);
+bool hostsim_clock_gap(const hostsim *sim, const hostsim_probe *probes, uint16_t count, hostsim_gap *gap);
 const void *hostsim_state(const hostsim *sim, uint16_t system, const char *name, uint32_t *bytes);
 rawfile_rc hostsim_records(hostsim *sim, rawfile_visit_fn visit, void *context);
 evreplay_rc hostsim_replay(hostsim *sim, evreplay_report *report);

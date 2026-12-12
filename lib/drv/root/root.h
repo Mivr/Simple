@@ -39,6 +39,7 @@ typedef struct root_config {
     const char *keys_selector;
     const char *endpoints_selector;
     const root_setting *settings;
+    uint8_t clock_mode;
 } root_config;
 
 int32_t root_main(const root_config *config, int32_t count, char **words);

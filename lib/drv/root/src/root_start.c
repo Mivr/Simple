@@ -72,6 +72,7 @@ static void keep_front(root_job *job) {
     access->front = job->config->front;
     access->keys_selector = job->config->keys_selector;
     access->endpoints_selector = job->config->endpoints_selector;
+    job->memory->wiring.clock_mode = job->config->clock_mode;
 }
 
 static int32_t start_drivers(root_job *job) {

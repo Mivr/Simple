@@ -1,9 +1,10 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "hostsim",
     srcs = [
         "src/hostsim_clients.c",
+        "src/hostsim_clock.c",
         "src/hostsim_file.c",
         "src/hostsim_https.c",
         "src/hostsim_keys.c",
@@ -24,6 +25,7 @@ c_library(
         "//lib/base/core:core",
         "//lib/base/ports:ports",
         "//lib/drv/root:root",
+        "//lib/mod/clock/catalog:wake",
         "//lib/rt/evreplay:evreplay",
         "//lib/rt/rawfile:rawfile",
         "//lib/sim/simclock:simclock",
@@ -129,8 +131,8 @@ c_test(name = "hostsim_j1_test", srcs = ["tests/hostsim_j1_test.c"], deps = [":h
 
 c_library(
     name = "hostsim_wake_kit",
-    srcs = ["tests/wake.c"],
-    headers = ["tests/wake.h"],
+    srcs = ["tests/asked.c", "tests/asked_steps.c", "tests/wake.c"],
+    headers = ["tests/asked.h", "tests/asked_steps.h", "tests/wake.h"],
     deps = [
         "//lib/mod/clock/catalog:catalog",
         "//lib/mod/endpoints/catalog:catalog",
@@ -145,6 +147,10 @@ c_test(name = "hostsim_cadence_test", srcs = ["tests/hostsim_cadence_test.c"], d
     "//apps/club/app:disk",
     "//apps/club/clubd:root",
 ])
+
+c_test(name = "hostsim_asked_test", srcs = ["tests/hostsim_asked_test.c"], deps = [":hostsim", ":hostsim_wake_kit"])
+
+c_fuzz(name = "hostsim_asked_fuzz", srcs = ["tests/hostsim_asked_fuzz.c"], deps = [":hostsim", ":hostsim_wake_kit"])
 
 c_test(name = "hostsim_quiet_test", srcs = ["tests/hostsim_quiet_test.c"], deps = [
     ":hostsim",

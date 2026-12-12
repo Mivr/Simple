@@ -40,6 +40,7 @@ typedef struct root_wiring {
     uint16_t tick_count;
     uint16_t call_count;
     uint16_t store_count;
+    uint8_t clock_mode;
 } root_wiring;
 
 typedef struct root_asked {

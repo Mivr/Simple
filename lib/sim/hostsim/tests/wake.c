@@ -7,6 +7,7 @@
 #include "lib/mod/endpoints/catalog/endpoints_catalog.h"
 #include "lib/mod/http/catalog/http_catalog.h"
 #include "lib/mod/signin/catalog/signin_catalog.h"
+#include "lib/sim/hostsim/tests/asked.h"
 #include "lib/sim/hostsim/tests/wake.h"
 
 enum {
@@ -116,10 +117,11 @@ static const ev_module desk_module = {.name = "desk.wake", .handlers = desk_hand
                                       .state_bytes = sizeof(wake_desk)};
 
 static const ev_instance desk_instances[] = {
-    {.module = &desk_module, .state = &desk_state, .initial = &desk_initial, .state_bytes = sizeof desk_state}};
+    {.module = &desk_module, .state = &desk_state, .initial = &desk_initial, .state_bytes = sizeof desk_state},
+    {.module = &asked_module, .state = &asked_desk, .state_bytes = sizeof asked_desk}};
 
 static const ev_subsystem front_subsystems[] = {
-    {.name = "desk", .catalog = &desk_catalog, .instances = desk_instances, .instance_count = 1}};
+    {.name = "desk", .catalog = &desk_catalog, .instances = desk_instances, .instance_count = sizeof desk_instances / sizeof desk_instances[0]}};
 
 static const ev_kind_ref front_inputs[] = {
     {.kind = WAKE_TICK, .entry = &clock_tick_entry},      {.kind = WAKE_RECEIVED, .entry = &http_received_entry},
@@ -169,8 +171,10 @@ bool wake_init(void) {
     hosting_init();
     wake_root = (root_config){.host = &hosting, .program = "wakedemo", .bindings = wake_bindings,
                               .binding_count = WAKE_BINDINGS, .front = 0, .issuer_kind = WAKE_ISSUER,
-                              .keys_selector = "desk.keys", .endpoints_selector = "desk.table"};
+                              .keys_selector = "desk.keys", .endpoints_selector = "desk.table",
+                              .clock_mode = wake_given.asked ? DRVCLOCK_ASKED : DRVCLOCK_DENSE};
     memset(&desk_state, 0, sizeof desk_state);
+    memset(&asked_desk, 0, sizeof asked_desk);
     if (evhost_memory_bytes(&hosting) > sizeof room.memory) return false;
     return hostsim_init(&wake_sim, &config);
 }

@@ -50,7 +50,7 @@ before any data directory, lock or file is touched. Then each row of `root_confi
 4, `lib/drv/rootsetup/rootsetting.h`) runs its `make` on the loaded store without a state: `ROOT_SETTING_REFUSED`
 prints `<program>: the configuration value is invalid: <problem>` and exits 1, also before the open. 3. Wiring: each binding must fit its driver (a misfit is
 `the binding <system> <kind> does not fit the application`); the front system's `http.received`, `http.refused` and
-`http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`, dense until P751) takes three
+`http.closed` inputs give the socket rows. The clock (slot 0, `lib/drv/clock`; `root_config.clock_mode`, 0 dense, the default, or `DRVCLOCK_ASKED`) takes three
 kinds: a `clock.tick` input (by entry, not by size) is a clock row `{system, tick_kind}`, at most one per subsystem;
 a `clock.wake` outlet joins the row of its subsystem and is a loop binding to slot 0, at most one per subsystem;
 kind 0 (`rt.step_refused`) is a loop binding to slot 0 and may also be bound to the socket, so a refusal of the
@@ -115,7 +115,7 @@ misfits), `root_drop_test` (the drop binding, `the_exit_line_counts_dropped_deli
 restart makes against the replayed state, a refusal before any place opens, a refusal or an oversized payload against
 the state, an unreadable state, an unsound setting list), `root_open_test` (poison, lock, cut line), `root_start_test` (issuer push, at most four exchanges before
 the listen, endpoint table, a declared table of sixty rows on a new file via `fx_use_rows`, port in use), `root_space_test`, `root_clock_test` (dense ticks as
-the loop's but with `at_s`, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
+the loop's but with `at_s`, an asked clock from the config, the dense default, an unknown mode, a refusal of the front at the socket and the clock, wakes bound to the clock, an unbound
 wake outlet, misbound ticks and wakes, through `tests/fixture_beat.c`: a one-system application and a scripted
 one-client listener), `root_exit_test` (`the_store_is_zero_at_every_exit`
 over twelve exits, `a_refused_push_reports_its_cause`), `root_console_test`, `root_lock_test` (real `flock` in `$TMPDIR`), `root_transport_test`

@@ -24,6 +24,8 @@ one through the real `root_run`, and compares the event file byte for byte and t
 | `hostsim_turn` | one turn: `HOSTSIM_RUNNING`, the exit code of a process that ended (3 a host failure), or `HOSTSIM_CRASHED` |
 | `hostsim_run_for(sim, ms)` | turns until the simulated clock moved `ms`; `HOSTSIM_STUCK` after 100,000 turns that did not move it |
 | `hostsim_quiesce` | turns until nothing moves (below); `HOSTSIM_NOT_QUIET` after 600 s of simulated time |
+| `hostsim_settle` | the quiescence of an asked clock (below); `hostsim_quiesce` in dense mode |
+| `hostsim_second`, `hostsim_clock_gap` | the clock's whole second; the first module need the asked clock does not cover (below) |
 | `hostsim_stop` | a signal: the next turn exits 0 through the root's exit path |
 | `hostsim_crash` | the process dies: no exit path; its open connections are dropped, clients waiting at the listener are refused, the lock is free |
 | `hostsim_advance(sim, ms)` | a stall: time passes while the process does not run (the next tick carries `missed`) |
@@ -58,6 +60,17 @@ mark plus 16 MiB, `apps/club/app/tests/club_disk.h`); on the 48 MiB default it i
 its input and never comes to rest. Since the club holds Money and Outside (T650c) its first quiescence is at 10,000 ms
 after 15 turns, not 7,000 after 5: Outside's start sessions (iCash twice, D1, Viva) run their outcalls until 4 s after
 the start, and the two later points move by the same 3 s and 10 turns.
+
+A root whose `root_config.clock_mode` is `DRVCLOCK_ASKED` (P725) has its clock tick only the seconds a module asked
+for. `hostsim_settle` is the quiescence of that mode: it turns until the host is calm, and while a binding of the clock
+has a second due at or before the next whole second it moves the simulated clock to that second and turns again, so
+work owed a second at a time runs one second per link and no further. It never waits the 2,000 ms window, and a
+client wait with nothing scripted does not move time while it runs. A wake two seconds or more away ends it. In dense
+mode it is `hostsim_quiesce`. `hostsim_second` is the clock's whole second now. `hostsim_clock_gap` takes one
+`clockwake_probe` per module (`lib/mod/clock/catalog/clockwake.h`) and, in asked mode only, reports the first
+instance whose need is not covered: a need of `seconds` is covered when its binding (same system, the scope of its
+tick kind) holds a tick, ticked this second, or is due within `seconds`; the need reads the wall clock in microseconds
+(`INT64_MIN` when unsynced). The gap names the system, instance, binding, need, the module's `wake_s`, due and now.
 
 ## Clients
 
@@ -122,6 +135,10 @@ the comparison with `root_run`), `hostsim_crash_test` (a `DIE` at every write po
 replay `SAME`), `hostsim_space_test` (low space holds requests; they are served in order when room returns),
 `hostsim_quiet_test` (quiescence under the dense clock equals quiescence before it, on this fixture, J1 and one club
 start; a pending wake, a far wake and a refusal to the clock, on `tests/wake.c`: one system that posts `clock.wake`),
+`hostsim_asked_test` (on `tests/wake.c` with `tests/asked.c`, a desk module that asks for its own ticks: the simulated
+clock drives the asked clock; a settle runs three owed seconds in three seconds and stops; a wake two seconds away and
+a dense settle; no gap while every need is asked, a gap when the module forgets its wake, none in dense mode; a client
+reset as a step of `hostsim_asked_fuzz`, which runs runs, settles, resets, restarts and turns and fails on any gap),
 `hostsim_cadence_test` (the club, on its configured disk, after a quiescence at a whole second `W`: ten seconds of
 `hostsim_run_for` give each of the fifteen clock bindings ten ticks stamped `W + 1` to `W + 10`, `at_s` one apart,
 `missed` and `asked_s` 0; it needs every system's inbox to take all its ticks of a second: Venue's and Money's five inputs, rulings
