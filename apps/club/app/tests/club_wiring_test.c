@@ -15,7 +15,7 @@
 #include "systems/venue/foreign/venue_foreign.h"
 #include "systems/venue/system/venue_system.h"
 
-enum { VENUE_BOUND = 2332792, MONEY_BOUND = 3868160, OUTSIDE_BOUND = 694776, FRONT_BOUND = 2047104 };
+enum { VENUE_BOUND = 2332792, MONEY_BOUND = 3882496, OUTSIDE_BOUND = 694776, FRONT_BOUND = 2047104 };
 
 static club_bench bench;
 static evwire_report report;
@@ -53,7 +53,7 @@ static void t_plan_need_equals_the_three_declared_sizes(ctest_t *test) {
 
 static void t_plan_sizes_are_pinned(ctest_t *test) {
     CHECK_EQ_U64(test, CLUB_PLAN_KINDS, 507);
-    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 892);
+    CHECK_EQ_U64(test, CLUB_PLAN_REFS, 906);
     CHECK_EQ_U64(test, CLUB_PLAN_INSTANCES, 124);
     CHECK_EQ_U64(test, CLUB_ROUTES, 129);
     CHECK_EQ_U64(test, CLUB_BINDINGS, 43);

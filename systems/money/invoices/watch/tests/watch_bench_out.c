@@ -11,6 +11,7 @@ static _Alignas(8) unsigned char packed[sizeof(notify_raise) + NOTIFY_TITLE_MAX]
 
 evtest_rc watch_bench_step_at(uint16_t kind, const void *payload, uint32_t bytes, int64_t time_us) {
     evtest_event event = {.kind = kind, .len = bytes, .payload = payload, .time_us = time_us, .stored = false};
+    watch_bench_time(time_us);
     return evtest_kit_step(bench_kit(), &event);
 }
 
@@ -68,7 +69,9 @@ evtest_rc watch_bench_refusal(uint64_t origin_seq, uint16_t origin_system) {
                                .module = 0, .kind = 9, .emit_kind = 9, .origin_system = origin_system};
     evtest_event event = {.kind = EV_KIND_STEP_REFUSED, .len = sizeof refusal, .payload = &refusal,
                           .time_us = watch_bench_us(BENCH_NOW_S + 30), .stored = true};
-    evtest_rc delivered = evtest_kit_deliver(bench_kit(), &event);
+    evtest_rc delivered;
+    watch_bench_time(event.time_us);
+    delivered = evtest_kit_deliver(bench_kit(), &event);
     if (delivered != EVTEST_OK) return delivered;
     return evtest_kit_fold_delivery(bench_kit(), &event);
 }

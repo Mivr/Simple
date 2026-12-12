@@ -97,3 +97,20 @@ void watch_raises_on_raise_refused(watch_raises *state, const ev_head *head, con
     (void)head;
     if (pair_of(state, event->kind, event->subject, &invoice)) release(state, invoice);
 }
+
+void watch_raises_on_started(watch_raises *state, const ev_head *head, const ev_started *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void watch_raises_on_clock_tick(watch_raises *state, const ev_head *head, const clock_tick *event) {
+    (void)head;
+    (void)event;
+    state->wake_s = 0;
+}
+
+void watch_raises_on_clock_wake(watch_raises *state, const ev_head *head, const clock_wake *event) {
+    (void)head;
+    state->wake_s = clockwake_fold(state->wake_s, event);
+}

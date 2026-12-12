@@ -156,7 +156,7 @@ static void t_the_ticks_of_money_and_pos_are_handled_by_declare_rows_alone(ctest
 
 static void t_the_ticks_of_bank_invoices_and_books_reach_their_watches(ctest_t *test) {
     check_tick(test, BANK_CLOCK_TICK, 2, 2);
-    check_tick(test, INVOICES_CLOCK_TICK, 2, 1);
+    check_tick(test, INVOICES_CLOCK_TICK, 2, 2);
     check_tick(test, BOOKS_CLOCK_TICK, 3, 3);
 }
 

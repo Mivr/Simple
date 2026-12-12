@@ -9,12 +9,12 @@ shape C of `port.md` 4.1, as `bank.payreq` (T645c) and `staff.labourwatch` (T613
 | Part | Content |
 |---|---|
 | module name | `invoices.watch`; descriptor `watch_module` (`src/watch_glue.c`) |
-| handles | `invoices.clock_tick` (`INVOICES_CLOCK_TICK`); the routed `rt.step_refused` (kind 0) |
-| emits | `notify.raise` (slot 0, at most one per tick); `invoices.raise_refused` (at most one per refusal) |
-| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `money.foreign`, T650a) |
-| selector | `invoices.watch_raises` (`watch_raises`, 1,544 bytes): folds own `notify.raise`, `notify.opened`, `notify.rejected`, own `invoices.raise_refused` |
+| handles | `invoices.clock_tick` (`INVOICES_CLOCK_TICK`); the routed `rt.step_refused` (kind 0); `rt.started`; `notify.opened` and `notify.rejected` (slots 1, 2); `invoices.answered_files`, `invoices.answered_list`; the kinds that change what the watch reads (see "The wake") |
+| emits | `notify.raise` (slot 0, at most one per tick); `invoices.raise_refused` (at most one per refusal); `invoices.clock_wake` (one per handler; the clock takes the least) |
+| slots | 0 `notify.raise`, 1 `notify.opened`, 2 `notify.rejected` (resolved through `money.foreign`, T650a); 3 to 7 bound by Money to `bank.payreq_added`, `payreq_payment_marked`, `payreq_cancel_recorded`, `money.ledger_entry_added`, `ledger_entry_voided` |
+| selector | `invoices.watch_raises` (`watch_raises`, 1,552 bytes): folds own `notify.raise`, `notify.opened`, `notify.rejected`, own `invoices.raise_refused`; `rt.started`, `invoices.clock_tick` and own `invoices.clock_wake` for `wake_s` |
 | reads | `invoices.watch_raises`; the system-scope `money.invoices` (T642d), `money.bank` (T642c), `money.ledger_shared` (T642b) |
-| state | `watch_state`, the one selector; no scratch |
+| state | `watch_state`, the one selector; a scratch of one `watch_raises` (the book after the step's own records, for the wake) |
 
 The module is pure: no writable data, no I/O, no allocation, no recursion, and no call into another module but the
 selector functions of the three shared books. It holds no deadline (D39): it compares the local day of the tick with
@@ -59,6 +59,25 @@ id in 1..8,192 with 12 zero bytes counts `n_ignored`. Counts saturate. A routed 
 one own `invoices.raise_refused {subject, kind}` and nothing else (D40); every other refusal answers nothing. A refused
 tick step drops the raise and its fold, so the book is as before and the next tick raises again.
 
+## The wake (P745, `perf-ticks.md` K)
+
+`watch_need(world, time)` is the need of rules M2 to M9: none without one of the four reads, with a full pending
+table, or with a time outside 1 to 4,294,967,295 seconds; 60 seconds for an unknown time; 1 when the watch would raise
+now (`watch_next_raise`, the choice the tick makes: the lowest unpaid invoice, and only when its title is printable);
+else the data time to the next local midnight, at most 3,600 seconds. The probe is `watch_clock_probe` on
+`invoices.watch_raises`, `wake_s`.
+
+- A tick raises what is owed and posts the need of the book after that raise (the scratch copy).
+- `rt.started` posts the need.
+- `notify.opened`, `notify.rejected` and the refusal answer post the need of the book after their own fold, only
+  below the pending wake (M9); a rejected raise is owed again and posts 1.
+- Every `invoices` request but `set_payment` ends with one `invoices.answered_files` or `invoices.answered_list`; its
+  handler runs after the step's `money.invoices` facts are folded and posts the need then.
+- Every other kind that changes a read the need takes (ruling BM1) has a handler whose only emit is a wake of 1, and
+  nothing behind a pending wake of 1: `invoices.payment_set` (`set_payment` has no answer); the bound `bank.payreq_added`,
+  `payreq_payment_marked`, `payreq_cancel_recorded` (the request states the watch reads) and `money.ledger_entry_added`,
+  `ledger_entry_voided` (the entries it reads). The card, sales and count facts of those books are not read.
+
 ## Values read from state (ruling T1)
 
 A subject, a pending slot's id and a raised bit's id are checked against 1..8,192 before they index the bit set; a
@@ -90,11 +109,13 @@ counts.
 
 | File | Covers |
 |---|---|
-| `tests/watch_bench.c`, `_world.c`, `_out.c` | the kit: the module, a refuser on `notify.raise`, the real `money.invoices` (facts folded as the old fixture made them), stand-ins for `money.bank` and `money.ledger_shared` (preset) |
+| `tests/watch_bench.c`, `_world.c`, `_out.c` | the kit: the module, a refuser on `notify.raise`, the real `money.invoices` (facts folded as the old fixture made them), stand-ins for `money.bank` and `money.ledger_shared` (preset); the kit judges the posted wake against `watch_need` after every step, with `invoices.payment_set` and the five bound kinds as cross kinds |
+| `tests/watch_foreign.c` | Money's foreign catalog with the five bound entries appended, as Money's binds place them |
 | `tests/watch_direct.c` | the real module in a plan of Money's five subsystem catalogs with the three real shared modules; its handlers called with the plan's view and a sink that checks every record against its catalog entry and emit row |
 | `tests/watch_module_test.c` | wiring, slots, reads, emit rows, state layout |
 | `tests/watch_tick_test.c`, `watch_hub_test.c` | the old cases |
 | `tests/watch_raise_test.c` | shape C: one per tick, pending, rejected, the routed refusal (answered, forwards nothing, the book's `seq`, a second one, one never forwarded, another system), the refused step, T4's replies, a full pending table |
+| `tests/watch_wake_test.c` | the need (next rule at most 3,600, midnight, unknown time 60, a raise owed 1, an unprintable title owes nothing), `rt.started`, the tick, a rejected raise, a payment link, a ledger void and a bank change behind a wake of 1 (BM1), a list answer, the probe |
 | `tests/watch_time_test.c` | data times (D11): an older step, an unknown time, the day boundaries, the 60-day window, the found day, kinds, links, a time past the old 32-bit range |
 | `tests/watch_stored_test.c`, `watch_limits_test.c` | T1: refold, strays in a full book, saturation, bad pending slots (another kind, `seq` 0), counts past the caps, text slots past the pool, titles that are not printable, days, links and amounts at their limits |
 | `tests/watch_fuzz.c` with `watch_model*.c`, `watch_fuzz_input.c` | up to 12 stored records with extreme fields or overdue shapes with random links placed in the books (or a full pending table) or folded straight into the book (checked against the model after each fold), then a tick at an extreme or near time or a routed refusal, through the direct path against a plain C model written from the old tick; one input in 8 folds up to 13 records through the kit, `stored` on and off. The model re-implements the date, pay, title and book rules; it reads the books through `money.bank`'s and `money.ledger_shared`'s selectors and the amount through `money_invoices_gross_cents`, never through this module |

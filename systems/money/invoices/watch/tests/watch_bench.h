@@ -8,6 +8,8 @@
 #include "lib/mod/clock/catalog/clock_catalog.h"
 #include "lib/rt/evtest/evtest.h"
 #include "systems/front/notify/catalog/notify_catalog.h"
+#include "systems/money/bank/catalog/bank_catalog.h"
+#include "systems/money/money/catalog/money_catalog.h"
 #include "systems/money/foreign/money_foreign.h"
 #include "systems/money/invoices/catalog/invoices_catalog.h"
 #include "systems/money/invoices/watch/watch.h"
@@ -36,6 +38,10 @@ typedef struct bench_words {
 extern const char watch_bench_number[];
 
 bool watch_bench_open(void);
+clockwake_need watch_bench_need(int64_t time_us);
+uint16_t watch_bench_bound_kind(uint16_t bind);
+void watch_bench_time(int64_t time_us);
+evtest_rc watch_bench_start(int64_t time_us);
 evtest_kit *bench_kit(void);
 void watch_bench_refusing(bool value);
 const watch_raises *watch_bench_raises(void);
