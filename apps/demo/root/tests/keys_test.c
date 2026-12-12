@@ -39,9 +39,16 @@ static bool age_reaches(uint32_t age) {
     return kit_keys()->age_s == age;
 }
 
+static bool a_second_before(uint32_t limit) {
+    uint32_t age = kit_keys()->age_s;
+    if (age + 1u >= limit) return false;
+    hostsim_advance(&kit_sim, (uint64_t)(limit - 1u - age) * 1000u);
+    return kit_keys()->age_s < limit;
+}
+
 static void refused_from_a_day_on(ctest_t *test) {
     CHECK(test, shown_now(SHOWN));
-    CHECK(test, age_reaches(KIT_DAY_S - 1u));
+    CHECK(test, a_second_before(KIT_DAY_S));
     CHECK(test, shown_now(SHOWN));
     CHECK(test, kit_keys()->age_s == KIT_DAY_S || age_reaches(KIT_DAY_S));
     CHECK_EQ_U64(test, kit_keys()->age_s, KIT_DAY_S);

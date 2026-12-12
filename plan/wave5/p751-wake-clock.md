@@ -572,3 +572,11 @@ Two causes, measured against the same sweep under the dense clock:
   carried exactly 100 missed seconds, the binding having ticked the second before. Under the asked clock each binding
   counts from its own last tick (Front 102, `people` 117 at 7ae97d1d), so the check is one Front and one `people` tick
   after the stall carrying at least the 100 seconds; every other Front tick still carries none.
+
+### demo keys_test (sb1, on CU3)
+
+`tokens_are_refused_when_the_keys_are_a_day_old` and `a_wall_clock_set_back_keeps_no_old_key_trusted` turned until the
+counted key age was exactly a day less one second. Under the asked clock the keys module ticks when it has something to
+do, and with CU3 a turn no longer sleeps on a queued tick, so the counted age jumps over that second (86,398, then
+86,400 at the day edge). The check now moves the clock to one second before the day without turning, shows a token
+(accepted), and then turns to the day, where it is refused as before; the day boundary is unchanged.
